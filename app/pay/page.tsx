@@ -523,11 +523,11 @@ function PaymentCheckoutContent() {
                 <div style={{ width: '18px', height: '18px', borderRadius: '50%', border: selectedPlanId === 'starter' ? '5px solid #FF5500' : '2px solid var(--border-dark, #D1D5DB)', background: 'var(--surface-card, #FFFFFF)' }} />
               </div>
               <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0 0 14px' }}>{starter.subtitle}</p>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '16px' }}>
-                <span style={{ fontSize: '36px', lineHeight: 1, color: 'var(--text-tertiary)', textDecoration: 'line-through', fontWeight: 800 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '15px', lineHeight: 1, color: 'var(--text-tertiary)', textDecoration: 'line-through', fontWeight: 600 }}>
                   {formatMoney(planOriginalPrice(starter))}
                 </span>
-                <span style={{ fontSize: '24px', lineHeight: 1, fontWeight: 900 }}>{formatMoney(planPrice(starter))}</span>
+                <span style={{ fontSize: '36px', lineHeight: 1, fontWeight: 900 }}>{formatMoney(planPrice(starter))}</span>
                 <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{billingCurrency} / mo</span>
               </div>
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '7px', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
@@ -562,11 +562,11 @@ function PaymentCheckoutContent() {
                 <div style={{ width: '18px', height: '18px', borderRadius: '50%', border: selectedPlanId === 'pro' ? '5px solid #FF5500' : '2px solid var(--border-dark, #D1D5DB)', background: 'var(--surface-card, #FFFFFF)' }} />
               </div>
               <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0 0 14px' }}>{pro.subtitle}</p>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '16px' }}>
-                <span style={{ fontSize: '36px', lineHeight: 1, color: 'var(--text-tertiary)', textDecoration: 'line-through', fontWeight: 800 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '15px', lineHeight: 1, color: 'var(--text-tertiary)', textDecoration: 'line-through', fontWeight: 600 }}>
                   {formatMoney(planOriginalPrice(pro))}
                 </span>
-                <span style={{ fontSize: '24px', lineHeight: 1, fontWeight: 900, color: '#FF5500' }}>{formatMoney(planPrice(pro))}</span>
+                <span style={{ fontSize: '36px', lineHeight: 1, fontWeight: 900, color: '#FF5500' }}>{formatMoney(planPrice(pro))}</span>
                 <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{billingCurrency} / mo</span>
               </div>
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '7px', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
