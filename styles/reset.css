@@ -17,6 +17,7 @@ html {
   max-width: 100vw !important;
   width: 100vw !important;
   position: relative;
+  caret-color: transparent;
 }
 
 body {
@@ -34,6 +35,16 @@ body {
   position: relative;
   margin: 0;
   padding: 0;
+  caret-color: transparent;
+}
+
+input:not([type='button']):not([type='submit']):not([type='reset']):not([type='checkbox']):not([type='radio']):not([type='range']),
+textarea,
+[contenteditable='true'],
+[contenteditable=''],
+[contenteditable='true'] *,
+[contenteditable=''] * {
+  caret-color: auto;
 }
 
 body:has(.app) {

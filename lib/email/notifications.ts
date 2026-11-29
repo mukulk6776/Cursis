@@ -861,3 +861,146 @@ export async function sendPrivacyRequestNotificationEmails(data: {
   };
 }
 
+export const PLAN_PURCHASE_ALERT_RECIPIENTS = [
+  'mukulk3962364@gmail.com',
+  'saranshvashistha517@gmail.com',
+] as const;
+
+export interface PlanPurchaseNotificationData {
+  planId: string;
+  planName: string;
+  amount?: number | null;
+  currency?: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone?: string;
+  workspaceName?: string;
+  workspaceId?: string;
+  userId?: string;
+  orderId: string;
+  paymentId: string;
+  receiptNumber: string;
+  paidAt: string;
+}
+
+/**
+ * Notifies workspace founders/owners when any user completes a verified plan purchase.
+ * Sends independently per recipient with a deterministic idempotency key.
+ */
+export async function sendPlanPurchaseNotificationEmails(
+  data: PlanPurchaseNotificationData
+): Promise<{ sent: boolean; deliveredCount: number; error?: string }> {
+  try {
+    if (!isResendConfigured()) {
+      return { sent: false, deliveredCount: 0, error: 'Resend API key not configured' };
+    }
+
+    const currency = (data.currency || 'INR').toUpperCase();
+    const formattedAmount =
+      typeof data.amount === 'number' && Number.isFinite(data.amount)
+        ? `${currency} ${data.amount.toLocaleString(currency === 'INR' ? 'en-IN' : 'en-US')}`
+        : currency;
+    const paidDate = new Date(data.paidAt || Date.now()).toUTCString();
+
+    const safePlanName = escapeHtml(data.planName);
+    const safePlanId = escapeHtml(data.planId);
+    const safeAmount = escapeHtml(formattedAmount);
+    const safeCustomerName = escapeHtml(data.customerName || 'Customer');
+    const safeCustomerEmail = escapeHtml(data.customerEmail || 'Not provided');
+    const safeCustomerPhone = data.customerPhone ? escapeHtml(data.customerPhone) : '';
+    const safeWorkspaceName = data.workspaceName ? escapeHtml(data.workspaceName) : '';
+    const safeWorkspaceId = data.workspaceId ? escapeHtml(data.workspaceId) : '';
+    const safeUserId = data.userId ? escapeHtml(data.userId) : '';
+    const safeOrderId = escapeHtml(data.orderId);
+    const safePaymentId = escapeHtml(data.paymentId);
+    const safeReceipt = escapeHtml(data.receiptNumber);
+    const safePaidDate = escapeHtml(paidDate);
+
+    const subject = `[Cursis Billing] New ${data.planName} purchase (${formattedAmount}) — ${data.customerName || data.customerEmail || data.receiptNumber}`;
+    const textLines = [
+      `New Cursis plan purchase confirmed`,
+      `Plan: ${data.planName} (${data.planId})`,
+      `Amount: ${formattedAmount}`,
+      `Customer Name: ${data.customerName || 'Customer'}`,
+      `Customer Email: ${data.customerEmail || 'Not provided'}`,
+      ...(data.customerPhone ? [`Customer Phone: ${data.customerPhone}`] : []),
+      ...(data.workspaceName ? [`Workspace Name: ${data.workspaceName}`] : []),
+      ...(data.workspaceId ? [`Workspace ID: ${data.workspaceId}`] : []),
+      ...(data.userId ? [`User ID: ${data.userId}`] : []),
+      `Receipt: ${data.receiptNumber}`,
+      `Order ID: ${data.orderId}`,
+      `Payment ID: ${data.paymentId}`,
+      `Paid At: ${paidDate}`,
+    ];
+
+    const html = renderEmailShell({
+      eyebrow: 'Plan Purchase',
+      title: `New ${data.planName} Subscription`,
+      maxWidth: 560,
+      bodyHtml: `
+        <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4B5563;">
+          A user just completed payment verification and activated <strong style="color:#111827;">${safePlanName}</strong> on Cursis.
+        </p>
+        <div style="background:#F9FAFB;border:1px solid #E5E7EB;border-radius:8px;padding:16px;font-size:13.5px;line-height:1.7;color:#111827;">
+          <p style="margin:0 0 6px;"><strong>Plan:</strong> ${safePlanName} (${safePlanId})</p>
+          <p style="margin:0 0 6px;"><strong>Amount Paid:</strong> ${safeAmount}</p>
+          <p style="margin:0 0 6px;"><strong>Buyer:</strong> ${safeCustomerName}</p>
+          <p style="margin:0 0 6px;"><strong>Buyer Email:</strong> ${
+            data.customerEmail && data.customerEmail.includes('@')
+              ? `<a href="mailto:${safeCustomerEmail}" style="color:#FF5500;text-decoration:none;">${safeCustomerEmail}</a>`
+              : safeCustomerEmail
+          }</p>
+          ${safeCustomerPhone ? `<p style="margin:0 0 6px;"><strong>Phone:</strong> ${safeCustomerPhone}</p>` : ''}
+          ${safeWorkspaceName ? `<p style="margin:0 0 6px;"><strong>Workspace:</strong> ${safeWorkspaceName}</p>` : ''}
+          ${safeWorkspaceId ? `<p style="margin:0 0 6px;"><strong>Workspace ID:</strong> <code style="background:#E5E7EB;padding:1px 5px;border-radius:4px;font-size:12px;">${safeWorkspaceId}</code></p>` : ''}
+          ${safeUserId ? `<p style="margin:0 0 6px;"><strong>User ID:</strong> <code style="background:#E5E7EB;padding:1px 5px;border-radius:4px;font-size:12px;">${safeUserId}</code></p>` : ''}
+          <p style="margin:0 0 6px;"><strong>Receipt:</strong> ${safeReceipt}</p>
+          <p style="margin:0 0 6px;"><strong>Razorpay Order ID:</strong> <code style="background:#E5E7EB;padding:1px 5px;border-radius:4px;font-size:12px;">${safeOrderId}</code></p>
+          <p style="margin:0 0 6px;"><strong>Razorpay Payment ID:</strong> <code style="background:#E5E7EB;padding:1px 5px;border-radius:4px;font-size:12px;">${safePaymentId}</code></p>
+          <p style="margin:0;"><strong>Paid At:</strong> ${safePaidDate}</p>
+        </div>
+      `.trim(),
+      footerNote: 'Automated purchase alert triggered upon Razorpay payment signature verification.',
+    });
+
+    const replyTo =
+      data.customerEmail && data.customerEmail.includes('@')
+        ? data.customerEmail
+        : undefined;
+
+    let deliveredCount = 0;
+    let lastError: string | undefined;
+
+    for (const recipient of PLAN_PURCHASE_ALERT_RECIPIENTS) {
+      const idempotencyKey = `plan-purchase:${data.orderId}:${data.paymentId}:${recipient}`;
+      const res = await sendResendEmail(
+        {
+          to: recipient,
+          replyTo,
+          subject,
+          text: textLines.join('\n'),
+          html,
+        },
+        idempotencyKey
+      );
+      if (res.sent) {
+        deliveredCount++;
+      } else if (res.error) {
+        lastError = res.error;
+      }
+    }
+
+    return {
+      sent: deliveredCount > 0,
+      deliveredCount,
+      error: deliveredCount === 0 ? lastError : undefined,
+    };
+  } catch {
+    return {
+      sent: false,
+      deliveredCount: 0,
+      error: 'Failed to send plan purchase notification',
+    };
+  }
+}
+

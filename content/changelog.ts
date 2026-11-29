@@ -4,24 +4,32 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-// Add verified, released changes here, newest first. Dates use YYYY-MM-DD.
+// Add verified, customer-facing product releases here, newest first. Dates use YYYY-MM-DD.
+// Keep entries strictly public and product-focused.
 export const changelogEntries: ChangelogEntry[] = [
   {
-    date: '2026-11-26',
-    title: 'Grouped Tasks Stream, Drag-and-Drop Board & AEO Architecture',
+    date: '2026-11-29',
+    title: 'Minimal Workspace Interface & Task Role Controls',
     changes: [
-      'Redesigned the Tasks workspace with collapsible Grouped Streams (In Progress, To Do, In Review, Completed) plus a drag-and-drop Kanban Board, Calendar, and Timeline views.',
+      'Refreshed the workspace dashboard with a minimal light and dark monochrome interface and streamlined sidebar navigation.',
+      'Restricted task creation and assignment to Workspace Owners and Admins so team members stay focused on execution and status updates.',
+      'Simplified workspace role selection to Admin and Member and improved text and dropdown selection contrast across light and dark modes.',
+    ],
+  },
+  {
+    date: '2026-11-26',
+    title: 'Grouped Tasks Stream, Drag-and-Drop Board & CSV Import',
+    changes: [
+      'Redesigned the Tasks workspace with collapsible Grouped Streams (In Progress, To Do, In Review, Completed) plus Kanban Board, Calendar, and Timeline views.',
       'Integrated CSV task import directly into the Tasks toolbar with row-level email, due date, and status validation.',
-      'Published structured /llms.txt documentation, expanded FAQ/comparison guides, and enabled full AI search crawler access via robots.ts.',
     ],
   },
   {
     date: '2026-11-25',
-    title: 'Starter ($9), Pro ($20) & Custom Business Plans + Admin Console',
+    title: 'Starter ($9), Pro ($20) & Custom Business Plans',
     changes: [
-      'Launched Starter Plan ($9/mo launch price; 6 members, 10 projects, 5 tasks per project), Pro Plan ($20/mo Recommended; 10 members, unlimited projects & tasks, Ordis AI, My Day), and Custom Business solutions.',
-      'Enabled Razorpay USD checkout with automatic plan activation and strict feature/quota enforcement across workspaces.',
-      'Shipped server-verified Admin Console with platform telemetry, user profile inspection, plan management, account controls, and audit logging.',
+      'Launched Starter Plan ($9/mo launch offer; 6 members, 10 projects, 5 tasks per project), Pro Plan ($20/mo; 10 members, unlimited projects & tasks, Ordis AI, My Day), and Custom Business plans.',
+      'Enabled INR and USD checkout with instant plan activation upon payment.',
     ],
   },
   {

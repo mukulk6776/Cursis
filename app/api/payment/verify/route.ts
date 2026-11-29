@@ -9,6 +9,7 @@ import { getCollection } from '@/lib/mongodb';
 import { inMemoryStore } from '@/lib/db/store';
 import type { UserPlanSubscription, UserProfile } from '@/lib/db/types';
 import { eventBus } from '@/lib/realtime/event-bus';
+import { sendPlanPurchaseNotificationEmails } from '@/lib/email/notifications';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +39,7 @@ export async function POST(req: Request) {
     const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
     const hasLiveSecret = Boolean(keySecret && !keySecret.includes('your_razorpay'));
     const existingRecord = await getPaymentRecord(razorpay_order_id);
+    const wasAlreadyPaid = existingRecord?.status === 'paid';
     const isSimulatedOrder =
       !hasLiveSecret &&
       razorpay_order_id.startsWith('order_demo_') &&
@@ -72,6 +74,10 @@ export async function POST(req: Request) {
 
     // Upgrade the customer's workspace immediately upon confirmed payment (skip real upgrade for unsigned demo orders unless authenticated)
     let upgradedWorkspaceId: string | undefined;
+    let resolvedCustomerEmail = (authUser?.email || finalRecord?.customerEmail || '').trim().toLowerCase();
+    let resolvedCustomerName = (finalRecord?.customerName || authUser?.displayName || '').trim();
+    let resolvedUserId = authUser?.uid || finalRecord?.userId;
+
     const planToApply: PlanKey | undefined =
       finalRecord?.planId === 'starter' || finalRecord?.planId === 'pro'
         ? finalRecord.planId
@@ -81,9 +87,12 @@ export async function POST(req: Request) {
 
     if (planToApply && (!isSimulatedOrder || (process.env.NODE_ENV !== 'production' && Boolean(authUser)))) {
       let targetWsId = finalRecord?.workspaceId || body.workspaceId || authUser?.workspaceId;
-      const customerEmail = (authUser?.email || finalRecord?.customerEmail || '').trim().toLowerCase();
-      const targetUserDoc = customerEmail ? await findUserByEmail(customerEmail).catch(() => null) : null;
-      const targetUserId = authUser?.uid || finalRecord?.userId || targetUserDoc?.uid;
+      const targetUserDoc = resolvedCustomerEmail ? await findUserByEmail(resolvedCustomerEmail).catch(() => null) : null;
+      const targetUserId = resolvedUserId || targetUserDoc?.uid;
+      resolvedUserId = targetUserId;
+      if (!resolvedCustomerName && targetUserDoc?.displayName) {
+        resolvedCustomerName = targetUserDoc.displayName;
+      }
 
       if (!targetWsId && targetUserDoc) {
         targetWsId = targetUserDoc.activeWorkspaceId || targetUserDoc.workspaceIds?.[0] || (targetUserDoc.uid ? `ws_${targetUserDoc.uid}` : undefined);
@@ -101,12 +110,12 @@ export async function POST(req: Request) {
         updatedAt: new Date().toISOString(),
       };
 
-      if (targetUserId || customerEmail) {
+      if (targetUserId || resolvedCustomerEmail) {
         try {
           const usersCol = await getCollection<UserProfile>('users');
           if (usersCol) {
             await usersCol.updateOne(
-              targetUserId ? { $or: [{ uid: targetUserId }, { id: targetUserId }, ...(customerEmail ? [{ email: customerEmail }] : [])] } : { email: customerEmail },
+              targetUserId ? { $or: [{ uid: targetUserId }, { id: targetUserId }, ...(resolvedCustomerEmail ? [{ email: resolvedCustomerEmail }] : [])] } : { email: resolvedCustomerEmail },
               { $set: { subscription, updatedAt: subscription.updatedAt } }
             );
           }
@@ -115,8 +124,8 @@ export async function POST(req: Request) {
             memUser.subscription = subscription;
             inMemoryStore.users.set(targetUserId, memUser);
           }
-        } catch (err) {
-          console.warn('[Verify Payment] Failed to persist user subscription:', err);
+        } catch {
+          // Subscription persistence errors are handled gracefully without halting checkout confirmation
         }
       }
 
@@ -140,12 +149,40 @@ export async function POST(req: Request) {
       }
     }
 
+    const finalReceipt = finalRecord?.receiptNumber || receiptNumber;
+    const alertEmail = (finalRecord?.customerEmail || resolvedCustomerEmail || '').trim().toLowerCase();
+    if (!isSimulatedOrder && !wasAlreadyPaid && planToApply) {
+      try {
+        const catalogPlan = PLAN_CATALOG[planToApply];
+        const currency = finalRecord?.currency || 'INR';
+        const fallbackAmount = currency === 'USD' ? catalogPlan.priceUsd : catalogPlan.priceInr;
+        await sendPlanPurchaseNotificationEmails({
+          planId: planToApply,
+          planName: finalRecord?.planName || catalogPlan.name,
+          amount: finalRecord?.amount ?? fallbackAmount,
+          currency,
+          customerName: finalRecord?.customerName || resolvedCustomerName || 'Cursis Customer',
+          customerEmail: alertEmail || 'Not provided',
+          customerPhone: finalRecord?.customerPhone,
+          workspaceName: finalRecord?.workspaceName,
+          workspaceId: upgradedWorkspaceId || finalRecord?.workspaceId || body.workspaceId,
+          userId: resolvedUserId,
+          orderId: razorpay_order_id,
+          paymentId: razorpay_payment_id,
+          receiptNumber: finalReceipt,
+          paidAt: finalRecord?.paidAt || paidAt,
+        });
+      } catch {
+        // Notification failure must never block confirmed purchase verification
+      }
+    }
+
     return NextResponse.json({
       success: true,
       isDemo: isSimulatedOrder,
       paymentId: razorpay_payment_id,
       orderId: razorpay_order_id,
-      receiptNumber: finalRecord?.receiptNumber || receiptNumber,
+      receiptNumber: finalReceipt,
       paidAt,
       upgradedWorkspaceId,
       record: finalRecord,
