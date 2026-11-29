@@ -425,11 +425,49 @@ function PaymentCheckoutContent() {
         <div style={{ maxWidth: '1080px', margin: '0 auto' }}>
           {/* Top Brand Bar */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '28px', paddingBottom: '16px', borderBottom: '1px solid var(--border-color, #E5E7EB)', flexWrap: 'wrap', gap: '12px' }}>
-            <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', textDecoration: 'none', color: 'inherit' }}>
-              <span style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'var(--text-primary, #0A0A0A)', color: 'var(--c-bg, #FFFFFF)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '14px' }}>
-                C
+            <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', textDecoration: 'none', color: 'inherit' }}>
+              <span
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '9px',
+                  overflow: 'hidden',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: '1px solid var(--border-color, #E5E7EB)',
+                  background: '#FFFFFF',
+                  flexShrink: 0,
+                }}
+              >
+                <svg viewBox="0 0 1024 1024" fill="none" width="32" height="32" role="img" aria-label="Cursis logo">
+                  <defs>
+                    <clipPath id="rounded-logo-pay">
+                      <rect x="0" y="0" width="1024" height="1024" rx="180" ry="180" />
+                    </clipPath>
+                  </defs>
+                  <g clipPath="url(#rounded-logo-pay)">
+                    <rect x="0" y="0" width="1024" height="1024" fill="white" />
+                    <path
+                      d="M 545 240 A 282 282 0 1 0 782 566"
+                      stroke="#1A1612"
+                      strokeWidth="142"
+                      strokeLinecap="round"
+                      fill="none"
+                    />
+                    <rect
+                      x="625"
+                      y="196"
+                      width="156"
+                      height="156"
+                      rx="42"
+                      transform="rotate(-10 703 274)"
+                      fill="#FF5500"
+                    />
+                  </g>
+                </svg>
               </span>
-              <span style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary, #0A0A0A)' }}>{BRAND_NAME}</span>
+              <span style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary, #0A0A0A)', letterSpacing: '-0.02em' }}>{BRAND_NAME}</span>
             </Link>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
