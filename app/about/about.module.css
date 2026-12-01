@@ -60,6 +60,10 @@
   margin: 28px 0 0;
 }
 
+.content .teamCards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .cards > article {
   margin-bottom: 0;
 }
@@ -88,6 +92,7 @@
 
 .person:nth-child(2) .initials { background: #dbeafe; color: #0a0a0a; }
 .person:nth-child(3) .initials { background: #a7f3d0; color: #0a0a0a; }
+.person:nth-child(4) .initials { background: #ede9fe; color: #0a0a0a; }
 .person .role { font-size: 13px; font-weight: 750; }
 
 .links {
@@ -100,5 +105,6 @@
 @media (max-width: 768px) {
   .content { gap: 48px; margin-top: 40px; }
   .story { grid-template-columns: 1fr; gap: 24px; }
+  .content .teamCards { grid-template-columns: 1fr; }
   .links { flex-direction: column; align-items: stretch; }
 }

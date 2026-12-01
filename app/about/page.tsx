@@ -7,7 +7,7 @@ import styles from './about.module.css';
 export const metadata = marketingMetadata(
   '/about',
   'About CURSIS — Founders & Mission',
-  'Meet Saransh Vashistha, Mukul Kumar, and Lakhan—the team building Cursis and Ordis AI so small teams spend less time chasing status updates.'
+  'Meet Saransh Vashistha, Mukul Kumar, Lakhan, and Abhinaba—the team building Cursis and Ordis AI so small teams spend less time chasing status updates.'
 );
 
 const aboutSchema = {
@@ -23,6 +23,7 @@ const aboutSchema = {
       { '@type': 'Person', name: 'Saransh Vashistha', jobTitle: 'CEO · Product direction' },
       { '@type': 'Person', name: 'Mukul Kumar', jobTitle: 'CTO · Engineering' },
       { '@type': 'Person', name: 'Lakhan', jobTitle: 'CGO · Growth & community' },
+      { '@type': 'Person', name: 'Abhinaba', jobTitle: 'CMA · Advisor' },
     ],
   },
 };
@@ -39,6 +40,10 @@ const team = [
   {
     name: 'Lakhan', initials: 'L', role: 'CGO · Growth & community',
     focus: 'Lakhan focuses on the conversation around Cursis: listening to teams, understanding where work gets stuck, and sharing what we build with the people it could help.',
+  },
+  {
+    name: 'Abhinaba', initials: 'A', role: 'CMA · Advisor',
+    focus: 'Abhinaba is an Instagram influencer, content creator, and manager. As CMA and advisor, he brings hands-on creator insight to Cursis—guiding content workflows, audience growth, and brand storytelling.',
   },
 ];
 
@@ -96,10 +101,10 @@ export default function AboutPage() {
         <section aria-labelledby="team-heading">
           <div className={styles.sectionHeading}>
             <p className="lp-section-label">03 / The people</p>
-            <h2 id="team-heading">Three perspectives.<br />One shared direction.</h2>
-            <p>Product, engineering, and community come together around the same question: how can Cursis make the workday easier to navigate?</p>
+            <h2 id="team-heading">Four perspectives.<br />One shared direction.</h2>
+            <p>Product, engineering, community, and creator strategy come together around the same question: how can Cursis make the workday easier to navigate?</p>
           </div>
-          <div className={`marketing-grid ${styles.cards}`}>
+          <div className={`marketing-grid ${styles.cards} ${styles.teamCards}`}>
             {team.map(person => (
               <article key={person.name} className={`marketing-card ${styles.person}`}>
                 <div className={styles.initials} aria-hidden="true">{person.initials}</div>
