@@ -125,7 +125,7 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
             url: 'https://cursis.in/icon.png',
           },
         },
-        image: 'https://cursis.in/cursis-og.png',
+        image: 'https://cursis.in/cursis-og-v2.jpg',
         mainEntityOfPage: articleUrl,
         creativeWorkStatus: 'Published',
       },

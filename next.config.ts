@@ -35,6 +35,18 @@ const nextConfig: NextConfig = {
       "upgrade-insecure-requests",
     ].join('; ');
 
+    const publicSocialImageHeaders = [
+      {
+        key: 'Cross-Origin-Resource-Policy',
+        value: 'cross-origin',
+      },
+    ];
+    const publicSocialImagePaths = [
+      '/cursis-og-v2.jpg',
+      '/cursis-og.png',
+      '/marketing-og.png',
+    ];
+
     return [
       {
         source: '/api/:path*',
@@ -94,6 +106,10 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      ...publicSocialImagePaths.map((source) => ({
+        source,
+        headers: publicSocialImageHeaders,
+      })),
     ];
   },
   async redirects() {

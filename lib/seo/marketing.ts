@@ -3,11 +3,11 @@ import { BRAND_NAME, SITE_URL, TWITTER_HANDLE } from '@/lib/site';
 export { SITE_URL, SOCIAL_PROFILES as socialProfiles } from '@/lib/site';
 
 export const SOCIAL_IMAGE = {
-  url: `${SITE_URL}/cursis-og.png`,
-  secureUrl: `${SITE_URL}/cursis-og.png`,
+  url: `${SITE_URL}/cursis-og-v2.jpg`,
+  secureUrl: `${SITE_URL}/cursis-og-v2.jpg`,
   width: 1200,
   height: 630,
-  type: 'image/png',
+  type: 'image/jpeg',
   alt: 'CURSIS — Manage your team, not your templates. One workspace. Your team. Everything in sync.',
 };
 
