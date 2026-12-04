@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { ArrowUpRight, Copy } from 'lucide-react';
 import { useDashboard } from '@/lib/dashboard/DashboardContext';
 import { formatDate } from '@/lib/dashboard/data';
+import { getMeetingPlatformLabel, normalizeMeetingUrl } from '@/lib/meetings/links';
 
 export default function MeetingNotesModal() {
   const { user, activeModal, closeModal, selectedMeetingNotes, getEmployee, addTask, showToast } = useDashboard();
@@ -33,16 +34,9 @@ export default function MeetingNotesModal() {
         })) || []);
   const summaryText = s?.summary || meeting.summary || (meeting.notes && !meeting.agenda ? meeting.notes : null);
   const platform = meeting.platform || 'google_meet';
-  const meetingUrl = meeting.meetingUrl || 'https://meet.google.com/new';
+  const meetingUrl = normalizeMeetingUrl(meeting.meetingUrl);
 
-  const platformLabel =
-    platform === 'google_meet'
-      ? 'Google Meet'
-      : platform === 'zoom'
-      ? 'Zoom'
-      : platform === 'teams'
-      ? 'Microsoft Teams'
-      : 'External Link';
+  const platformLabel = getMeetingPlatformLabel(platform, meetingUrl);
 
   const platformBadgeClass =
     platform === 'google_meet'
@@ -138,41 +132,49 @@ export default function MeetingNotesModal() {
               <div style={{ fontSize: '10px', textTransform: 'uppercase', fontWeight: 800, color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
                 Conference Link
               </div>
-              <a
-                href={meetingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  fontSize: 'var(--fs-sm)',
-                  fontWeight: 600,
-                  color: 'var(--c-brand)',
-                  textDecoration: 'none',
-                }}
-              >
-                {meetingUrl}
-              </a>
+              {meetingUrl ? (
+                <a
+                  href={meetingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    fontSize: 'var(--fs-sm)',
+                    fontWeight: 600,
+                    color: 'var(--c-brand)',
+                    textDecoration: 'none',
+                  }}
+                >
+                  {meetingUrl}
+                </a>
+              ) : (
+                <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)' }}>
+                  No meeting link attached
+                </span>
+              )}
             </div>
-            <div style={{ display: 'flex', gap: 'var(--sp-2)', flexShrink: 0 }}>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={copyMeetingLink}
-                title="Copy Link"
-                aria-label="Copy meeting link to clipboard"
-              >
-                <Copy size={12} aria-hidden="true" />
-                Copy
-              </button>
-              <a
-                href={meetingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-brand btn-sm"
-                style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-              >
-                Join Call <ArrowUpRight size={13} aria-hidden="true" />
-              </a>
-            </div>
+            {meetingUrl && (
+              <div style={{ display: 'flex', gap: 'var(--sp-2)', flexShrink: 0 }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={copyMeetingLink}
+                  title="Copy Link"
+                  aria-label="Copy meeting link to clipboard"
+                >
+                  <Copy size={12} aria-hidden="true" />
+                  Copy
+                </button>
+                <a
+                  href={meetingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-brand btn-sm"
+                  style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                >
+                  Join Call <ArrowUpRight size={13} aria-hidden="true" />
+                </a>
+              </div>
+            )}
           </div>
 
           {/* Agenda */}

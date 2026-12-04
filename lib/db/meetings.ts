@@ -3,6 +3,11 @@ import { Meeting, Task } from './types';
 import { createTask } from './tasks';
 import { getWorkspaceTeam } from './team';
 import { getCollection } from '@/lib/mongodb';
+import {
+  detectMeetingPlatform,
+  generateInstantMeetingUrl,
+  normalizeMeetingUrl,
+} from '@/lib/meetings/links';
 
 export async function getMeetings(workspaceId: string): Promise<Meeting[]> {
   try {
@@ -49,7 +54,10 @@ export async function getMeetingById(id: string, workspaceId?: string): Promise<
   return null;
 }
 
-export async function createMeeting(workspaceId: string, data: Partial<Meeting>): Promise<Meeting> {
+export async function createMeeting(
+  workspaceId: string,
+  data: Partial<Meeting> & { generateLink?: boolean }
+): Promise<Meeting> {
   if (data.id) {
     const existing = inMemoryStore.meetings.get(data.id);
     if (existing) {
@@ -62,7 +70,22 @@ export async function createMeeting(workspaceId: string, data: Partial<Meeting>)
   const id = data.id || `mtg_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
   const title = data.title || data.name || 'Untitled Meeting';
   const scheduledAt = data.scheduledAt || new Date().toISOString();
-  const platform = data.platform || 'google_meet';
+
+  const rawUrl = typeof data.meetingUrl === 'string' ? data.meetingUrl.trim() : '';
+  let resolvedUrl = '';
+  if (rawUrl) {
+    resolvedUrl = normalizeMeetingUrl(rawUrl);
+    if (!resolvedUrl) {
+      const err: any = new Error('Please provide a valid http(s) meeting link.');
+      err.statusCode = 400;
+      throw err;
+    }
+  } else if (data.generateLink) {
+    resolvedUrl = generateInstantMeetingUrl(title);
+  }
+
+  const detected = resolvedUrl ? detectMeetingPlatform(resolvedUrl) : null;
+  const platform = data.platform || detected || 'google_meet';
 
   const meeting: Meeting = {
     id,
@@ -71,7 +94,7 @@ export async function createMeeting(workspaceId: string, data: Partial<Meeting>)
     title,
     name: title,
     platform,
-    meetingUrl: data.meetingUrl?.trim() || '',
+    meetingUrl: resolvedUrl,
     scheduledAt,
     date: data.date || scheduledAt.split('T')[0],
     time: data.time || (scheduledAt.includes('T') ? scheduledAt.split('T')[1].substring(0, 5) : '10:00'),
@@ -153,6 +176,21 @@ export async function updateMeeting(
 
   // Protect immutable identifiers: id, workspaceId, hostId, createdAt
   const { id: _id, _id: _rawId, workspaceId: _wsId, hostId: _hostId, createdAt: _createdAt, ...allowedUpdates } = updates as any;
+
+  if (allowedUpdates.meetingUrl !== undefined) {
+    const rawUpdateUrl = String(allowedUpdates.meetingUrl || '').trim();
+    if (!rawUpdateUrl) {
+      allowedUpdates.meetingUrl = '';
+    } else {
+      const normalized = normalizeMeetingUrl(rawUpdateUrl);
+      if (!normalized) {
+        const err: any = new Error('Please provide a valid http(s) meeting link.');
+        err.statusCode = 400;
+        throw err;
+      }
+      allowedUpdates.meetingUrl = normalized;
+    }
+  }
 
   const title = allowedUpdates.title || allowedUpdates.name || existing.title;
   const scheduledAt = allowedUpdates.scheduledAt || existing.scheduledAt;

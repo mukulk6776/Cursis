@@ -3,6 +3,7 @@
 import { setDashboardTheme, isDashboardPath } from './theme';
 import { userForWorkspace } from './workspace-role';
 import { PRIVACY_VERSION } from '@/lib/privacy/config';
+import { detectMeetingPlatform, normalizeMeetingUrl } from '@/lib/meetings/links';
 
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, ReactNode } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
@@ -663,7 +664,10 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
             ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
           },
         }).catch(() => null),
-        fetch(`/api/meetings?workspaceId=${encodeURIComponent(targetWsId)}`, { credentials: 'include' }).catch(() => null),
+        fetch(`/api/meetings?workspaceId=${encodeURIComponent(targetWsId)}`, {
+          credentials: 'include',
+          headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+        }).catch(() => null),
         fetch(`/api/projects?workspaceId=${encodeURIComponent(targetWsId)}`, {
           credentials: 'include',
           headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
@@ -851,7 +855,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
               name: m.title || m.name || 'Meeting',
               title: m.title || m.name || 'Meeting',
               platform: m.platform || 'google_meet',
-              meetingUrl: m.meetingUrl || '',
+              meetingUrl: normalizeMeetingUrl(m.meetingUrl),
               date: m.date || (m.scheduledAt ? m.scheduledAt.split('T')[0] : '2026-09-09'),
               time: m.time || (m.scheduledAt && m.scheduledAt.includes('T') ? m.scheduledAt.split('T')[1].substring(0, 5) : '14:00'),
               duration: m.duration || m.durationMinutes || 30,
@@ -2303,12 +2307,14 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
  // ---- Meeting Mutations ----
  const addMeeting = (m: Partial<Meeting> & { name: string; meetingUrl: string }) => {
   const todayIso = new Date().toISOString().split('T')[0];
+  const safeMeetingUrl = normalizeMeetingUrl(m.meetingUrl);
+  const detectedPlatform = safeMeetingUrl ? detectMeetingPlatform(safeMeetingUrl) : null;
   const newM: Meeting = {
     id: 'm_' + Date.now(),
     name: m.name,
     title: m.name,
-    platform: m.platform || meetingCalendarSettings.defaultPlatform,
-    meetingUrl: m.meetingUrl,
+    platform: m.platform || detectedPlatform || meetingCalendarSettings.defaultPlatform,
+    meetingUrl: safeMeetingUrl,
     date: m.date || todayIso,
     time: m.time || '14:00',
     duration: m.duration || meetingCalendarSettings.defaultDuration,
@@ -2324,6 +2330,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const act = `Scheduled meeting "${newM.name}" for ${newM.date} at ${newM.time}`;
   setActivity((prev) => [{ id: 'act_' + Date.now(), text: act, time: 'Just now', dot: '#ccff00' }, ...prev]);
 
+  const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
   const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
     ? activeWorkspaceId
     : (workspaces.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
@@ -2331,7 +2338,10 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   fetch('/api/meetings', {
     method: 'POST',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     body: JSON.stringify({
       id: newM.id,
       title: newM.name,
@@ -2353,13 +2363,25 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     .then(async (res) => {
       if (!res.ok) {
         setMeetings((prev) => prev.filter((item) => item.id !== newM.id));
-        showToast('Failed to schedule meeting on server');
+        const errData = await res.json().catch(() => ({}));
+        showToast(errData?.error || 'Failed to schedule meeting on server');
         return;
       }
       const data = await res.json().catch(() => null);
       const serverMtg = data?.data?.meeting || data?.meeting;
-      if (serverMtg?.id && serverMtg.id !== newM.id) {
-        setMeetings((prev) => prev.map((item) => item.id === newM.id ? { ...item, id: serverMtg.id } : item));
+      if (serverMtg) {
+        setMeetings((prev) =>
+          prev.map((item) =>
+            item.id === newM.id
+              ? {
+                  ...item,
+                  id: serverMtg.id || item.id,
+                  meetingUrl: normalizeMeetingUrl(serverMtg.meetingUrl) || item.meetingUrl,
+                  platform: serverMtg.platform || item.platform,
+                }
+              : item
+          )
+        );
       }
       showToast(`Meeting "${newM.name}" scheduled`);
     })
@@ -2371,8 +2393,12 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
  };
 
   const updateMeeting = (id: string, updates: Partial<Meeting>) => {
-    setMeetings((prev) => prev.map((m) => (m.id === id ? { ...m, ...updates } : m)));
-    showToast(updates.status === 'completed' ? 'Meeting marked as completed' : 'Meeting updated');
+    const safeUpdates = { ...updates };
+    if (safeUpdates.meetingUrl !== undefined) {
+      safeUpdates.meetingUrl = normalizeMeetingUrl(safeUpdates.meetingUrl);
+    }
+    setMeetings((prev) => prev.map((m) => (m.id === id ? { ...m, ...safeUpdates } : m)));
+    showToast(safeUpdates.status === 'completed' ? 'Meeting marked as completed' : 'Meeting updated');
 
     const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
     fetch('/api/meetings', {
@@ -2382,7 +2408,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ id, ...updates }),
+      body: JSON.stringify({ id, ...safeUpdates }),
     }).catch((err) => console.warn('Meeting patch persist notice:', err));
   };
 
@@ -2390,9 +2416,11 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
  setMeetings((prev) => prev.filter((m) => m.id !== id));
  showToast('Meeting removed');
 
+ const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
  fetch(`/api/meetings?id=${encodeURIComponent(id)}`, {
    method: 'DELETE',
    credentials: 'include',
+   headers: token ? { Authorization: `Bearer ${token}` } : {},
  }).catch((err) => console.warn('Meeting delete persist notice:', err));
  };
 

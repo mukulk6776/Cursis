@@ -20,6 +20,7 @@ import { formatDate, isOverdue, getGreeting } from '@/lib/dashboard/data';
 import ActivationChecklist from '@/components/dashboard/ActivationChecklist';
 import EmptyState from '@/components/dashboard/EmptyState';
 import ActivePlanBadge from '@/components/dashboard/ActivePlanBadge';
+import { getMeetingPlatformLabel, normalizeMeetingUrl } from '@/lib/meetings/links';
 
 export default function HomePage() {
   const {
@@ -499,7 +500,9 @@ export default function HomePage() {
                   onAction={() => openModal('meeting-modal')}
                 />
               ) : (
-                upcomingMeetings.slice(0, 3).map((m) => (
+                upcomingMeetings.slice(0, 3).map((m) => {
+                  const joinUrl = normalizeMeetingUrl(m.meetingUrl);
+                  return (
                   <div
                     key={m.id}
                     style={{
@@ -516,12 +519,12 @@ export default function HomePage() {
                     <div>
                       <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--text-primary)' }}>{m.name || m.title}</div>
                       <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                        {m.date} at {m.time} ({m.duration} min) · {m.platform === 'google_meet' ? 'Google Meet' : m.platform}
+                        {m.date} at {m.time} ({m.duration} min) · {getMeetingPlatformLabel(m.platform, joinUrl)}
                       </div>
                     </div>
-                    {m.meetingUrl ? (
+                    {joinUrl ? (
                       <a
-                        href={m.meetingUrl}
+                        href={joinUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn btn-secondary btn-sm"
@@ -531,7 +534,8 @@ export default function HomePage() {
                       </a>
                     ) : null}
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
           </Card>

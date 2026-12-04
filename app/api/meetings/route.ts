@@ -38,6 +38,7 @@ export async function POST(request: Request) {
       title: title.trim(),
       projectId: body.projectId || body.project || undefined,
       meetingUrl: body.meetingUrl,
+      generateLink: Boolean(body.generateLink),
       scheduledAt: body.scheduledAt,
       date: body.date,
       time: body.time,
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
 
     return apiSuccess({ meeting }, 201);
   } catch (error: any) {
-    return apiError(error.message || 'Failed to create meeting', 500);
+    return apiError(error.message || 'Failed to create meeting', error?.statusCode || 500);
   }
 }
 
@@ -78,7 +79,7 @@ export async function PATCH(request: Request) {
     const meeting = await updateMeeting(id, updates);
     return apiSuccess({ meeting, message: 'Meeting updated successfully' });
   } catch (error: any) {
-    return apiError(error.message || 'Failed to update meeting', 500);
+    return apiError(error.message || 'Failed to update meeting', error?.statusCode || 500);
   }
 }
 

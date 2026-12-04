@@ -47,7 +47,7 @@ export async function PATCH(
 
     return apiSuccess({ meeting: updated });
   } catch (error: any) {
-    return apiError(error.message || 'Failed to update meeting', 500);
+    return apiError(error.message || 'Failed to update meeting', error?.statusCode || 500);
   }
 }
 

@@ -1,11 +1,16 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { useDashboard } from '@/lib/dashboard/DashboardContext';
 import { Meeting, MeetingPlatform } from '@/lib/dashboard/types';
 import { formatDate } from '@/lib/dashboard/data';
 import EmptyState from '@/components/dashboard/EmptyState';
+import {
+  generateInstantMeetingUrl,
+  getMeetingPlatformLabel,
+  normalizeMeetingUrl,
+} from '@/lib/meetings/links';
 
 export default function MeetingsPage() {
   const {
@@ -56,19 +61,9 @@ export default function MeetingsPage() {
     showToast(nextStatus === 'completed' ? 'Meeting marked as completed' : 'Meeting marked as scheduled');
   };
 
-  const getPlatformMeta = (platform?: MeetingPlatform) => {
-    switch (platform) {
-      case 'zoom':
-        return { label: 'Zoom' };
-      case 'teams':
-        return { label: 'Teams' };
-      case 'other':
-        return { label: 'Conference' };
-      case 'google_meet':
-      default:
-        return { label: 'Google Meet' };
-    }
-  };
+  const getPlatformMeta = (platform?: MeetingPlatform, url?: string) => ({
+    label: getMeetingPlatformLabel(platform, url),
+  });
 
   return (
     <div className="page active" id="page-meetings" style={{ maxWidth: '1080px', margin: '0 auto' }}>
@@ -216,9 +211,9 @@ export default function MeetingsPage() {
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '12px' }}>
           {filteredMeetings.map((m) => {
-            const platformMeta = getPlatformMeta(m.platform);
+            const meetingUrl = normalizeMeetingUrl(m.meetingUrl);
+            const platformMeta = getPlatformMeta(m.platform, meetingUrl);
             const linkedProject = getProject(m.project || m.projectId);
-            const meetingUrl = m.meetingUrl;
             const isCompleted = m.status === 'completed';
 
             return (
@@ -324,35 +319,77 @@ export default function MeetingsPage() {
                   }}
                 >
                   <div style={{ display: 'flex', gap: '6px' }}>
-                    <a
-                      href={meetingUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-primary btn-sm"
-                      style={{
-                        flex: 1,
-                        textDecoration: 'none',
-                        textAlign: 'center',
-                        fontWeight: 700,
-                        fontSize: '12px',
-                        height: '30px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '4px',
-                      }}
-                    >
-                      Join Meeting <ArrowUpRight size={13} aria-hidden="true" />
-                    </a>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      style={{ fontSize: '11px', padding: '0 8px', height: '30px' }}
-                      onClick={() => copyMeetingLink(meetingUrl)}
-                    >
-                      Copy Link
-                    </button>
+                    {meetingUrl ? (
+                      <>
+                        <a
+                          href={meetingUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-primary btn-sm"
+                          style={{
+                            flex: 1,
+                            textDecoration: 'none',
+                            textAlign: 'center',
+                            fontWeight: 700,
+                            fontSize: '12px',
+                            height: '30px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '4px',
+                          }}
+                          title={meetingUrl}
+                        >
+                          Join Meeting <ArrowUpRight size={13} aria-hidden="true" />
+                        </a>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          style={{ fontSize: '11px', padding: '0 8px', height: '30px' }}
+                          onClick={() => copyMeetingLink(meetingUrl)}
+                        >
+                          Copy Link
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        style={{
+                          flex: 1,
+                          fontWeight: 700,
+                          fontSize: '12px',
+                          height: '30px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '5px',
+                        }}
+                        onClick={() => {
+                          const generated = generateInstantMeetingUrl(m.name || m.title);
+                          updateMeeting(m.id, { meetingUrl: generated, platform: 'other' });
+                          showToast('Generated instant video meeting link');
+                        }}
+                      >
+                        <Sparkles size={13} aria-hidden="true" />
+                        Generate Link
+                      </button>
+                    )}
                   </div>
+                  {meetingUrl && (
+                    <div
+                      style={{
+                        fontSize: '11px',
+                        color: 'var(--text-tertiary)',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                      title={meetingUrl}
+                    >
+                      {meetingUrl}
+                    </div>
+                  )}
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px' }}>
                     <button

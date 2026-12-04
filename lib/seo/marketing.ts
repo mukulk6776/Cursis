@@ -8,7 +8,7 @@ export const SOCIAL_IMAGE = {
   width: 1200,
   height: 630,
   type: 'image/png',
-  alt: 'CURSIS — Less chasing. More getting done. Daily priorities, team workload and meeting follow-ups.',
+  alt: 'CURSIS — Manage your team, not your templates. One workspace. Your team. Everything in sync.',
 };
 
 export function marketingMetadata(path: string, title: string, description: string): Metadata {

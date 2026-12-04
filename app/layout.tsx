@@ -71,7 +71,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${BRAND_NAME} — Your Team’s Work in One Place`,
+    title: `${BRAND_NAME} — Manage your team, not your templates`,
     description: 'Keep work together. Catch delayed tasks and share the workload with help from Ordis AI.',
     images: [{ url: SOCIAL_IMAGE.url, alt: SOCIAL_IMAGE.alt }],
     creator: TWITTER_HANDLE,

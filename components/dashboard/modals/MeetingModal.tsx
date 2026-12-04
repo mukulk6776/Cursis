@@ -1,16 +1,29 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { ArrowUpRight, Copy, Sparkles } from 'lucide-react';
 import { useDashboard } from '@/lib/dashboard/DashboardContext';
 import { MeetingPlatform } from '@/lib/dashboard/types';
+import {
+  detectMeetingPlatform,
+  generateInstantMeetingUrl,
+  normalizeMeetingUrl,
+} from '@/lib/meetings/links';
+
+const PROVIDER_CREATE_LINKS: Partial<Record<MeetingPlatform, { label: string; href: string }>> = {
+  google_meet: { label: 'Open Google Meet to create a link', href: 'https://meet.google.com/new' },
+  zoom: { label: 'Open Zoom to create a link', href: 'https://zoom.us/start/videomeeting' },
+  teams: { label: 'Open Teams to create a link', href: 'https://teams.microsoft.com/l/meetup-join/instant' },
+};
 
 export default function MeetingModal() {
   const { activeModal, closeModal, addMeeting, projects, employees, meetingCalendarSettings, user, showToast } = useDashboard();
 
   const [name, setName] = useState('');
   const [platform, setPlatform] = useState<MeetingPlatform>(meetingCalendarSettings?.defaultPlatform || 'google_meet');
-  const [meetingUrl, setMeetingUrl] = useState('https://meet.google.com/new');
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [meetingUrl, setMeetingUrl] = useState('');
+  const [urlError, setUrlError] = useState('');
+  const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [time, setTime] = useState('11:00');
   const [duration, setDuration] = useState<number>(meetingCalendarSettings?.defaultDuration || 30);
   const [project, setProject] = useState(projects[0]?.id || '');
@@ -18,31 +31,84 @@ export default function MeetingModal() {
   const [agenda, setAgenda] = useState('');
   const [notes, setNotes] = useState('');
 
+  useEffect(() => {
+    if (activeModal !== 'meeting-modal') return;
+    setName('');
+    setPlatform(meetingCalendarSettings?.defaultPlatform || 'google_meet');
+    setMeetingUrl('');
+    setUrlError('');
+    setDate(new Date().toISOString().split('T')[0]);
+    setTime('11:00');
+    setDuration(meetingCalendarSettings?.defaultDuration || 30);
+    setProject(projects[0]?.id || '');
+    setSelectedParticipants(user?.id ? [user.id] : []);
+    setAgenda('');
+    setNotes('');
+  }, [activeModal]);
+
   if (activeModal !== 'meeting-modal') return null;
 
+  // Never overwrite a user-pasted link when switching the platform dropdown.
   const handlePlatformChange = (newPlatform: MeetingPlatform) => {
     setPlatform(newPlatform);
-    if (newPlatform === 'google_meet' && (!meetingUrl || meetingUrl.includes('zoom.us') || meetingUrl.includes('teams.microsoft'))) {
-      setMeetingUrl('https://meet.google.com/new');
-    } else if (newPlatform === 'zoom' && (!meetingUrl || meetingUrl.includes('meet.google') || meetingUrl.includes('teams.microsoft'))) {
-      setMeetingUrl('https://zoom.us/start/videomeeting');
-    } else if (newPlatform === 'teams' && (!meetingUrl || meetingUrl.includes('meet.google') || meetingUrl.includes('zoom.us'))) {
-      setMeetingUrl('https://teams.microsoft.com/l/meetup-join/instant');
+  };
+
+  const handleMeetingUrlChange = (value: string) => {
+    setMeetingUrl(value);
+    if (urlError) setUrlError('');
+    const detected = detectMeetingPlatform(value);
+    if (detected && detected !== 'other') {
+      setPlatform(detected);
+    }
+  };
+
+  const handleGenerateLink = () => {
+    const generated = generateInstantMeetingUrl(name);
+    setMeetingUrl(generated);
+    setPlatform('other');
+    setUrlError('');
+    showToast('Generated instant video meeting link');
+  };
+
+  const handleCopyLink = async () => {
+    const normalized = normalizeMeetingUrl(meetingUrl);
+    if (!normalized) return;
+    try {
+      await navigator.clipboard?.writeText(normalized);
+      showToast('Meeting link copied to clipboard');
+    } catch {
+      showToast('Could not copy meeting link');
     }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    if (!meetingUrl.trim()) {
-      showToast('Please provide a meeting link');
+
+    const rawUrl = meetingUrl.trim();
+    if (!rawUrl) {
+      setUrlError('Paste a meeting link or click Generate Link.');
+      showToast('Please paste a meeting link or click Generate Link');
       return;
     }
 
+    const normalizedUrl = normalizeMeetingUrl(rawUrl);
+    if (!normalizedUrl) {
+      setUrlError('Enter a valid meeting URL (for example, https://meet.google.com/abc-defg-hij).');
+      showToast('Please enter a valid meeting link');
+      return;
+    }
+
+    const detectedPlatform = detectMeetingPlatform(normalizedUrl);
+    const resolvedPlatform =
+      detectedPlatform && detectedPlatform !== 'other'
+        ? detectedPlatform
+        : (normalizedUrl.includes('meet.jit.si') ? 'other' : platform);
+
     addMeeting({
       name: name.trim(),
-      platform,
-      meetingUrl: meetingUrl.trim(),
+      platform: resolvedPlatform,
+      meetingUrl: normalizedUrl,
       date,
       time,
       duration: Number(duration),
@@ -55,11 +121,11 @@ export default function MeetingModal() {
       notes: notes.trim(),
     });
 
-    setName('');
-    setAgenda('');
-    setNotes('');
     closeModal();
   };
+
+  const providerHelper = PROVIDER_CREATE_LINKS[platform];
+  const normalizedPreview = normalizeMeetingUrl(meetingUrl);
 
   return (
     <div
@@ -72,10 +138,10 @@ export default function MeetingModal() {
         if (e.target === e.currentTarget) closeModal();
       }}
     >
-      <div className="modal" style={{ maxWidth: '540px' }}>
+      <div className="modal" style={{ maxWidth: '560px' }}>
         <div className="modal-header">
-          <span className="modal-title" id="meeting-modal-title">Schedule Meeting (Google Meet / Zoom)</span>
-          <button className="modal-close" onClick={closeModal} aria-label="Close modal">
+          <span className="modal-title" id="meeting-modal-title">Schedule Meeting</span>
+          <button type="button" className="modal-close" onClick={closeModal} aria-label="Close modal">
             ✕
           </button>
         </div>
@@ -96,35 +162,96 @@ export default function MeetingModal() {
               />
             </div>
 
-            {/* Platform & Meeting Link */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.6fr', gap: 'var(--sp-3)' }}>
-              <div className="input-group">
-                <label className="input-label" htmlFor="meeting-platform">Platform</label>
-                <select
-                  id="meeting-platform"
-                  className="input select"
-                  value={platform}
-                  onChange={(e) => handlePlatformChange(e.target.value as MeetingPlatform)}
-                >
-                  <option value="google_meet">Google Meet</option>
-                  <option value="zoom">Zoom</option>
-                  <option value="teams">Microsoft Teams</option>
-                  <option value="other">Other / Custom</option>
-                </select>
-              </div>
+            {/* Platform */}
+            <div className="input-group">
+              <label className="input-label" htmlFor="meeting-platform">Platform</label>
+              <select
+                id="meeting-platform"
+                className="input select"
+                value={platform}
+                onChange={(e) => handlePlatformChange(e.target.value as MeetingPlatform)}
+              >
+                <option value="google_meet">Google Meet</option>
+                <option value="zoom">Zoom</option>
+                <option value="teams">Microsoft Teams</option>
+                <option value="other">Instant Video Room / Other</option>
+              </select>
+            </div>
 
-              <div className="input-group">
-                <label className="input-label" htmlFor="meeting-url">Meeting Link</label>
+            {/* Meeting Link (Paste or Generate) */}
+            <div className="input-group">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
+                <label className="input-label" htmlFor="meeting-url" style={{ marginBottom: 0 }}>
+                  Meeting Link
+                </label>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={handleGenerateLink}
+                  style={{
+                    fontSize: '12px',
+                    padding: '4px 10px',
+                    height: '28px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    fontWeight: 700,
+                  }}
+                >
+                  <Sparkles size={13} aria-hidden="true" />
+                  {meetingUrl.includes('meet.jit.si') ? 'Regenerate Link' : 'Generate Link'}
+                </button>
+              </div>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                 <input
                   id="meeting-url"
                   className="input"
-                  type="url"
-                  placeholder="https://meet.google.com/..."
+                  type="text"
+                  inputMode="url"
+                  placeholder="Paste Google Meet, Zoom, Teams link, or click Generate Link"
                   value={meetingUrl}
-                  onChange={(e) => setMeetingUrl(e.target.value)}
-                  required
+                  onChange={(e) => handleMeetingUrlChange(e.target.value)}
+                  onBlur={() => {
+                    const normalized = normalizeMeetingUrl(meetingUrl);
+                    if (normalized && normalized !== meetingUrl.trim()) {
+                      setMeetingUrl(normalized);
+                    }
+                  }}
+                  aria-invalid={Boolean(urlError)}
+                  style={{ flex: 1 }}
                 />
+                {normalizedPreview && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={handleCopyLink}
+                    title="Copy meeting link"
+                    aria-label="Copy meeting link"
+                    style={{ height: '38px', padding: '0 10px', flexShrink: 0 }}
+                  >
+                    <Copy size={14} aria-hidden="true" />
+                  </button>
+                )}
               </div>
+              {urlError ? (
+                <div style={{ fontSize: '12px', color: 'var(--c-error)', marginTop: '6px', fontWeight: 600 }}>
+                  {urlError}
+                </div>
+              ) : (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginTop: '6px', fontSize: '11.5px', color: 'var(--text-tertiary)' }}>
+                  <span>Your pasted link is preserved exactly, or generate a shared video room.</span>
+                  {providerHelper && (
+                    <a
+                      href={providerHelper.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: 'var(--c-brand-text)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px', textDecoration: 'underline' }}
+                    >
+                      {providerHelper.label} <ArrowUpRight size={12} aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--sp-4)' }}>
@@ -170,93 +297,96 @@ export default function MeetingModal() {
                   <option value={90}>90 minutes</option>
                 </select>
               </div>
- </div>
+            </div>
 
- {/* Project */}
- <div className="input-group">
- <label className="input-label">Linked Project</label>
- <select
- className="input select"
- value={project}
- onChange={(e) => setProject(e.target.value)}
- >
- <option value="">No project</option>
- {projects.map((p) => (
- <option key={p.id} value={p.id}>
- {p.icon} {p.name}
- </option>
- ))}
- </select>
- </div>
+            {/* Project */}
+            <div className="input-group">
+              <label className="input-label" htmlFor="meeting-project">Linked Project</label>
+              <select
+                id="meeting-project"
+                className="input select"
+                value={project}
+                onChange={(e) => setProject(e.target.value)}
+              >
+                <option value="">No project</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.icon} {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
- {/* Participants */}
- <div className="input-group">
- <label className="input-label">Participants &amp; Attendees</label>
- <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
- {employees.map((emp) => {
- const isSelected = selectedParticipants.includes(emp.id);
- return (
- <button
- key={emp.id}
- type="button"
- className="tag"
- style={{
- cursor: 'pointer',
- background: isSelected ? 'var(--c-brand)' : 'var(--c-gray-200)',
- color: isSelected ? 'white' : 'var(--text-secondary)',
- }}
- onClick={() => {
- setSelectedParticipants((prev) =>
- isSelected ? prev.filter((id) => id !== emp.id) : [...prev, emp.id]
- );
- }}
- >
- {emp.name} {isSelected ? '' : '+'}
- </button>
- );
- })}
- </div>
- </div>
+            {/* Participants */}
+            <div className="input-group">
+              <label className="input-label">Participants &amp; Attendees</label>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
+                {employees.map((emp) => {
+                  const isSelected = selectedParticipants.includes(emp.id);
+                  return (
+                    <button
+                      key={emp.id}
+                      type="button"
+                      className="tag"
+                      style={{
+                        cursor: 'pointer',
+                        background: isSelected ? 'var(--c-brand)' : 'var(--c-gray-200)',
+                        color: isSelected ? 'white' : 'var(--text-secondary)',
+                      }}
+                      onClick={() => {
+                        setSelectedParticipants((prev) =>
+                          isSelected ? prev.filter((id) => id !== emp.id) : [...prev, emp.id]
+                        );
+                      }}
+                    >
+                      {emp.name} {isSelected ? '' : '+'}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
- {/* Agenda */}
- <div className="input-group">
- <label className="input-label">Agenda &amp; Discussion Points</label>
- <textarea
- className="input textarea"
- placeholder="Key items to discuss and align on..."
- rows={2}
- value={agenda}
- onChange={(e) => setAgenda(e.target.value)}
- />
- </div>
+            {/* Agenda */}
+            <div className="input-group">
+              <label className="input-label" htmlFor="meeting-agenda">Agenda &amp; Discussion Points</label>
+              <textarea
+                id="meeting-agenda"
+                className="input textarea"
+                placeholder="Key items to discuss and align on..."
+                rows={2}
+                value={agenda}
+                onChange={(e) => setAgenda(e.target.value)}
+              />
+            </div>
 
- {/* Preparation Notes */}
- <div className="input-group">
- <label className="input-label">Preparation Notes / Documents Link (Optional)</label>
- <textarea
- className="input textarea"
- placeholder="Add links to specs, tickets, or reference docs..."
- rows={2}
- value={notes}
- onChange={(e) => setNotes(e.target.value)}
- />
- </div>
- </div>
+            {/* Preparation Notes */}
+            <div className="input-group">
+              <label className="input-label" htmlFor="meeting-notes">Preparation Notes / Documents Link (Optional)</label>
+              <textarea
+                id="meeting-notes"
+                className="input textarea"
+                placeholder="Add links to specs, tickets, or reference docs..."
+                rows={2}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
+            </div>
+          </div>
 
- <div className="modal-footer">
- <button
- type="button"
- className="btn btn-secondary"
- onClick={closeModal}
- >
- Cancel
- </button>
- <button type="submit" className="btn btn-primary">
- Schedule Meeting
- </button>
- </div>
- </form>
- </div>
- </div>
- );
+          <div className="modal-footer">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={closeModal}
+            >
+              Cancel
+            </button>
+            <button type="submit" className="btn btn-primary">
+              Schedule Meeting
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
 }

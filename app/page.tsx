@@ -4,7 +4,7 @@ import { PLAN_CATALOG } from '@/lib/plans';
 
 export const metadata = marketingMetadata(
     '',
-    'CURSIS',
+    'CURSIS — Manage your team, not your templates',
     'All-in-one AI team workspace combining tasks, projects, meeting notes, calendar, My Day focus planning, and Ordis AI. Starter ($9/mo), Pro ($20/mo), or Custom Business.'
 );
 

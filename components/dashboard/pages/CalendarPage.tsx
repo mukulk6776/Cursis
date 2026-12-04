@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useDashboard } from '@/lib/dashboard/DashboardContext';
 import { Meeting } from '@/lib/dashboard/types';
+import { generateInstantMeetingUrl, normalizeMeetingUrl } from '@/lib/meetings/links';
 
 export default function CalendarPage() {
   const {
@@ -244,8 +245,8 @@ export default function CalendarPage() {
       participants: selectedAttendeeIds.length > 0 ? selectedAttendeeIds : employees.slice(0, 3).map((e) => e.id),
       project: projects[0]?.id || null,
       status: 'scheduled',
-      platform: 'google_meet',
-      meetingUrl: 'https://meet.google.com/new',
+      platform: 'other',
+      meetingUrl: generateInstantMeetingUrl(schedTopic),
       agenda: `Optimal slot booked via ORDIS AI Smart Scheduler for "${schedTopic}".`,
       aiSummary: null,
       notes: '',
@@ -791,6 +792,43 @@ export default function CalendarPage() {
  .filter(Boolean)
  .join(', ')}
  </div>
+ {(() => {
+   const detailUrl = normalizeMeetingUrl(selectedMeetingDetail.meetingUrl);
+   if (!detailUrl) return null;
+   return (
+     <div style={{ marginTop: 'var(--sp-2)', paddingTop: 'var(--sp-2)', borderTop: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+       <a
+         href={detailUrl}
+         target="_blank"
+         rel="noopener noreferrer"
+         style={{ color: 'var(--c-brand)', fontWeight: 600, fontSize: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '300px' }}
+       >
+         {detailUrl}
+       </a>
+       <div style={{ display: 'flex', gap: '6px' }}>
+         <button
+           type="button"
+           className="btn btn-secondary btn-sm"
+           onClick={() => {
+             navigator.clipboard?.writeText(detailUrl);
+             showToast('Meeting link copied to clipboard');
+           }}
+         >
+           Copy Link
+         </button>
+         <a
+           href={detailUrl}
+           target="_blank"
+           rel="noopener noreferrer"
+           className="btn btn-primary btn-sm"
+           style={{ textDecoration: 'none' }}
+         >
+           Join Call
+         </a>
+       </div>
+     </div>
+   );
+ })()}
  </div>
  </div>
  <div className="modal-footer">

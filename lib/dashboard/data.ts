@@ -91,7 +91,7 @@ export const INITIAL_WORKSPACES: Workspace[] = [
     name: 'My Workspace',
     shortName: 'My Workspace',
     type: 'public',
-    tagline: 'Intelligent Workspace for Modern Teams',
+    tagline: 'Manage your team, not your templates',
     description: 'Autonomous AI workspace for projects, sprint execution, and team collaboration.',
     isCustomClient: false,
     badge: 'Production',
@@ -123,7 +123,7 @@ export const INITIAL_USER: User = {
 // ---- Functional Settings Defaults ----
 export const INITIAL_WORKSPACE_SETTINGS: WorkspaceSettings = {
  name: 'My Workspace',
- tagline: 'Intelligent Workspace for Modern Teams',
+ tagline: 'Manage your team, not your templates',
  industry: 'Product & Engineering',
  timezone: 'UTC+5:30 (IST)',
  language: 'English',

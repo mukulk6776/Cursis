@@ -25,7 +25,7 @@ export const capabilities: Record<string, Capability> = {
   invite_member: capability('team', 'POST', 'team', 'Invite by email; optional workspaceRole (member/admin), team, note. Preserve the exact email. If missing a domain suffix, ask for the complete email; never guess. Invitation acceptance is required for membership.', ['email']),
   remove_member: capability('team', 'DELETE', 'team', 'Remove userId or revoke invitationId; first list team to resolve the target.'),
   list_meetings: capability('meetings', 'GET', 'meetings', 'List meetings.'),
-  create_meeting: capability('meetings', 'POST', 'meetings', 'Schedule meeting: title, date (YYYY-MM-DD), time (HH:mm), agenda, platform, attendeeIds. Ask for missing date/time.', ['title', 'date', 'time']),
+  create_meeting: capability('meetings', 'POST', 'meetings', 'Schedule meeting: title, date (YYYY-MM-DD), time (HH:mm), meetingUrl (preserve any pasted link verbatim), generateLink (boolean, true to generate a room link when no meetingUrl is given), agenda, platform, attendeeIds. Ask for missing date/time.', ['title', 'date', 'time']),
   update_meeting: capability('meetings', 'PATCH', 'meetings', 'Update meeting: id plus title, date, time, agenda, status.', ['id']),
   delete_meeting: capability('meetings', 'DELETE', 'meetings', 'Delete meeting: id.', ['id']),
   list_events: capability('calendar/events', 'GET', 'calendar', 'List calendar events; optional startDate, endDate.'),

@@ -29,6 +29,12 @@ import {
  PriorityLevel,
 } from '@/lib/dashboard/types';
 import { formatDate, isOverdue } from '@/lib/dashboard/data';
+import {
+  detectMeetingPlatform,
+  generateInstantMeetingUrl,
+  getMeetingPlatformLabel,
+  normalizeMeetingUrl,
+} from '@/lib/meetings/links';
 
 export interface OrdisContextState {
  plan?: string;
@@ -614,8 +620,8 @@ export function executeOrdisCommand(
       eventTitle = evtMatch[1].trim();
     }
 
-    const meetMatch = text.match(/https?:\/\/meet\.google\.com\/[a-zA-Z0-9_-]+/i);
-    const meetUrl = meetMatch ? meetMatch[0] : '';
+    const rawUrlMatch = text.match(/(?:https?:\/\/[^\s,'"<>]+|(?:meet\.google\.com|zoom\.us|us\d+web\.zoom\.us|teams\.microsoft\.com|meet\.jit\.si)\/[^\s,'"<>]+)/i);
+    const meetUrl = rawUrlMatch ? normalizeMeetingUrl(rawUrlMatch[0]) : '';
 
     const newCalMeeting: Meeting = {
       id: 'm_evt_' + Date.now(),
@@ -625,7 +631,7 @@ export function executeOrdisCommand(
       date: 'Tomorrow',
       time: '11:00 AM',
       duration: 60,
-      platform: meetUrl ? 'google_meet' : 'other',
+      platform: (meetUrl && detectMeetingPlatform(meetUrl)) || 'other',
       meetingUrl: meetUrl,
       participants: employees.slice(0, 2).map((e) => e.id),
       attendees: [user.name],
@@ -674,8 +680,10 @@ export function executeOrdisCommand(
       meetingTitle = mtgMatch[1].trim();
     }
 
-    const meetMatch = text.match(/https?:\/\/meet\.google\.com\/[a-zA-Z0-9_-]+/i);
-    const finalMeetUrl = meetMatch ? meetMatch[0] : 'https://meet.google.com/cursis-ai-sync';
+    const rawUrlMatch = text.match(/(?:https?:\/\/[^\s,'"<>]+|(?:meet\.google\.com|zoom\.us|us\d+web\.zoom\.us|teams\.microsoft\.com|meet\.jit\.si)\/[^\s,'"<>]+)/i);
+    const pastedUrl = rawUrlMatch ? normalizeMeetingUrl(rawUrlMatch[0]) : '';
+    const finalMeetUrl = pastedUrl || generateInstantMeetingUrl(meetingTitle);
+    const detectedPlatform = detectMeetingPlatform(finalMeetUrl) || 'other';
 
     const newMtg: Meeting = {
       id: 'm_' + Date.now(),
@@ -685,7 +693,7 @@ export function executeOrdisCommand(
       date: 'Tomorrow',
       time: '3:00 PM',
       duration: 45,
-      platform: 'google_meet',
+      platform: detectedPlatform,
       meetingUrl: finalMeetUrl,
       participants: employees.slice(0, 2).map((e) => e.id),
       attendees: [user.name, 'Sarah Chen'],
@@ -693,8 +701,10 @@ export function executeOrdisCommand(
       agenda: 'Context Alignment, Deliverables Review, Next Steps',
     };
 
+    const platformLabel = getMeetingPlatformLabel(detectedPlatform, finalMeetUrl);
+
     return {
-      responseText: `**Meeting Scheduled**\n\n• **Title**: **${newMtg.name}**\n• **Schedule**: ${newMtg.date} at ${newMtg.time}\n• **Platform**: Google Meet\n• **Meeting Link**: [${finalMeetUrl}](${finalMeetUrl})\n\n*The meeting has been scheduled and added to your calendar.*`,
+      responseText: `**Meeting Scheduled**\n\n• **Title**: **${newMtg.name}**\n• **Schedule**: ${newMtg.date} at ${newMtg.time}\n• **Platform**: ${platformLabel}\n• **Meeting Link**: [${finalMeetUrl}](${finalMeetUrl})\n\n*The meeting has been scheduled and added to your calendar.*`,
       toastMessage: `Meeting "${newMtg.name}" scheduled`,
       auditEntry: {
         actor: user.name,
@@ -708,11 +718,11 @@ export function executeOrdisCommand(
       actionCard: {
         type: 'meeting',
         title: newMtg.name,
-        subtitle: `${newMtg.date} at ${newMtg.time} via Google Meet`,
+        subtitle: `${newMtg.date} at ${newMtg.time} via ${platformLabel}`,
         badge: 'SCHEDULED',
         badgeColor: '#10b981',
         primaryAction: { label: 'Open Calendar', actionType: 'navigate', target: 'calendar' },
-        secondaryAction: { label: 'Join Meet', actionType: 'link', target: finalMeetUrl },
+        secondaryAction: { label: 'Join Meeting', actionType: 'link', target: finalMeetUrl },
       },
     };
   }
