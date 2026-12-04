@@ -8,6 +8,7 @@ import {
   generateInstantMeetingUrl,
   normalizeMeetingUrl,
 } from '@/lib/meetings/links';
+import { createGoogleMeetEvent } from '@/lib/integrations/google-calendar';
 
 export async function getMeetings(workspaceId: string): Promise<Meeting[]> {
   try {
@@ -73,6 +74,7 @@ export async function createMeeting(
 
   const rawUrl = typeof data.meetingUrl === 'string' ? data.meetingUrl.trim() : '';
   let resolvedUrl = '';
+  let resolvedPlatform = data.platform;
   if (rawUrl) {
     resolvedUrl = normalizeMeetingUrl(rawUrl);
     if (!resolvedUrl) {
@@ -81,11 +83,31 @@ export async function createMeeting(
       throw err;
     }
   } else if (data.generateLink) {
-    resolvedUrl = generateInstantMeetingUrl(title);
+    if (data.platform !== 'other' && data.hostId) {
+      try {
+        const created = await createGoogleMeetEvent({
+          userId: data.hostId,
+          workspaceId,
+          title,
+          date: data.date || (scheduledAt ? scheduledAt.split('T')[0] : undefined),
+          time: data.time || (scheduledAt.includes('T') ? scheduledAt.split('T')[1].substring(0, 5) : undefined),
+          durationMinutes: data.durationMinutes || data.duration || 30,
+          agenda: data.agenda,
+        });
+        resolvedUrl = created.meetingUrl;
+        resolvedPlatform = 'google_meet';
+      } catch {
+        // Fall back to instant video room only when Google Calendar isn't connected.
+      }
+    }
+    if (!resolvedUrl) {
+      resolvedUrl = generateInstantMeetingUrl(title);
+      resolvedPlatform = 'other';
+    }
   }
 
   const detected = resolvedUrl ? detectMeetingPlatform(resolvedUrl) : null;
-  const platform = data.platform || detected || 'google_meet';
+  const platform = resolvedPlatform || detected || 'google_meet';
 
   const meeting: Meeting = {
     id,

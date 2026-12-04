@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { useDashboard } from '@/lib/dashboard/DashboardContext';
 import { Meeting, MeetingPlatform } from '@/lib/dashboard/types';
@@ -11,12 +11,18 @@ import {
   getMeetingPlatformLabel,
   normalizeMeetingUrl,
 } from '@/lib/meetings/links';
+import {
+  fetchGoogleCalendarStatus,
+  generateOrConnectGoogleMeetLink,
+  type GoogleCalendarClientStatus,
+} from '@/lib/meetings/google-client';
 
 export default function MeetingsPage() {
   const {
     meetings,
     employees,
     projects,
+    activeWorkspaceId,
     openModal,
     openMeetingNotes,
     updateMeeting,
@@ -27,6 +33,22 @@ export default function MeetingsPage() {
   const [currentTab, setCurrentTab] = useState<'upcoming' | 'completed' | 'all'>('upcoming');
   const [platformFilter, setPlatformFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [generatingCardId, setGeneratingCardId] = useState<string | null>(null);
+  const [gcalStatus, setGcalStatus] = useState<GoogleCalendarClientStatus>({
+    configured: false,
+    connected: false,
+    googleEmail: null,
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchGoogleCalendarStatus(activeWorkspaceId).then((status) => {
+      if (!cancelled) setGcalStatus(status);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeWorkspaceId]);
 
   const filteredMeetings = meetings.filter((m) => {
     const isCompleted = m.status === 'completed';
@@ -178,7 +200,7 @@ export default function MeetingsPage() {
             <option value="google_meet">Google Meet</option>
             <option value="zoom">Zoom</option>
             <option value="teams">Microsoft Teams</option>
-            <option value="other">Other Link</option>
+            <option value="other">Instant Room / Other</option>
           </select>
 
           <input
@@ -351,7 +373,7 @@ export default function MeetingsPage() {
                           Copy Link
                         </button>
                       </>
-                    ) : (
+                    ) : m.platform === 'other' ? (
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"
@@ -368,11 +390,75 @@ export default function MeetingsPage() {
                         onClick={() => {
                           const generated = generateInstantMeetingUrl(m.name || m.title);
                           updateMeeting(m.id, { meetingUrl: generated, platform: 'other' });
-                          showToast('Generated instant video meeting link');
+                          showToast('Generated instant video room link');
                         }}
                       >
                         <Sparkles size={13} aria-hidden="true" />
-                        Generate Link
+                        Generate Room
+                      </button>
+                    ) : (m.platform || 'google_meet') === 'google_meet' ? (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={generatingCardId === m.id}
+                        style={{
+                          flex: 1,
+                          fontWeight: 700,
+                          fontSize: '12px',
+                          height: '30px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '5px',
+                        }}
+                        onClick={async () => {
+                          setGeneratingCardId(m.id);
+                          try {
+                            const res = await generateOrConnectGoogleMeetLink({
+                              title: m.name || m.title,
+                              date: m.date,
+                              time: m.time,
+                              durationMinutes: m.duration || m.durationMinutes || 30,
+                              agenda: m.agenda,
+                              workspaceId: activeWorkspaceId,
+                              currentStatus: gcalStatus,
+                            });
+                            if (res.status) setGcalStatus(res.status);
+                            if (!res.ok || !res.meetingUrl) {
+                              showToast(res.error || 'Could not generate Google Meet link.');
+                              return;
+                            }
+                            updateMeeting(m.id, { meetingUrl: res.meetingUrl, platform: 'google_meet' });
+                            showToast('Generated Google Meet link');
+                          } finally {
+                            setGeneratingCardId(null);
+                          }
+                        }}
+                      >
+                        <Sparkles size={13} aria-hidden="true" />
+                        {generatingCardId === m.id
+                          ? 'Generating...'
+                          : gcalStatus.configured && !gcalStatus.connected
+                          ? 'Connect & Generate Meet Link'
+                          : 'Generate Meet Link'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        style={{
+                          flex: 1,
+                          fontWeight: 700,
+                          fontSize: '12px',
+                          height: '30px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '5px',
+                        }}
+                        onClick={() => openMeetingNotes(m)}
+                      >
+                        No meeting link set — View Details
                       </button>
                     )}
                   </div>

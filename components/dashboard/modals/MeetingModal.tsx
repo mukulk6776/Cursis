@@ -7,8 +7,15 @@ import { MeetingPlatform } from '@/lib/dashboard/types';
 import {
   detectMeetingPlatform,
   generateInstantMeetingUrl,
+  isGoogleMeetUrl,
   normalizeMeetingUrl,
 } from '@/lib/meetings/links';
+import {
+  disconnectGoogleCalendar,
+  fetchGoogleCalendarStatus,
+  generateOrConnectGoogleMeetLink,
+  type GoogleCalendarClientStatus,
+} from '@/lib/meetings/google-client';
 
 const PROVIDER_CREATE_LINKS: Partial<Record<MeetingPlatform, { label: string; href: string }>> = {
   google_meet: { label: 'Open Google Meet to create a link', href: 'https://meet.google.com/new' },
@@ -17,7 +24,7 @@ const PROVIDER_CREATE_LINKS: Partial<Record<MeetingPlatform, { label: string; hr
 };
 
 export default function MeetingModal() {
-  const { activeModal, closeModal, addMeeting, projects, employees, meetingCalendarSettings, user, showToast } = useDashboard();
+  const { activeModal, activeWorkspaceId, closeModal, addMeeting, projects, employees, meetingCalendarSettings, user, showToast } = useDashboard();
 
   const [name, setName] = useState('');
   const [platform, setPlatform] = useState<MeetingPlatform>(meetingCalendarSettings?.defaultPlatform || 'google_meet');
@@ -30,6 +37,12 @@ export default function MeetingModal() {
   const [selectedParticipants, setSelectedParticipants] = useState<string[]>(user?.id ? [user.id] : []);
   const [agenda, setAgenda] = useState('');
   const [notes, setNotes] = useState('');
+  const [gcalStatus, setGcalStatus] = useState<GoogleCalendarClientStatus>({
+    configured: false,
+    connected: false,
+    googleEmail: null,
+  });
+  const [generatingMeetLink, setGeneratingMeetLink] = useState(false);
 
   useEffect(() => {
     if (activeModal !== 'meeting-modal') return;
@@ -44,7 +57,16 @@ export default function MeetingModal() {
     setSelectedParticipants(user?.id ? [user.id] : []);
     setAgenda('');
     setNotes('');
-  }, [activeModal]);
+    setGeneratingMeetLink(false);
+
+    let cancelled = false;
+    fetchGoogleCalendarStatus(activeWorkspaceId).then((status) => {
+      if (!cancelled) setGcalStatus(status);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeModal, activeWorkspaceId]);
 
   if (activeModal !== 'meeting-modal') return null;
 
@@ -62,12 +84,57 @@ export default function MeetingModal() {
     }
   };
 
-  const handleGenerateLink = () => {
-    const generated = generateInstantMeetingUrl(name);
-    setMeetingUrl(generated);
-    setPlatform('other');
+  const handleGenerateLink = async () => {
+    if (platform === 'other') {
+      const generated = generateInstantMeetingUrl(name);
+      setMeetingUrl(generated);
+      setPlatform('other');
+      setUrlError('');
+      showToast('Generated instant video room link');
+      return;
+    }
+
+    if (platform !== 'google_meet') return;
+
+    setGeneratingMeetLink(true);
     setUrlError('');
-    showToast('Generated instant video meeting link');
+    try {
+      const res = await generateOrConnectGoogleMeetLink({
+        title: name.trim() || 'Cursis Team Sync',
+        date,
+        time,
+        durationMinutes: Number(duration) || 30,
+        agenda: agenda.trim(),
+        workspaceId: activeWorkspaceId,
+        currentStatus: gcalStatus,
+      });
+
+      if (res.status) {
+        setGcalStatus(res.status);
+      }
+
+      if (!res.ok || !res.meetingUrl) {
+        const errMsg = res.error || 'Could not generate Google Meet link.';
+        setUrlError(errMsg);
+        showToast(errMsg);
+        return;
+      }
+
+      setMeetingUrl(res.meetingUrl);
+      setPlatform('google_meet');
+      setUrlError('');
+      showToast('Generated Google Meet link');
+    } finally {
+      setGeneratingMeetLink(false);
+    }
+  };
+
+  const handleDisconnectGoogle = async () => {
+    const ok = await disconnectGoogleCalendar(activeWorkspaceId);
+    if (ok) {
+      setGcalStatus((prev) => ({ ...prev, connected: false, googleEmail: null }));
+      showToast('Disconnected Google Calendar');
+    }
   };
 
   const handleCopyLink = async () => {
@@ -174,7 +241,7 @@ export default function MeetingModal() {
                 <option value="google_meet">Google Meet</option>
                 <option value="zoom">Zoom</option>
                 <option value="teams">Microsoft Teams</option>
-                <option value="other">Instant Video Room / Other</option>
+                <option value="other">Instant Video Room (Jitsi)</option>
               </select>
             </div>
 
@@ -184,23 +251,36 @@ export default function MeetingModal() {
                 <label className="input-label" htmlFor="meeting-url" style={{ marginBottom: 0 }}>
                   Meeting Link
                 </label>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={handleGenerateLink}
-                  style={{
-                    fontSize: '12px',
-                    padding: '4px 10px',
-                    height: '28px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    fontWeight: 700,
-                  }}
-                >
-                  <Sparkles size={13} aria-hidden="true" />
-                  {meetingUrl.includes('meet.jit.si') ? 'Regenerate Link' : 'Generate Link'}
-                </button>
+                {(platform === 'google_meet' || platform === 'other') && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={handleGenerateLink}
+                    disabled={generatingMeetLink}
+                    style={{
+                      fontSize: '12px',
+                      padding: '4px 10px',
+                      height: '28px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      fontWeight: 700,
+                    }}
+                  >
+                    <Sparkles size={13} aria-hidden="true" />
+                    {platform === 'google_meet'
+                      ? generatingMeetLink
+                        ? 'Generating...'
+                        : gcalStatus.configured && !gcalStatus.connected
+                        ? 'Connect & Generate Meet Link'
+                        : isGoogleMeetUrl(meetingUrl)
+                        ? 'Regenerate Meet Link'
+                        : 'Generate Meet Link'
+                      : meetingUrl.includes('meet.jit.si')
+                      ? 'Regenerate Room'
+                      : 'Generate Room'}
+                  </button>
+                )}
               </div>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                 <input
@@ -236,10 +316,37 @@ export default function MeetingModal() {
               {urlError ? (
                 <div style={{ fontSize: '12px', color: 'var(--c-error)', marginTop: '6px', fontWeight: 600 }}>
                   {urlError}
+                  {providerHelper && (
+                    <div style={{ marginTop: '4px' }}>
+                      <a
+                        href={providerHelper.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: 'var(--c-brand-text)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px', textDecoration: 'underline', fontSize: '11.5px' }}
+                      >
+                        {providerHelper.label} <ArrowUpRight size={12} aria-hidden="true" />
+                      </a>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginTop: '6px', fontSize: '11.5px', color: 'var(--text-tertiary)' }}>
-                  <span>Your pasted link is preserved exactly, or generate a shared video room.</span>
+                  <span>
+                    {platform === 'google_meet' && gcalStatus.connected ? (
+                      <>
+                        Google Calendar connected{gcalStatus.googleEmail ? ` (${gcalStatus.googleEmail})` : ''} ·{' '}
+                        <button
+                          type="button"
+                          onClick={handleDisconnectGoogle}
+                          style={{ background: 'none', border: 'none', padding: 0, color: 'var(--text-secondary)', textDecoration: 'underline', cursor: 'pointer', fontSize: 'inherit' }}
+                        >
+                          Disconnect
+                        </button>
+                      </>
+                    ) : (
+                      'Your pasted link is preserved exactly.'
+                    )}
+                  </span>
                   {providerHelper && (
                     <a
                       href={providerHelper.href}

@@ -4,6 +4,11 @@ import React, { useState, useEffect } from 'react';
 import { useDashboard } from '@/lib/dashboard/DashboardContext';
 import { Meeting } from '@/lib/dashboard/types';
 import { generateInstantMeetingUrl, normalizeMeetingUrl } from '@/lib/meetings/links';
+import {
+  fetchGoogleCalendarStatus,
+  requestGoogleMeetLink,
+  type GoogleCalendarClientStatus,
+} from '@/lib/meetings/google-client';
 
 export default function CalendarPage() {
   const {
@@ -30,6 +35,22 @@ export default function CalendarPage() {
   const [smartSlots, setSmartSlots] = useState<any[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [selectedAttendeeIds, setSelectedAttendeeIds] = useState<string[]>([]);
+  const [gcalStatus, setGcalStatus] = useState<GoogleCalendarClientStatus>({
+    configured: false,
+    connected: false,
+    googleEmail: null,
+  });
+
+  useEffect(() => {
+    if (!showSmartScheduler) return;
+    let cancelled = false;
+    fetchGoogleCalendarStatus(activeWorkspaceId).then((status) => {
+      if (!cancelled) setGcalStatus(status);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showSmartScheduler, activeWorkspaceId]);
 
   useEffect(() => {
     if (selectedAttendeeIds.length === 0 && employees.length > 0) {
@@ -226,7 +247,7 @@ export default function CalendarPage() {
     });
   }
 
-  const bookSlot = (slot: any) => {
+  const bookSlot = async (slot: any) => {
     const timeStr = typeof slot === 'string'
       ? (slot.includes('15:30') ? '15:30' : '11:00')
       : (slot.time || '11:00');
@@ -234,10 +255,33 @@ export default function CalendarPage() {
       ? (slot.includes('Tomorrow') ? new Date(Date.now() + 86400000).toISOString().split('T')[0] : new Date().toISOString().split('T')[0])
       : (slot.date || currentDate.toISOString().split('T')[0]);
     const duration = typeof slot === 'object' && slot.duration ? slot.duration : 30;
+    const topic = schedTopic || 'AI Scheduled Meeting';
+    const agenda = `Optimal slot booked via ORDIS AI Smart Scheduler for "${topic}".`;
+
+    let resolvedPlatform: Meeting['platform'] = 'other';
+    let resolvedUrl = '';
+    if (gcalStatus.connected) {
+      const gcalRes = await requestGoogleMeetLink({
+        title: topic,
+        date: dateStr,
+        time: timeStr,
+        durationMinutes: duration,
+        agenda,
+        workspaceId: activeWorkspaceId,
+      });
+      if (gcalRes.ok && gcalRes.meetingUrl) {
+        resolvedPlatform = 'google_meet';
+        resolvedUrl = gcalRes.meetingUrl;
+      }
+    }
+
+    if (!resolvedUrl) {
+      resolvedUrl = generateInstantMeetingUrl(topic);
+    }
 
     const newM: Meeting = {
       id: 'm_' + Date.now(),
-      name: schedTopic || 'AI Scheduled Meeting',
+      name: topic,
       date: dateStr,
       time: timeStr,
       duration,
@@ -245,9 +289,9 @@ export default function CalendarPage() {
       participants: selectedAttendeeIds.length > 0 ? selectedAttendeeIds : employees.slice(0, 3).map((e) => e.id),
       project: projects[0]?.id || null,
       status: 'scheduled',
-      platform: 'other',
-      meetingUrl: generateInstantMeetingUrl(schedTopic),
-      agenda: `Optimal slot booked via ORDIS AI Smart Scheduler for "${schedTopic}".`,
+      platform: resolvedPlatform,
+      meetingUrl: resolvedUrl,
+      agenda,
       aiSummary: null,
       notes: '',
     };

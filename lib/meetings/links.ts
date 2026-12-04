@@ -49,6 +49,10 @@ export function detectMeetingPlatform(rawUrl?: string | null): MeetingPlatform |
   }
 }
 
+export function isGoogleMeetUrl(rawUrl?: string | null): boolean {
+  return detectMeetingPlatform(rawUrl) === 'google_meet';
+}
+
 function randomRoomSuffix(length = 8): string {
   const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
   const bytes = new Uint8Array(length);

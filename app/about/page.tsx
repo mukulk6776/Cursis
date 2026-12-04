@@ -23,7 +23,7 @@ const aboutSchema = {
       { '@type': 'Person', name: 'Saransh Vashistha', jobTitle: 'CEO · Product direction' },
       { '@type': 'Person', name: 'Mukul Kumar', jobTitle: 'CTO · Engineering' },
       { '@type': 'Person', name: 'Lakhan', jobTitle: 'CGO · Growth & community' },
-      { '@type': 'Person', name: 'Abhinaba', jobTitle: 'CMA · Advisor' },
+      { '@type': 'Person', name: 'Abhinaba', jobTitle: 'CMO · Advisor' },
     ],
   },
 };
@@ -42,8 +42,8 @@ const team = [
     focus: 'Lakhan focuses on the conversation around Cursis: listening to teams, understanding where work gets stuck, and sharing what we build with the people it could help.',
   },
   {
-    name: 'Abhinaba', initials: 'A', role: 'CMA · Advisor',
-    focus: 'Abhinaba is an Instagram influencer, content creator, and manager. As CMA and advisor, he brings hands-on creator insight to Cursis—guiding content workflows, audience growth, and brand storytelling.',
+    name: 'Abhinaba', initials: 'A', role: 'CMO · Advisor',
+    focus: 'Abhinaba is an Instagram influencer, content creator, and manager. As CMO and advisor, he brings hands-on creator insight to Cursis—guiding content workflows, audience growth, and brand storytelling.',
   },
 ];
 
