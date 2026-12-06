@@ -224,6 +224,7 @@ export function buildGoogleCalendarAuthUrl(input: {
   workspaceId: string;
   returnTo?: string;
   popup?: boolean;
+  switchAccount?: boolean;
 }): string {
   const cfg = getGoogleOAuthConfig(input.request);
   if (!cfg.configured) {
@@ -249,7 +250,8 @@ export function buildGoogleCalendarAuthUrl(input: {
     scope: `${GOOGLE_CALENDAR_SCOPE} ${GOOGLE_USERINFO_EMAIL_SCOPE}`,
     access_type: 'offline',
     include_granted_scopes: 'true',
-    prompt: 'select_account consent',
+    // Default to 'consent' only so users aren't forced to re-pick/re-sign into Google when already signed in.
+    prompt: input.switchAccount ? 'select_account consent' : 'consent',
     state,
   });
 

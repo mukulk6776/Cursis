@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 async function resolveAuthUrl(
   request: Request,
-  options: { workspaceId?: string; returnTo?: string; popup?: boolean }
+  options: { workspaceId?: string; returnTo?: string; popup?: boolean; switchAccount?: boolean }
 ) {
   const auth = await authorizeWorkspaceAccess(request, options.workspaceId || '');
   if (auth.errorResponse || !auth.user || !auth.workspaceId) {
@@ -25,6 +25,7 @@ async function resolveAuthUrl(
     workspaceId: auth.workspaceId,
     returnTo: options.returnTo,
     popup: options.popup,
+    switchAccount: options.switchAccount,
   });
 
   return { errorResponse: null, authUrl };
@@ -36,11 +37,13 @@ export async function GET(request: Request) {
     const workspaceId = searchParams.get('workspaceId') || '';
     const returnTo = searchParams.get('returnTo') || '/dashboard';
     const popup = searchParams.get('popup') === '1' || searchParams.get('popup') === 'true';
+    const switchAccount = searchParams.get('switchAccount') === '1' || searchParams.get('switchAccount') === 'true';
 
     const { errorResponse, authUrl } = await resolveAuthUrl(request, {
       workspaceId,
       returnTo,
       popup,
+      switchAccount,
     });
     if (errorResponse || !authUrl) return errorResponse!;
 
@@ -60,6 +63,7 @@ export async function POST(request: Request) {
       workspaceId: typeof body.workspaceId === 'string' ? body.workspaceId : '',
       returnTo: typeof body.returnTo === 'string' ? body.returnTo : '/dashboard',
       popup: body.popup !== false,
+      switchAccount: body.switchAccount === true,
     });
     if (errorResponse || !authUrl) return errorResponse!;
 

@@ -375,6 +375,8 @@ export default function MeetingModal() {
                           Disconnect
                         </button>
                       </>
+                    ) : platform === 'google_meet' && gcalStatus.configured ? (
+                      'Allow Google Calendar once on your active Google account — no extra sign-in needed later.'
                     ) : (
                       'Your pasted link is preserved exactly.'
                     )}

@@ -12,7 +12,7 @@ export default function CookiePolicyPage() {
       title="Cookie Policy"
       badge="Data Collection & Tracking"
       badgeColor="#D97706"
-      lastUpdated="Last Updated: September 24, 2026 • Version 2.0"
+      lastUpdated="Last Updated: December 6, 2026 • Version 2.1"
       activeSlug="cookie-policy"
       contactEmail="official@cursis.in"
       dpoEmail="official@cursis.in"
@@ -61,7 +61,7 @@ export default function CookiePolicyPage() {
               These cookies remember your interface customization preferences.
             </p>
             <ul style={{ fontSize: '13px', color: 'var(--text-primary, #262626)', paddingLeft: '18px', margin: 0, display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <li><strong>Workspace State:</strong> Stores active workspace selection and sidebar layout state.</li>
+              <li><strong>Workspace State &amp; Speed Cache:</strong> Stores active workspace selection, compact UI/session hints, and non-sensitive workspace snapshot cache locally in your browser for instant loading and OAuth popup coordination.</li>
               <li><strong>Theme Settings:</strong> Remembers your display preferences and accessibility settings.</li>
             </ul>
           </div>
