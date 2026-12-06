@@ -170,14 +170,14 @@ export default function PricingSection({ showHeader = true }: PricingSectionProp
               fill="none"
               aria-hidden="true"
             >
-              <circle cx="24" cy="28" r="16" fill="#FFE8D6" stroke="#191918" strokeWidth="1.8" />
-              <path d="M24 19v6m-4 7h8m-6 4h4" stroke="#191918" strokeWidth="1.8" strokeLinecap="round" />
-              <circle cx="56" cy="24" r="19" fill="#FFFFFF" stroke="#191918" strokeWidth="1.8" />
-              <circle cx="50" cy="22" r="2.2" fill="#191918" />
-              <circle cx="62" cy="22" r="2.2" fill="#191918" />
-              <path d="M49 30c3.5 3 10.5 3 14 0" stroke="#191918" strokeWidth="1.8" strokeLinecap="round" />
-              <rect x="74" y="14" width="26" height="24" rx="6" fill="#FF5500" fillOpacity="0.16" stroke="#191918" strokeWidth="1.8" />
-              <path d="M81 24h12M81 30h8" stroke="#191918" strokeWidth="1.8" strokeLinecap="round" />
+              <circle className="lp-doodle-chip-warm lp-doodle-stroke" cx="24" cy="28" r="16" strokeWidth="1.8" />
+              <path className="lp-doodle-stroke" d="M24 19v6m-4 7h8m-6 4h4" strokeWidth="1.8" strokeLinecap="round" />
+              <circle className="lp-doodle-face lp-doodle-stroke" cx="56" cy="24" r="19" strokeWidth="1.8" />
+              <circle className="lp-doodle-ink" cx="50" cy="22" r="2.2" />
+              <circle className="lp-doodle-ink" cx="62" cy="22" r="2.2" />
+              <path className="lp-doodle-stroke" d="M49 30c3.5 3 10.5 3 14 0" strokeWidth="1.8" strokeLinecap="round" />
+              <rect className="lp-doodle-chip-brand lp-doodle-stroke" x="74" y="14" width="26" height="24" rx="6" strokeWidth="1.8" />
+              <path className="lp-doodle-stroke" d="M81 24h12M81 30h8" strokeWidth="1.8" strokeLinecap="round" />
             </svg>
           </div>
 
