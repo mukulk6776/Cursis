@@ -112,7 +112,8 @@ export function sanitizeInternalPath(raw?: string | null, fallback = '/dashboard
 export function resolveRequestOrigin(request?: Request): string {
   if (request) {
     const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
-    const host = forwardedHost || request.headers.get('host')?.trim();
+    const rawHost = (forwardedHost || request.headers.get('host') || '').trim();
+    const host = rawHost.toLowerCase() === 'www.cursis.in' ? 'cursis.in' : rawHost;
     const proto =
       request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() ||
       (host && (host.startsWith('localhost') || host.startsWith('127.0.0.1')) ? 'http' : 'https');
@@ -120,7 +121,8 @@ export function resolveRequestOrigin(request?: Request): string {
       return `${proto}://${host}`;
     }
     try {
-      return new URL(request.url).origin;
+      const parsedOrigin = new URL(request.url).origin;
+      return parsedOrigin === 'https://www.cursis.in' ? 'https://cursis.in' : parsedOrigin;
     } catch {}
   }
   return cleanEnv(process.env.NEXT_PUBLIC_APP_URL) || SITE_URL;
@@ -139,6 +141,8 @@ export function getGoogleOAuthConfig(request?: Request) {
 
   return {
     configured: Boolean(clientId && clientSecret),
+    hasClientId: Boolean(clientId),
+    hasClientSecret: Boolean(clientSecret),
     clientId,
     clientSecret,
     redirectUri,
@@ -245,12 +249,13 @@ export function buildGoogleCalendarAuthUrl(input: {
     scope: `${GOOGLE_CALENDAR_SCOPE} ${GOOGLE_USERINFO_EMAIL_SCOPE}`,
     access_type: 'offline',
     include_granted_scopes: 'true',
-    prompt: 'consent select_account',
+    prompt: 'select_account consent',
     state,
   });
 
-  if (input.email) {
-    params.set('login_hint', input.email);
+  // Only hint Gmail addresses so Microsoft/Outlook logins can pick any Google account freely.
+  if (input.email && /@(gmail\.com|googlemail\.com)$/i.test(input.email.trim())) {
+    params.set('login_hint', input.email.trim());
   }
 
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
@@ -296,13 +301,30 @@ export async function saveGoogleCalendarConnection(
   const mem = getMemoryStore();
   mem.set(conn.id, conn);
 
+  const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
   try {
     const col = await getCollection<GoogleCalendarConnection>(COLLECTION_NAME);
-    if (col) {
-      await col.updateOne({ id: conn.id }, { $set: conn }, { upsert: true });
+    if (!col) {
+      if (isProd) {
+        throw new GoogleCalendarError(
+          'Database unavailable while saving Google Calendar connection. Please try again.',
+          'GOOGLE_CALENDAR_DB_ERROR',
+          503
+        );
+      }
+      return;
     }
+    await col.updateOne({ id: conn.id }, { $set: conn }, { upsert: true });
   } catch (err) {
+    if (err instanceof GoogleCalendarError) throw err;
     console.warn('MongoDB saveGoogleCalendarConnection notice:', err);
+    if (isProd) {
+      throw new GoogleCalendarError(
+        'Could not persist Google Calendar authorization in database. Please retry.',
+        'GOOGLE_CALENDAR_DB_ERROR',
+        503
+      );
+    }
   }
 }
 
@@ -342,8 +364,13 @@ export async function deleteGoogleCalendarConnection(
   }
 }
 
-export async function getGoogleCalendarStatus(userId: string, workspaceId: string) {
-  const configured = isGoogleCalendarOAuthConfigured();
+export async function getGoogleCalendarStatus(
+  userId: string,
+  workspaceId: string,
+  request?: Request
+) {
+  const cfg = getGoogleOAuthConfig(request);
+  const configured = cfg.configured;
   const conn = await getGoogleCalendarConnection(userId, workspaceId);
   const hasUsableToken = Boolean(
     conn &&
@@ -353,6 +380,9 @@ export async function getGoogleCalendarStatus(userId: string, workspaceId: strin
 
   return {
     configured,
+    hasClientId: cfg.hasClientId,
+    hasClientSecret: cfg.hasClientSecret,
+    redirectUri: cfg.redirectUri,
     connected: Boolean(configured && conn && hasUsableToken),
     googleEmail: conn?.googleEmail || null,
     connectedAt: conn?.connectedAt || null,
@@ -659,6 +689,7 @@ export async function createGoogleMeetEvent(input: {
   let data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const apiMessage = data?.error?.message || `HTTP ${res.status}`;
+    const apiReason = String(data?.error?.errors?.[0]?.reason || '');
     if (res.status === 401) {
       await deleteGoogleCalendarConnection(conn.userId, conn.workspaceId);
       throw new GoogleCalendarError(
@@ -667,14 +698,21 @@ export async function createGoogleMeetEvent(input: {
         401
       );
     }
-    if (res.status === 403 && /disabled|not been used|accessNotConfigured/i.test(apiMessage)) {
+    if (
+      res.status === 403 &&
+      (/disabled|not been used|accessNotConfigured/i.test(apiMessage) ||
+        /accessNotConfigured|SERVICE_DISABLED/i.test(apiReason))
+    ) {
       throw new GoogleCalendarError(
         'Google Calendar API is not enabled in your Google Cloud project yet. Enable "Google Calendar API" in Google Cloud Console and retry.',
         'GOOGLE_CALENDAR_API_DISABLED',
         412
       );
     }
-    if (res.status === 403 && /insufficient/i.test(apiMessage)) {
+    if (
+      res.status === 403 &&
+      (/insufficient/i.test(apiMessage) || /insufficientPermissions/i.test(apiReason))
+    ) {
       await deleteGoogleCalendarConnection(conn.userId, conn.workspaceId);
       throw new GoogleCalendarError(
         'Google Calendar event permission is missing. Please reconnect and approve Calendar access.',

@@ -49,9 +49,9 @@
   box-shadow: none;
 }
 
-.surface button:hover,
-.toggle:hover {
+.surface button:hover:not(:disabled):not(.primary):not(.toggle) {
   background: var(--surface-hover, #f4f4f5);
+  color: var(--text-primary, #000000);
 }
 
 .surface button:disabled {
@@ -89,6 +89,13 @@
   background: var(--c-brand, #000000);
   color: var(--c-on-brand, #ffffff);
   border-color: var(--c-brand, #000000);
+}
+
+.surface .primary:hover:not(:disabled),
+.toggle:hover:not(:disabled) {
+  background: var(--c-brand-hover, #27272a);
+  color: var(--c-on-brand, #ffffff);
+  border-color: var(--c-brand-hover, #27272a);
 }
 
 .surface .selected {
@@ -399,13 +406,12 @@
   color: #f4f4f5;
 }
 
-:global(html[data-theme='dark']) .surface button:hover,
-:global(html[data-theme='dark']) .toggle:hover,
+:global(html[data-theme='dark']) .surface button:hover:not(:disabled):not(.primary):not(.toggle),
 :global(html[data-theme='dark']) .surface .selected,
 :global(html[data-theme='dark']) .message:hover .dockButton,
 :global(html[data-theme='dark']) .message:focus-within .dockButton {
-  background: #f4f4f5;
-  color: #18181b;
+  background: #2e2e33;
+  color: #f4f4f5;
 }
 
 :global(html[data-theme='dark']) .surface .primary,
@@ -413,6 +419,13 @@
   background: #f4f4f5;
   color: #18181b;
   border-color: #f4f4f5;
+}
+
+:global(html[data-theme='dark']) .surface .primary:hover:not(:disabled),
+:global(html[data-theme='dark']) .toggle:hover:not(:disabled) {
+  background: #e4e4e7;
+  color: #09090b;
+  border-color: #e4e4e7;
 }
 
 :global(html[data-theme='dark']) .surface input,

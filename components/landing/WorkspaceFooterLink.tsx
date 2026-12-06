@@ -1,8 +1,31 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import Link from 'next/link';
+import { fetchSessionShared, readSessionHint } from '@/lib/auth/client-cache';
+
 export default function WorkspaceFooterLink() {
   const [authenticated, setAuthenticated] = useState(false);
-  useEffect(() => { let active = true; fetch('/api/auth/session', { credentials: 'include' }).then(r => r.ok ? r.json() : null).then(data => { if (active) setAuthenticated(Boolean(data?.user || data?.data?.user)); }).catch(() => {}); return () => { active = false; }; }, []);
+
+  useLayoutEffect(() => {
+    if (readSessionHint() || (typeof window !== 'undefined' && localStorage.getItem('cursis_token'))) {
+      setAuthenticated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchSessionShared({ maxAgeMs: 30_000 })
+      .then((res) => {
+        if (!active) return;
+        if (res.ok && res.user) {
+          setAuthenticated(true);
+        } else if (res.status === 401 || res.status === 403) {
+          setAuthenticated(false);
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
   return <Link prefetch={false} href={authenticated ? '/dashboard' : '/login'} className="lp-footer-link">{authenticated ? 'Open Workspace' : 'Sign In'}</Link>;
 }

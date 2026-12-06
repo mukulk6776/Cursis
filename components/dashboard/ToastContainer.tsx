@@ -1,39 +1,20 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, CheckCircle2, Sparkles, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, Info, X, XCircle } from 'lucide-react';
 import { useDashboard } from '@/lib/dashboard/DashboardContext';
 import { motion, AnimatePresence } from 'motion/react';
 
-const TOAST_STYLES: Record<string, { color: string; bg: string }> = {
-  success: {
-    color: '#10b981',
-    bg: 'rgba(16, 185, 129, 0.1)',
-  },
-  error: {
-    color: 'var(--text-primary)',
-    bg: 'var(--c-bg-subtle)',
-  },
-  warning: {
-    color: 'var(--text-primary)',
-    bg: 'var(--c-bg-subtle)',
-  },
-  info: {
-    color: 'var(--text-primary)',
-    bg: 'var(--c-bg-subtle)',
-  },
-};
-
 function renderToastIcon(toastType: string) {
   switch (toastType) {
-    case 'success':
-      return <CheckCircle2 size={16} aria-hidden="true" />;
     case 'error':
-      return <XCircle size={16} aria-hidden="true" />;
+      return <XCircle size={14} aria-hidden="true" />;
     case 'warning':
-      return <AlertTriangle size={16} aria-hidden="true" />;
+      return <AlertTriangle size={14} aria-hidden="true" />;
+    case 'info':
+      return <Info size={14} aria-hidden="true" />;
     default:
-      return <Sparkles size={16} aria-hidden="true" />;
+      return <Check size={14} aria-hidden="true" />;
   }
 }
 
@@ -48,190 +29,117 @@ export default function ToastContainer() {
       aria-atomic="true"
       style={{
         position: 'fixed',
-        bottom: '24px',
-        left: '24px',
+        bottom: '22px',
+        left: '50%',
+        transform: 'translateX(-50%)',
         display: 'flex',
         flexDirection: 'column-reverse',
-        gap: '10px',
+        alignItems: 'center',
+        gap: '8px',
         zIndex: 99999,
         pointerEvents: 'none',
-        maxWidth: '400px',
-        width: 'calc(100vw - 48px)',
+        maxWidth: 'min(440px, calc(100vw - 32px))',
       }}
     >
-      <AnimatePresence>
+      <AnimatePresence initial={false}>
         {toasts.map((t) => {
-          const toastType = t.type || 'info';
-          const icon = TOAST_STYLES[toastType] || TOAST_STYLES.info;
-          const duration = t.duration || 4000;
+          const toastType = t.type || 'success';
 
           return (
             <motion.div
               key={t.id}
               role={toastType === 'error' ? 'alert' : 'status'}
-              layout
-              initial={{ opacity: 0, x: -40, scale: 0.92 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: -30, scale: 0.92, transition: { duration: 0.2 } }}
-              transition={{ type: 'spring', stiffness: 400, damping: 28 }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 6, transition: { duration: 0.12 } }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
               style={{
                 pointerEvents: 'auto',
-                background: 'var(--surface-card, #FFFFFF)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '14px',
-                boxShadow: 'var(--shadow-lg, 0 12px 32px -4px rgba(0, 0, 0, 0.25))',
-                overflow: 'hidden',
-                display: 'flex',
-                flexDirection: 'column',
-                position: 'relative',
+                background: '#18181b',
+                color: '#fafafa',
+                border: '1px solid rgba(255, 255, 255, 0.14)',
+                borderRadius: '10px',
+                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.18)',
+                padding: '9px 12px 9px 14px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '10px',
+                maxWidth: '100%',
               }}
             >
-              <div
+              <span
                 style={{
-                  display: 'flex',
+                  display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '12px',
-                  padding: '14px 14px 10px',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  opacity: 0.9,
                 }}
               >
-                {/* Type-aware Icon Badge */}
-                <div
+                {renderToastIcon(toastType)}
+              </span>
+
+              <span
+                style={{
+                  fontSize: '13px',
+                  fontWeight: 500,
+                  lineHeight: 1.4,
+                  wordBreak: 'break-word',
+                }}
+              >
+                {t.message}
+              </span>
+
+              {t.action && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    t.action?.onClick();
+                    removeToast(t.id);
+                  }}
                   style={{
-                    width: '34px',
-                    height: '34px',
-                    borderRadius: '10px',
-                    background: icon.bg,
-                    color: icon.color,
-                    display: 'flex',
+                    background: 'rgba(255, 255, 255, 0.14)',
+                    color: 'inherit',
+                    border: '1px solid rgba(255, 255, 255, 0.2)',
+                    borderRadius: '6px',
+                    padding: '3px 9px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  {t.action.label}
+                </button>
+              )}
+
+              {typeof removeToast === 'function' && (
+                <button
+                  type="button"
+                  onClick={() => removeToast(t.id)}
+                  aria-label="Dismiss notification"
+                  title="Dismiss notification"
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'inherit',
+                    opacity: 0.68,
+                    cursor: 'pointer',
+                    padding: '2px',
+                    borderRadius: '4px',
+                    display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     flexShrink: 0,
                   }}
                 >
-                  {renderToastIcon(toastType)}
-                </div>
-
-                {/* Message Content */}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontSize: '10px',
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.06em',
-                      color: 'var(--text-tertiary, #9CA3AF)',
-                      marginBottom: '3px',
-                    }}
-                  >
-                    {toastType === 'error' ? 'Error' : toastType === 'warning' ? 'Attention' : 'Workspace Update'}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '13.5px',
-                      fontWeight: 600,
-                      color: 'var(--text-primary, #111827)',
-                      lineHeight: 1.4,
-                      wordBreak: 'break-word',
-                    }}
-                  >
-                    {t.message}
-                  </div>
-                </div>
-
-                {/* Close Button */}
-                {typeof removeToast === 'function' && (
-                  <button
-                    type="button"
-                    onClick={() => removeToast(t.id)}
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      color: 'var(--text-tertiary, #9CA3AF)',
-                      cursor: 'pointer',
-                      padding: '4px',
-                      borderRadius: '6px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      transition: 'color 0.15s ease, background 0.15s ease',
-                      flexShrink: 0,
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.color = 'var(--text-primary)';
-                      e.currentTarget.style.background = 'var(--surface-hover)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.color = 'var(--text-tertiary)';
-                      e.currentTarget.style.background = 'transparent';
-                    }}
-                    title="Dismiss notification"
-                  >
-                    <X size={14} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-
-              {/* Action Button Row */}
-              {t.action && (
-                <div
-                  style={{
-                    padding: '0 14px 10px',
-                    display: 'flex',
-                    justifyContent: 'flex-end',
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      t.action?.onClick();
-                      removeToast(t.id);
-                    }}
-                    style={{
-                      background: 'var(--c-bg-subtle)',
-                      color: 'var(--text-primary)',
-                      border: 'none',
-                      borderRadius: '8px',
-                      padding: '5px 14px',
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      transition: 'background 0.15s ease',
-                      letterSpacing: '0.02em',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background = 'var(--surface-hover)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = 'var(--c-bg-subtle)';
-                    }}
-                  >
-                    {t.action.label}
-                  </button>
-                </div>
+                  <X size={13} aria-hidden="true" />
+                </button>
               )}
-
-              {/* Countdown Progress Bar */}
-              <div
-                style={{
-                  height: '3px',
-                  background: icon.color,
-                  width: '100%',
-                  borderRadius: '0 0 14px 14px',
-                  animation: `toastProgress ${duration}ms linear forwards`,
-                }}
-              />
             </motion.div>
           );
         })}
       </AnimatePresence>
-
-      {/* Toast progress animation */}
-      <style>{`
-        @keyframes toastProgress {
-          from { width: 100%; }
-          to { width: 0%; }
-        }
-      `}</style>
     </div>
   );
 }

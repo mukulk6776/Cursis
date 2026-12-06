@@ -18,7 +18,7 @@ export async function GET(request: Request) {
       return auth.errorResponse || apiError('Unauthorized', 401);
     }
 
-    const status = await getGoogleCalendarStatus(auth.user.uid, auth.workspaceId);
+    const status = await getGoogleCalendarStatus(auth.user.uid, auth.workspaceId, request);
     return apiSuccess(status, 200, { 'Cache-Control': 'private, no-store' });
   } catch (error: any) {
     return apiError(error?.message || 'Failed to inspect Google Calendar status', 500);

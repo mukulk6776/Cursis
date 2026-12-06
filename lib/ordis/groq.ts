@@ -2,6 +2,7 @@ import { distressResponse } from './safety';
 import { Groq } from 'groq-sdk';
 import { OrdisContextState, OrdisExecutionResult, executeOrdisCommand } from './engine';
 import { normalizeSafeIsoDate } from '@/lib/db/tasks';
+import { generateInstantMeetingUrl } from '@/lib/meetings/links';
 import {
   Task,
   Project,
@@ -190,7 +191,7 @@ export function processOrdisToolCalls(
       });
     } else if (fnName === 'schedule_meeting') {
       const rawMeetUrl = (args.meetingUrl || args.meetLink || '').trim();
-      const finalMeetUrl = rawMeetUrl || 'https://meet.google.com/cursis-ai-sync';
+      const finalMeetUrl = rawMeetUrl || generateInstantMeetingUrl(args.title || 'AI Scheduled Sync');
       const isCustomGoogleMeet = /meet\.google\.com/i.test(finalMeetUrl);
 
       const newMeeting: Meeting = {
@@ -201,7 +202,7 @@ export function processOrdisToolCalls(
         date: args.date || 'Tomorrow',
         time: args.time || '15:00',
         duration: 45,
-        platform: 'google_meet',
+        platform: isCustomGoogleMeet ? 'google_meet' : 'other',
         meetingUrl: finalMeetUrl,
         participants: state.employees.slice(0, 2).map((e) => e.id),
         attendees: args.attendees || [state.user.name, 'Sarah Chen'],
@@ -214,7 +215,7 @@ export function processOrdisToolCalls(
       actionCards.push({
         type: 'meeting',
         title: newMeeting.name,
-        subtitle: `${newMeeting.date} at ${newMeeting.time} via ${isCustomGoogleMeet ? 'Google Meet (' + finalMeetUrl + ')' : 'Google Meet'}`,
+        subtitle: `${newMeeting.date} at ${newMeeting.time} via ${isCustomGoogleMeet ? 'Google Meet (' + finalMeetUrl + ')' : 'Instant Room'}`,
         badge: 'CALENDAR',
         badgeColor: '#10b981',
         primaryAction: { label: 'Open Calendar', actionType: 'navigate', target: 'calendar' },

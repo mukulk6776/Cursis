@@ -76,146 +76,183 @@ export async function isSessionUserSuspended(session: SessionPayload): Promise<b
   }
 }
 
+export interface SessionResolution {
+  user: AuthenticatedUser | null;
+  dbUser: UserProfile | null;
+  suspended: boolean;
+}
+
+function extractSessionToken(request?: Request, cookieToken?: string): string | undefined {
+  let sessionToken: string | undefined;
+
+  if (request) {
+    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization');
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      sessionToken = authHeader.substring(7);
+    }
+  }
+
+  if (!sessionToken && request) {
+    const cookieHeader = request.headers.get('cookie');
+    if (cookieHeader) {
+      const match = cookieHeader.match(/cursis_session=([^;]+)/);
+      if (match) {
+        sessionToken = decodeURIComponent(match[1]);
+      }
+    }
+  }
+
+  if (!sessionToken && cookieToken) {
+    sessionToken = cookieToken;
+  }
+
+  if (sessionToken) {
+    sessionToken = sessionToken.trim().replace(/^["']|["']$/g, '');
+    if (sessionToken.includes('%')) {
+      try {
+        sessionToken = decodeURIComponent(sessionToken).replace(/^["']|["']$/g, '');
+      } catch { }
+    }
+  }
+
+  return sessionToken || undefined;
+}
+
 /**
- * Authenticate incoming request and retrieve active user
+ * Single-pass session verification & DB lookup shared across API routes and /api/auth/session.
  */
-export async function getAuthenticatedUser(request?: Request): Promise<AuthenticatedUser | null> {
+export async function resolveSessionContext(request?: Request): Promise<SessionResolution> {
   try {
-    let sessionToken: string | undefined;
-
-    // 1. Check Authorization Bearer header
-    if (request) {
-      const authHeader = request.headers.get('authorization') || request.headers.get('Authorization');
-      if (authHeader && authHeader.startsWith('Bearer ')) {
-        sessionToken = authHeader.substring(7);
-      }
-    }
-
-    // 2. Check Cookie header directly
-    if (!sessionToken && request) {
-      const cookieHeader = request.headers.get('cookie');
-      if (cookieHeader) {
-        const match = cookieHeader.match(/cursis_session=([^;]+)/);
-        if (match) {
-          sessionToken = decodeURIComponent(match[1]);
-        }
-      }
-    }
-
-    // 3. Check next/headers cookies()
-    if (!sessionToken) {
+    let cookieStoreValue: string | undefined;
+    const hasHeaderToken = Boolean(
+      request?.headers.get('authorization') ||
+      request?.headers.get('Authorization') ||
+      request?.headers.get('cookie')?.includes('cursis_session=')
+    );
+    if (!hasHeaderToken) {
       try {
         const cookieStore = await cookies();
-        sessionToken = cookieStore.get('cursis_session')?.value;
+        cookieStoreValue = cookieStore.get('cursis_session')?.value;
       } catch {
         // cookies() may throw outside Next.js request context
       }
     }
 
-    if (sessionToken) {
-      sessionToken = sessionToken.trim().replace(/^["']|["']$/g, '');
-      if (sessionToken.includes('%')) {
-        try {
-          sessionToken = decodeURIComponent(sessionToken).replace(/^["']|["']$/g, '');
-        } catch { }
-      }
+    const sessionToken = extractSessionToken(request, cookieStoreValue);
+    if (!sessionToken || !sessionToken.startsWith('cursis_usr_')) {
+      return { user: null, dbUser: null, suspended: false };
     }
 
-    if (!sessionToken) {
-      return null;
+    const verified = verifySessionToken(sessionToken);
+    if (!verified) {
+      return { user: null, dbUser: null, suspended: false };
     }
 
-    // 4. Decode verified session token (cursis_usr_...)
-    if (sessionToken.startsWith('cursis_usr_')) {
-      const verified = verifySessionToken(sessionToken);
-      if (verified) {
-        const uid = verified.uid;
-        const email = verified.email.trim().toLowerCase();
-        if (await accountBlocked(uid, email) || await isSessionRevoked(verified)) return null;
+    const uid = verified.uid;
+    const email = verified.email.trim().toLowerCase();
 
-        let dbUser: UserProfile | null = null;
-        try {
-          const usersCol = await getCollection<UserProfile>('users');
-          if (usersCol) {
-            dbUser = await usersCol.findOne({ $or: [{ uid }, { id: uid }, { email }] });
-            if (dbUser) {
-              inMemoryStore.users.set(dbUser.uid || dbUser.id, dbUser);
-            }
-          }
-        } catch { }
-
-        if (dbUser?.accountStatus === 'suspended') {
-          return null;
-        }
-
-        const storedUser = dbUser || inMemoryStore.users.get(uid) || Array.from(inMemoryStore.users.values()).find((u) => u.email?.toLowerCase() === email);
-        if (storedUser?.accountStatus === 'suspended') {
-          return null;
-        }
-
-        const displayName = storedUser?.displayName || verified.displayName || email.split('@')[0];
-        const isFounder = isFounderEmail(email);
-        const role: UserRole = isFounder ? 'owner' : (verified.role !== 'owner' ? (verified.role as UserRole) : 'member');
-        const platformRole: PlatformRole = isVerifiedAdminUser(storedUser) ? 'admin' : 'user';
-        const emailVerified = Boolean(storedUser?.emailVerified);
-        const workspaceId = storedUser?.activeWorkspaceId || verified.workspaceId || `ws_${verified.uid}`;
-
-        const title = isFounder ? 'Founder & CEO' : (storedUser?.title || 'Team Member');
-        const department = isFounder ? 'Leadership' : (storedUser?.department || 'Engineering');
-        const skills = isFounder ? ['Founder & CEO', 'Leadership', 'Strategy'] : (storedUser?.skills || ['General']);
-        const planTier = storedUser?.planTier || 'standard';
-
-        const activePhoto = storedUser?.photoURL || verified.photoURL;
-
-        // Auto-provision user in memory cache if not present (only with personal workspace ws_${uid})
-        if (!inMemoryStore.users.has(uid)) {
-          const personalWsId = `ws_${uid}`;
-          inMemoryStore.users.set(uid, {
-            id: uid,
-            uid,
-            email,
-            displayName,
-            photoURL: activePhoto,
-            role: isFounder ? 'owner' : 'member',
-            platformRole,
-            accountStatus: 'active',
-            emailVerified,
-            title,
-            department,
-            workspaceIds: [personalWsId],
-            activeWorkspaceId: personalWsId,
-            skills,
-            planTier,
-            onboardingStatus: 'completed',
-            onboardingChecklist: [],
-            presence: 'online',
-            lastActiveAt: new Date().toISOString(),
-            createdAt: new Date().toISOString(),
-          });
-        }
-
-        return {
-          uid,
-          email,
-          displayName,
-          role,
-          platformRole,
-          emailVerified,
-          workspaceId,
-          photoURL: activePhoto,
-          title,
-          department,
-          skills,
-          planTier,
-          isDev: false,
-        };
-      }
+    const usersCol = await getCollection<UserProfile>('users');
+    if (!usersCol && process.env.NODE_ENV === 'production') {
+      return { user: null, dbUser: null, suspended: false };
     }
 
-    // Strictly reject all unverified, unsigned, or dev/mock tokens
-    return null;
+    const [blocked, dbUser] = await Promise.all([
+      accountBlocked(uid, email),
+      usersCol
+        ? usersCol.findOne({ $or: [{ uid }, { id: uid }, { email }] }).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+
+    if (dbUser) {
+      inMemoryStore.users.set(dbUser.uid || dbUser.id, dbUser);
+    }
+
+    const storedUser =
+      dbUser ||
+      inMemoryStore.users.get(uid) ||
+      Array.from(inMemoryStore.users.values()).find((u) => u.email?.toLowerCase() === email) ||
+      null;
+
+    if (storedUser?.accountStatus === 'suspended') {
+      return { user: null, dbUser: storedUser, suspended: true };
+    }
+
+    if (blocked) {
+      return { user: null, dbUser: storedUser, suspended: false };
+    }
+
+    if (storedUser?.passwordChangedAt && storedUser.passwordChangedAt >= (verified.createdAt || 0)) {
+      return { user: null, dbUser: storedUser, suspended: false };
+    }
+
+    const displayName = storedUser?.displayName || verified.displayName || email.split('@')[0];
+    const isFounder = isFounderEmail(email);
+    const role: UserRole = isFounder ? 'owner' : (verified.role !== 'owner' ? (verified.role as UserRole) : 'member');
+    const platformRole: PlatformRole = isVerifiedAdminUser(storedUser) ? 'admin' : 'user';
+    const emailVerified = Boolean(storedUser?.emailVerified);
+    const workspaceId = storedUser?.activeWorkspaceId || verified.workspaceId || `ws_${verified.uid}`;
+
+    const title = isFounder ? 'Founder & CEO' : (storedUser?.title || 'Team Member');
+    const department = isFounder ? 'Leadership' : (storedUser?.department || 'Engineering');
+    const skills = isFounder ? ['Founder & CEO', 'Leadership', 'Strategy'] : (storedUser?.skills || ['General']);
+    const planTier = storedUser?.planTier || 'standard';
+    const activePhoto = storedUser?.photoURL || verified.photoURL;
+
+    if (!inMemoryStore.users.has(uid)) {
+      const personalWsId = `ws_${uid}`;
+      inMemoryStore.users.set(uid, {
+        id: uid,
+        uid,
+        email,
+        displayName,
+        photoURL: activePhoto,
+        role: isFounder ? 'owner' : 'member',
+        platformRole,
+        accountStatus: 'active',
+        emailVerified,
+        title,
+        department,
+        workspaceIds: [personalWsId],
+        activeWorkspaceId: personalWsId,
+        skills,
+        planTier,
+        onboardingStatus: 'completed',
+        onboardingChecklist: [],
+        presence: 'online',
+        lastActiveAt: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
+      });
+    }
+
+    return {
+      suspended: false,
+      dbUser: storedUser,
+      user: {
+        uid,
+        email,
+        displayName,
+        role,
+        platformRole,
+        emailVerified,
+        workspaceId,
+        photoURL: activePhoto,
+        title,
+        department,
+        skills,
+        planTier,
+        isDev: false,
+      },
+    };
   } catch (error) {
-    console.error('getAuthenticatedUser error:', error);
-    return null;
+    console.error('resolveSessionContext error:', error);
+    return { user: null, dbUser: null, suspended: false };
   }
+}
+
+/**
+ * Authenticate incoming request and retrieve active user
+ */
+export async function getAuthenticatedUser(request?: Request): Promise<AuthenticatedUser | null> {
+  const ctx = await resolveSessionContext(request);
+  return ctx.user;
 }

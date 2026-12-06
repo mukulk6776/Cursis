@@ -6,7 +6,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createUserProfile, findUserByEmail } from '@/lib/db/users';
 import { apiSuccess, apiError } from '@/lib/api/response';
-import { getAuthenticatedUser, createSessionToken, isSessionRevoked, isSessionUserSuspended } from '@/lib/auth/session';
+import { getAuthenticatedUser, createSessionToken, isSessionRevoked, resolveSessionContext } from '@/lib/auth/session';
 import { adminAuth } from '@/lib/auth/firebase-admin';
 import { verifySessionToken } from '@/lib/auth/token';
 import { isFounderEmail, getAuthorizedTitle, getAuthorizedRole, getAuthorizedDepartment } from '@/lib/auth/founder';
@@ -19,39 +19,8 @@ import { PRIVACY_VERSION } from '@/lib/privacy/config';
 
 export async function GET(request: Request) {
   try {
-    // Check if an otherwise valid token belongs to a suspended user
-    let rawToken: string | undefined;
-    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization');
-    if (authHeader && authHeader.startsWith('Bearer ')) rawToken = authHeader.substring(7).trim();
-    if (!rawToken) {
-      const cookieMatch = request.headers.get('cookie')?.match(/cursis_session=([^;]+)/);
-      if (cookieMatch) rawToken = decodeURIComponent(cookieMatch[1]);
-    }
-    if (!rawToken) {
-      try {
-        const store = await cookies();
-        rawToken = store.get('cursis_session')?.value;
-      } catch {}
-    }
-    if (rawToken && rawToken.startsWith('cursis_usr_')) {
-      const parsedToken = verifySessionToken(rawToken);
-      if (parsedToken && (await isSessionUserSuspended(parsedToken))) {
-        const res = NextResponse.json(
-          { success: false, suspended: true, error: 'Your account has been suspended by an administrator.' },
-          { status: 403, headers: { 'Cache-Control': 'private, no-store' } }
-        );
-        res.cookies.delete('cursis_session');
-        res.cookies.set('cursis_session', '', { maxAge: 0, path: '/', expires: new Date(0) });
-        return res;
-      }
-    }
-
-    const user = await getAuthenticatedUser(request);
-    if (!user) {
-      return apiError('Unauthorized', 401);
-    }
-    const profile = await findUserByEmail(user.email);
-    if (profile?.accountStatus === 'suspended') {
+    const ctx = await resolveSessionContext(request);
+    if (ctx.suspended) {
       const res = NextResponse.json(
         { success: false, suspended: true, error: 'Your account has been suspended by an administrator.' },
         { status: 403, headers: { 'Cache-Control': 'private, no-store' } }
@@ -60,6 +29,12 @@ export async function GET(request: Request) {
       res.cookies.set('cursis_session', '', { maxAge: 0, path: '/', expires: new Date(0) });
       return res;
     }
+
+    const user = ctx.user;
+    if (!user) {
+      return apiError('Unauthorized', 401);
+    }
+    const profile = ctx.dbUser;
 
     // Backfill verified admin role in DB if verified ADMIN_EMAIL does not yet carry platformRole='admin'
     if (profile && isAdminEmail(profile.email) && profile.emailVerified === true && profile.platformRole !== 'admin') {

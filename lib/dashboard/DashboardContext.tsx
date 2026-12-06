@@ -5,75 +5,83 @@ import { userForWorkspace } from './workspace-role';
 import { PRIVACY_VERSION } from '@/lib/privacy/config';
 import { detectMeetingPlatform, normalizeMeetingUrl } from '@/lib/meetings/links';
 
-import React, { createContext, useContext, useState, useEffect, useRef, useMemo, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useLayoutEffect, useRef, useMemo, ReactNode } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { signOutUser } from '@/lib/auth/firebase';
 import {
- DashboardPageType,
- User,
- Workspace,
- WorkspaceSummary,
- Team,
- Invitation,
- Employee,
- Project,
- Task,
- TaskStatus,
- Meeting,
- NotificationItem,
- ActivityItem,
- AutomationRule,
- ChatMessage,
- DocumentItem,
- PaperworkWorkflow,
- OrgSettings,
- RolePermission,
- AuditLogItem,
- OrdisAgent,
- CustomCrm,
- CrmDeal,
- CrmContact,
- IntegrationItem,
- WebhookItem,
- ApiKeyItem,
- WorkspaceSettings,
- TeamSettings,
- NotificationSettings,
- MeetingCalendarSettings,
- OrdisSettings,
- DynamicFeature,
+  clearClientAuthCache,
+  fetchSessionShared,
+  readDashboardBootstrap,
+  readSessionHint,
+  saveDashboardBootstrap,
+  saveSessionHint,
+} from '@/lib/auth/client-cache';
+import {
+  DashboardPageType,
+  User,
+  Workspace,
+  WorkspaceSummary,
+  Team,
+  Invitation,
+  Employee,
+  Project,
+  Task,
+  TaskStatus,
+  Meeting,
+  NotificationItem,
+  ActivityItem,
+  AutomationRule,
+  ChatMessage,
+  DocumentItem,
+  PaperworkWorkflow,
+  OrgSettings,
+  RolePermission,
+  AuditLogItem,
+  OrdisAgent,
+  CustomCrm,
+  CrmDeal,
+  CrmContact,
+  IntegrationItem,
+  WebhookItem,
+  ApiKeyItem,
+  WorkspaceSettings,
+  TeamSettings,
+  NotificationSettings,
+  MeetingCalendarSettings,
+  OrdisSettings,
+  DynamicFeature,
 } from './types';
 import {
- INITIAL_USER,
- INITIAL_WORKSPACES,
- INITIAL_WORKSPACE_SUMMARY,
- INITIAL_TEAMS,
- INITIAL_INVITATIONS,
- INITIAL_EMPLOYEES,
- INITIAL_PROJECTS,
- INITIAL_TASKS,
- INITIAL_MEETINGS,
- INITIAL_NOTIFICATIONS,
- INITIAL_ACTIVITY,
- INITIAL_AUTOMATIONS,
- INITIAL_DOCUMENTS,
- INITIAL_WORKFLOWS,
- INITIAL_CRM,
- INITIAL_INTEGRATIONS,
- INITIAL_WEBHOOKS,
- INITIAL_API_KEYS,
- INITIAL_ORG_SETTINGS,
- INITIAL_ROLES,
- INITIAL_AUDIT_LOGS,
- INITIAL_AGENTS,
- INITIAL_WORKSPACE_SETTINGS,
- INITIAL_TEAM_SETTINGS,
- INITIAL_NOTIFICATION_SETTINGS,
- INITIAL_MEETING_CALENDAR_SETTINGS,
- INITIAL_ORDIS_SETTINGS,
- getUserWorkspaceName,
- getUserWorkspaceShortName,
- generateWorkspaceAbbreviation,
+  INITIAL_USER,
+  INITIAL_WORKSPACES,
+  INITIAL_WORKSPACE_SUMMARY,
+  INITIAL_TEAMS,
+  INITIAL_INVITATIONS,
+  INITIAL_EMPLOYEES,
+  INITIAL_PROJECTS,
+  INITIAL_TASKS,
+  INITIAL_MEETINGS,
+  INITIAL_NOTIFICATIONS,
+  INITIAL_ACTIVITY,
+  INITIAL_AUTOMATIONS,
+  INITIAL_DOCUMENTS,
+  INITIAL_WORKFLOWS,
+  INITIAL_CRM,
+  INITIAL_INTEGRATIONS,
+  INITIAL_WEBHOOKS,
+  INITIAL_API_KEYS,
+  INITIAL_ORG_SETTINGS,
+  INITIAL_ROLES,
+  INITIAL_AUDIT_LOGS,
+  INITIAL_AGENTS,
+  INITIAL_WORKSPACE_SETTINGS,
+  INITIAL_TEAM_SETTINGS,
+  INITIAL_NOTIFICATION_SETTINGS,
+  INITIAL_MEETING_CALENDAR_SETTINGS,
+  INITIAL_ORDIS_SETTINGS,
+  getUserWorkspaceName,
+  getUserWorkspaceShortName,
+  generateWorkspaceAbbreviation,
 } from './data';
 import { executeOrdisCommand, OrdisContextState } from '@/lib/ordis/engine';
 import { isFounderEmail } from '@/lib/auth/founder';
@@ -84,169 +92,169 @@ import { getPlanLimits, type PlanLimits } from '@/lib/plans';
 import { useRealtime } from '@/lib/realtime/use-realtime';
 
 interface ToastItem {
- id: string;
- message: string;
- type?: 'success' | 'error' | 'warning' | 'info';
- action?: { label: string; onClick: () => void };
- duration?: number; // ms, defaults to 4000
+  id: string;
+  message: string;
+  type?: 'success' | 'error' | 'warning' | 'info';
+  action?: { label: string; onClick: () => void };
+  duration?: number; // ms, defaults to 4000
 }
 
 interface GenericModalState {
- title: string;
- body: ReactNode;
+  title: string;
+  body: ReactNode;
 }
 
 interface DashboardContextType {
- // Navigation & Shell
- currentPage: DashboardPageType;
- setCurrentPage: (page: DashboardPageType) => void;
- sidebarCollapsed: boolean;
- setSidebarCollapsed: React.Dispatch<React.SetStateAction<boolean>>;
- mobileSidebarOpen: boolean;
- setMobileSidebarOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  // Navigation & Shell
+  currentPage: DashboardPageType;
+  setCurrentPage: (page: DashboardPageType) => void;
+  sidebarCollapsed: boolean;
+  setSidebarCollapsed: React.Dispatch<React.SetStateAction<boolean>>;
+  mobileSidebarOpen: boolean;
+  setMobileSidebarOpen: React.Dispatch<React.SetStateAction<boolean>>;
 
- // Multi-Workspace
- workspaces: Workspace[];
- activeWorkspaceId: string;
- activeWorkspace: Workspace;
- switchWorkspace: (workspaceId: string) => void;
- fetchWorkspaces: () => Promise<void>;
- syncTeamAndNotifications: (wsId?: string) => Promise<void>;
- workspace: WorkspaceSummary;
+  // Multi-Workspace
+  workspaces: Workspace[];
+  activeWorkspaceId: string;
+  activeWorkspace: Workspace;
+  switchWorkspace: (workspaceId: string) => void;
+  fetchWorkspaces: () => Promise<void>;
+  syncTeamAndNotifications: (wsId?: string) => Promise<void>;
+  workspace: WorkspaceSummary;
 
- // Panels & Overlays
- activeModal: string | null;
- openModal: (modalId: string) => void;
- closeModal: () => void;
- commandPaletteOpen: boolean;
- openCommandPalette: () => void;
- closeCommandPalette: () => void;
- notificationsOpen: boolean;
- toggleNotifications: () => void;
- closeNotifications: () => void;
- ordisFloatingOpen: boolean;
- setOrdisFloatingOpen: React.Dispatch<React.SetStateAction<boolean>>;
- toggleOrdisFloating: () => void;
- voiceMode: boolean;
- toggleVoiceMode: () => void;
- profilePanelEmployeeId: string | null;
- openProfilePanel: (employeeId: string) => void;
- closeProfilePanel: () => void;
- selectedMeetingNotes: Meeting | null;
- openMeetingNotes: (meeting: Meeting) => void;
- genericModal: GenericModalState | null;
- openGenericModal: (title: string, body: ReactNode) => void;
- closeGenericModal: () => void;
+  // Panels & Overlays
+  activeModal: string | null;
+  openModal: (modalId: string) => void;
+  closeModal: () => void;
+  commandPaletteOpen: boolean;
+  openCommandPalette: () => void;
+  closeCommandPalette: () => void;
+  notificationsOpen: boolean;
+  toggleNotifications: () => void;
+  closeNotifications: () => void;
+  ordisFloatingOpen: boolean;
+  setOrdisFloatingOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  toggleOrdisFloating: () => void;
+  voiceMode: boolean;
+  toggleVoiceMode: () => void;
+  profilePanelEmployeeId: string | null;
+  openProfilePanel: (employeeId: string) => void;
+  closeProfilePanel: () => void;
+  selectedMeetingNotes: Meeting | null;
+  openMeetingNotes: (meeting: Meeting) => void;
+  genericModal: GenericModalState | null;
+  openGenericModal: (title: string, body: ReactNode) => void;
+  closeGenericModal: () => void;
 
- // Toasts
- toasts: ToastItem[];
- showToast: (message: string) => void;
- removeToast: (id: string) => void;
+  // Toasts
+  toasts: ToastItem[];
+  showToast: (message: string) => void;
+  removeToast: (id: string) => void;
 
- // Entities & Data
- user: User;
- memberLimit: number;
- planLimits: PlanLimits;
- employees: Employee[];
- teams: Team[];
- invitations: Invitation[];
- projects: Project[];
- tasks: Task[];
- meetings: Meeting[];
- notifications: NotificationItem[];
- activity: ActivityItem[];
- chatHistory: ChatMessage[];
- chatConversations: OrdisConversation[];
- activeChatId: string | null;
- chatHistoryReady: boolean;
- chatHistoryStatus: ChatHistoryStatus;
- newOrdisChat: () => void;
- selectOrdisChat: (id: string) => void;
- renameOrdisChat: (id: string, title: string) => void;
- deleteOrdisChat: (id: string) => void;
- clearChatHistory: () => void;
+  // Entities & Data
+  user: User;
+  memberLimit: number;
+  planLimits: PlanLimits;
+  employees: Employee[];
+  teams: Team[];
+  invitations: Invitation[];
+  projects: Project[];
+  tasks: Task[];
+  meetings: Meeting[];
+  notifications: NotificationItem[];
+  activity: ActivityItem[];
+  chatHistory: ChatMessage[];
+  chatConversations: OrdisConversation[];
+  activeChatId: string | null;
+  chatHistoryReady: boolean;
+  chatHistoryStatus: ChatHistoryStatus;
+  newOrdisChat: () => void;
+  selectOrdisChat: (id: string) => void;
+  renameOrdisChat: (id: string, title: string) => void;
+  deleteOrdisChat: (id: string) => void;
+  clearChatHistory: () => void;
 
- // Connected Settings State
- workspaceSettings: WorkspaceSettings;
- updateWorkspaceSettings: (updates: Partial<WorkspaceSettings> & Record<string, any>) => Promise<boolean | void> | boolean | void;
+  // Connected Settings State
+  workspaceSettings: WorkspaceSettings;
+  updateWorkspaceSettings: (updates: Partial<WorkspaceSettings> & Record<string, any>) => Promise<boolean | void> | boolean | void;
   saveWorkspaceName: (name: string, workspaceId?: string) => Promise<boolean>;
   updateWorkspaceName: (name: string, workspaceId?: string) => Promise<boolean>;
- teamSettings: TeamSettings;
- updateTeamSettings: (updates: Partial<TeamSettings>) => void;
- notificationSettings: NotificationSettings;
- updateNotificationSettings: (updates: Partial<NotificationSettings>) => void;
- meetingCalendarSettings: MeetingCalendarSettings;
- updateMeetingCalendarSettings: (updates: Partial<MeetingCalendarSettings>) => void;
- ordisSettings: OrdisSettings;
- updateOrdisSettings: (updates: Partial<OrdisSettings>) => void;
- resetSettingsToDefault: (category?: 'workspace' | 'team' | 'notifications' | 'meetings' | 'ordis' | 'security' | 'all') => void;
- sendTestNotification: (title?: string, message?: string) => void;
+  teamSettings: TeamSettings;
+  updateTeamSettings: (updates: Partial<TeamSettings>) => void;
+  notificationSettings: NotificationSettings;
+  updateNotificationSettings: (updates: Partial<NotificationSettings>) => void;
+  meetingCalendarSettings: MeetingCalendarSettings;
+  updateMeetingCalendarSettings: (updates: Partial<MeetingCalendarSettings>) => void;
+  ordisSettings: OrdisSettings;
+  updateOrdisSettings: (updates: Partial<OrdisSettings>) => void;
+  resetSettingsToDefault: (category?: 'workspace' | 'team' | 'notifications' | 'meetings' | 'ordis' | 'security' | 'all') => void;
+  sendTestNotification: (title?: string, message?: string) => void;
 
- // Integrations & Developer Hub
- integrations: IntegrationItem[];
- toggleIntegration: (id: string) => void;
- webhooks: WebhookItem[];
- addWebhook: (wh: Omit<WebhookItem, 'id' | 'lastTriggered'>) => void;
- apiKeys: ApiKeyItem[];
- addApiKey: (name: string, scopes: string[]) => void;
- revokeApiKey: (id: string) => void;
+  // Integrations & Developer Hub
+  integrations: IntegrationItem[];
+  toggleIntegration: (id: string) => void;
+  webhooks: WebhookItem[];
+  addWebhook: (wh: Omit<WebhookItem, 'id' | 'lastTriggered'>) => void;
+  apiKeys: ApiKeyItem[];
+  addApiKey: (name: string, scopes: string[]) => void;
+  revokeApiKey: (id: string) => void;
 
- // Documents & Paperwork
- documents: DocumentItem[];
- addDocument: (doc: Partial<DocumentItem> & { name: string; type: DocumentItem['type'] }) => void;
- updateDocument: (id: string, updates: Partial<DocumentItem>) => void;
- deleteDocument: (id: string) => void;
- workflows: PaperworkWorkflow[];
+  // Documents & Paperwork
+  documents: DocumentItem[];
+  addDocument: (doc: Partial<DocumentItem> & { name: string; type: DocumentItem['type'] }) => void;
+  updateDocument: (id: string, updates: Partial<DocumentItem>) => void;
+  deleteDocument: (id: string) => void;
+  workflows: PaperworkWorkflow[];
 
- // Automations
- automations: AutomationRule[];
- toggleAutomation: (id: string) => void;
- addAutomation: (auto: Partial<AutomationRule> & { name: string; when: string; then: string }) => void;
- updateAutomation: (id: string, updates: Partial<AutomationRule>) => void;
- deleteAutomation: (id: string) => void;
+  // Automations
+  automations: AutomationRule[];
+  toggleAutomation: (id: string) => void;
+  addAutomation: (auto: Partial<AutomationRule> & { name: string; when: string; then: string }) => void;
+  updateAutomation: (id: string, updates: Partial<AutomationRule>) => void;
+  deleteAutomation: (id: string) => void;
 
- // CRM
- crm: CustomCrm;
- customCrm: CustomCrm;
- addDeal: (deal: Omit<CrmDeal, 'id' | 'lastActivity'>) => void;
- updateDealStage: (dealId: string, stage: string) => void;
- addContact: (contact: Omit<CrmContact, 'id' | 'lastContact'>) => void;
- submitAgencyRequest: (req: { company: string; email: string; solutionType: string; requirements: string; privacyConsent: boolean }) => void;
+  // CRM
+  crm: CustomCrm;
+  customCrm: CustomCrm;
+  addDeal: (deal: Omit<CrmDeal, 'id' | 'lastActivity'>) => void;
+  updateDealStage: (dealId: string, stage: string) => void;
+  addContact: (contact: Omit<CrmContact, 'id' | 'lastContact'>) => void;
+  submitAgencyRequest: (req: { company: string; email: string; solutionType: string; requirements: string; privacyConsent: boolean }) => void;
 
- // Security & Org
- orgSettings: OrgSettings;
- roles: RolePermission[];
- auditLogs: AuditLogItem[];
- auditLog: AuditLogItem[];
- agents: OrdisAgent[];
- ordisAgents: OrdisAgent[];
- addAuditEntry: (actorOrAction: string, actionOrTarget: string, targetOrDetails?: string, maybeDetails?: string) => void;
- fetchAuditLogs: () => Promise<void>;
+  // Security & Org
+  orgSettings: OrgSettings;
+  roles: RolePermission[];
+  auditLogs: AuditLogItem[];
+  auditLog: AuditLogItem[];
+  agents: OrdisAgent[];
+  ordisAgents: OrdisAgent[];
+  addAuditEntry: (actorOrAction: string, actionOrTarget: string, targetOrDetails?: string, maybeDetails?: string) => void;
+  fetchAuditLogs: () => Promise<void>;
 
- // Mutations
- addTask: (task: Partial<Task> & { name: string }) => void;
- updateTask: (id: string, updates: Partial<Task>) => void;
- deleteTask: (id: string) => void;
- assignTask: (taskId: string, assigneeIds: string[]) => void;
- updateTaskStatus: (taskId: string, status: TaskStatus) => void;
- toggleTaskComplete: (taskId: string) => void;
- addProject: (proj: Partial<Project> & { name: string }) => void;
- updateProject: (id: string, updates: Partial<Project>) => void;
- deleteProject: (id: string) => void;
- addMeeting: (meeting: Partial<Meeting> & { name: string; meetingUrl: string }) => void;
- updateMeeting: (id: string, updates: Partial<Meeting>) => void;
- deleteMeeting: (id: string) => void;
+  // Mutations
+  addTask: (task: Partial<Task> & { name: string }) => void;
+  updateTask: (id: string, updates: Partial<Task>) => void;
+  deleteTask: (id: string) => void;
+  assignTask: (taskId: string, assigneeIds: string[]) => void;
+  updateTaskStatus: (taskId: string, status: TaskStatus) => void;
+  toggleTaskComplete: (taskId: string) => void;
+  addProject: (proj: Partial<Project> & { name: string }) => void;
+  updateProject: (id: string, updates: Partial<Project>) => void;
+  deleteProject: (id: string) => void;
+  addMeeting: (meeting: Partial<Meeting> & { name: string; meetingUrl: string }) => void;
+  updateMeeting: (id: string, updates: Partial<Meeting>) => void;
+  deleteMeeting: (id: string) => void;
   addEmployee: (emp: Partial<Employee> & { name: string; role: string; department?: string }) => void;
   updateEmployee: (id: string, updates: Partial<Employee>) => void;
   removeEmployee: (id: string) => Promise<void> | void;
   sendInvitation: (inv: { email: string; name?: string; roleTitle?: string; workspaceRole: string; department?: string; team?: string | null; planTier?: 'standard' }) => void;
- revokeInvitation: (id: string) => void;
- acceptInvitation: (invitationIdOrToken: string) => void;
- declineInvitation: (invitationId: string) => void;
- sendOrdisMessage: (text: string) => void;
- markNotificationsRead: () => void;
+  revokeInvitation: (id: string) => void;
+  acceptInvitation: (invitationIdOrToken: string) => void;
+  declineInvitation: (invitationId: string) => void;
+  sendOrdisMessage: (text: string) => void;
+  markNotificationsRead: () => void;
 
- // Dynamic Features
+  // Dynamic Features
   dynamicFeatures: DynamicFeature[];
   setDynamicFeatures: React.Dispatch<React.SetStateAction<DynamicFeature[]>>;
 
@@ -263,77 +271,77 @@ interface DashboardContextType {
   redeemedCodes: string[];
   redeemCode: (code: string) => Promise<{ success: boolean; message: string; perks?: string[] }>;
 
- // Helper getters
- getEmployee: (id: string) => Employee | undefined;
- getProject: (id: string) => Project | undefined;
- getTasksForProject: (projectId: string) => Task[];
- getTasksForEmployee: (employeeId: string) => Task[];
- getTasksByStatus: (status: TaskStatus) => Task[];
- getUpcomingMeetings: () => Meeting[];
- getCompletedMeetings: () => Meeting[];
- updateOrgSettings: (updates: Partial<OrgSettings>) => void;
- toggleAgent: (id: string) => void;
- updateUserPhoto: (photoURL: string) => Promise<boolean>;
- signOut: () => Promise<void>;
+  // Helper getters
+  getEmployee: (id: string) => Employee | undefined;
+  getProject: (id: string) => Project | undefined;
+  getTasksForProject: (projectId: string) => Task[];
+  getTasksForEmployee: (employeeId: string) => Task[];
+  getTasksByStatus: (status: TaskStatus) => Task[];
+  getUpcomingMeetings: () => Meeting[];
+  getCompletedMeetings: () => Meeting[];
+  updateOrgSettings: (updates: Partial<OrgSettings>) => void;
+  toggleAgent: (id: string) => void;
+  updateUserPhoto: (photoURL: string) => Promise<boolean>;
+  signOut: () => Promise<void>;
 }
 
 const DashboardContext = createContext<DashboardContextType | undefined>(undefined);
 
 export function DashboardProvider({ children }: { children: ReactNode }) {
- const router = useRouter();
- const pathname = usePathname();
+  const router = useRouter();
+  const pathname = usePathname();
 
- const getPageFromPathname = (path: string | null): DashboardPageType => {
- if (!path || path === '/dashboard' || path === '/dashboard/') return 'home';
- const segment = path.replace(/^\/dashboard\/?/, '').split('/')[0];
+  const getPageFromPathname = (path: string | null): DashboardPageType => {
+    if (!path || path === '/dashboard' || path === '/dashboard/') return 'home';
+    const segment = path.replace(/^\/dashboard\/?/, '').split('/')[0];
     const validPages: DashboardPageType[] = [
       'home', 'ordis', 'tasks', 'projects', 'team', 'documents', 'calendar',
       'meetings', 'analytics', 'workspace', 'automations', 'integrations', 'settings'
     ];
- if (validPages.includes(segment as DashboardPageType)) {
- return segment as DashboardPageType;
- }
- return 'home';
- };
+    if (validPages.includes(segment as DashboardPageType)) {
+      return segment as DashboardPageType;
+    }
+    return 'home';
+  };
 
- const currentPage = getPageFromPathname(pathname);
+  const currentPage = getPageFromPathname(pathname);
 
- const setCurrentPage = (page: DashboardPageType) => {
- const target = page === 'home' ? '/dashboard' : `/dashboard/${page}`;
- router.push(target);
- };
- const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
- const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
- const [activeModal, setActiveModal] = useState<string | null>(null);
- const [commandPaletteOpen, setCommandPaletteOpen] = useState<boolean>(false);
- const [notificationsOpen, setNotificationsOpen] = useState<boolean>(false);
- 
- // Ordis Floating & Voice State
- const [ordisFloatingOpen, setOrdisFloatingOpen] = useState(false);
- const [voiceMode, setVoiceMode] = useState(false);
+  const setCurrentPage = (page: DashboardPageType) => {
+    const target = page === 'home' ? '/dashboard' : `/dashboard/${page}`;
+    router.push(target);
+  };
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
+  const [activeModal, setActiveModal] = useState<string | null>(null);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState<boolean>(false);
+  const [notificationsOpen, setNotificationsOpen] = useState<boolean>(false);
+
+  // Ordis Floating & Voice State
+  const [ordisFloatingOpen, setOrdisFloatingOpen] = useState(false);
+  const [voiceMode, setVoiceMode] = useState(false);
 
   // Dynamic Features State
   const [dynamicFeatures, setDynamicFeatures] = useState<DynamicFeature[]>([
- {
- id: 'feat_csat_enterprise',
- name: 'Client CSAT & Feedback Collector',
- category: 'Client Experience & CRM',
- description: 'Collects NPS and 5-star feedback ratings from clients upon project milestone completion.',
- icon: '',
- fields: [
- { name: 'Client Email', type: 'email', placeholder: 'client@company.com' },
- { name: 'CSAT Rating (1-5)', type: 'number', placeholder: '5' },
- { name: 'Feedback Notes', type: 'textarea', placeholder: 'Client remarks...' },
- ],
- actions: [
- { label: 'Submit CSAT Review', actionKey: 'submit', style: 'primary' },
- { label: 'Export Report', actionKey: 'export', style: 'secondary' },
- ],
- status: 'active',
- createdAt: new Date().toISOString(),
- builtBy: 'ordis_pro',
- },
- ]);
+    {
+      id: 'feat_csat_enterprise',
+      name: 'Client CSAT & Feedback Collector',
+      category: 'Client Experience & CRM',
+      description: 'Collects NPS and 5-star feedback ratings from clients upon project milestone completion.',
+      icon: '',
+      fields: [
+        { name: 'Client Email', type: 'email', placeholder: 'client@company.com' },
+        { name: 'CSAT Rating (1-5)', type: 'number', placeholder: '5' },
+        { name: 'Feedback Notes', type: 'textarea', placeholder: 'Client remarks...' },
+      ],
+      actions: [
+        { label: 'Submit CSAT Review', actionKey: 'submit', style: 'primary' },
+        { label: 'Export Report', actionKey: 'export', style: 'secondary' },
+      ],
+      status: 'active',
+      createdAt: new Date().toISOString(),
+      builtBy: 'ordis_pro',
+    },
+  ]);
 
 
 
@@ -377,41 +385,45 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
   const [aiEngineStatus, setAiEngineStatus] = useState<'groq' | 'local_fallback'>('local_fallback');
 
- const [selectedMeetingNotes, setSelectedMeetingNotes] = useState<Meeting | null>(null);
- const [genericModal, setGenericModal] = useState<GenericModalState | null>(null);
- const [profilePanelEmployeeId, setProfilePanelEmployeeId] = useState<string | null>(null);
- const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [selectedMeetingNotes, setSelectedMeetingNotes] = useState<Meeting | null>(null);
+  const [genericModal, setGenericModal] = useState<GenericModalState | null>(null);
+  const [profilePanelEmployeeId, setProfilePanelEmployeeId] = useState<string | null>(null);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
 
- const toggleOrdisFloating = () => setOrdisFloatingOpen((prev) => !prev);
- const toggleVoiceMode = () => setVoiceMode((prev) => !prev);
+  const toggleOrdisFloating = () => setOrdisFloatingOpen((prev) => !prev);
+  const toggleVoiceMode = () => setVoiceMode((prev) => !prev);
 
- // Global Ctrl+J / Cmd+J shortcut for Ordis floating assistant
- useEffect(() => {
- const handleGlobalShortcuts = (e: KeyboardEvent) => {
- if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
- e.preventDefault();
- setOrdisFloatingOpen((prev) => !prev);
- }
- };
- window.addEventListener('keydown', handleGlobalShortcuts);
- return () => window.removeEventListener('keydown', handleGlobalShortcuts);
- }, []);
+  // Global Ctrl+J / Cmd+J shortcut for Ordis floating assistant
+  useEffect(() => {
+    const handleGlobalShortcuts = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        setOrdisFloatingOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalShortcuts);
+    return () => window.removeEventListener('keydown', handleGlobalShortcuts);
+  }, []);
 
- // Multi-Workspace State
- const [workspaces, setWorkspaces] = useState<Workspace[]>(INITIAL_WORKSPACES);
- const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>(() => {
-   // Initialize from localStorage to persist workspace selection across page refreshes
-   if (typeof window !== 'undefined') {
-     const saved = localStorage.getItem('cursis_active_workspace_id');
-     if (saved) return saved;
-   }
-   return 'ws_default';
- });
- const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
+  // Multi-Workspace State
+  const [workspaces, setWorkspaces] = useState<Workspace[]>(INITIAL_WORKSPACES);
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>(() => {
+    // Initialize from localStorage to persist workspace selection across page refreshes
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('cursis_active_workspace_id');
+      if (saved) return saved;
+    }
+    return 'ws_default';
+  });
+  const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
 
   const fetchWorkspaces = async (): Promise<void> => {
     try {
-      const res = await fetch('/api/workspaces', { credentials: 'include' });
+      const authToken = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
+      const res = await fetch('/api/workspaces', {
+        credentials: 'include',
+        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+      });
       if (res.ok) {
         const data = await res.json();
         const serverWs = data.data?.workspaces || data.workspaces;
@@ -423,7 +435,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
               globalCustomName = localStorage.getItem('cursis_custom_workspace_name');
               const rawMap = localStorage.getItem('cursis_workspace_names');
               if (rawMap) nameMap = JSON.parse(rawMap);
-            } catch {}
+            } catch { }
           }
 
           const mergedWs = serverWs.map((w: Workspace, idx: number) => {
@@ -494,7 +506,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     }
   };
 
- // Base State Entities
+  // Base State Entities
   const [userProfile, setUser] = useState<User>(INITIAL_USER);
   // Derive permissions on every render so a workspace switch cannot retain the previous role.
   const user = userForWorkspace(userProfile, workspaces, activeWorkspaceId);
@@ -508,42 +520,140 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     setMemberLimit(planLimits.maxMembers);
   }, [planLimits.maxMembers]);
   const removedMemberIdsRef = useRef<Set<string>>(new Set());
- const [teams] = useState<Team[]>(INITIAL_TEAMS);
- const [invitations, setInvitations] = useState<Invitation[]>(INITIAL_INVITATIONS);
- const [projects, setProjects] = useState<Project[]>(INITIAL_PROJECTS);
- const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
- const [meetings, setMeetings] = useState<Meeting[]>(INITIAL_MEETINGS);
- const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
- const [activity, setActivity] = useState<ActivityItem[]>(INITIAL_ACTIVITY);
- const [automations, setAutomations] = useState<AutomationRule[]>(INITIAL_AUTOMATIONS);
- const [documents, setDocuments] = useState<DocumentItem[]>(INITIAL_DOCUMENTS);
- const [workflows] = useState<PaperworkWorkflow[]>(INITIAL_WORKFLOWS);
- const [crm, setCrm] = useState<CustomCrm>(INITIAL_CRM);
- const [integrations, setIntegrations] = useState<IntegrationItem[]>(INITIAL_INTEGRATIONS);
- const [webhooks, setWebhooks] = useState<WebhookItem[]>(INITIAL_WEBHOOKS);
- const [apiKeys, setApiKeys] = useState<ApiKeyItem[]>(INITIAL_API_KEYS);
- const [orgSettings, setOrgSettings] = useState<OrgSettings>(INITIAL_ORG_SETTINGS);
- const [roles] = useState<RolePermission[]>(INITIAL_ROLES);
- const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(INITIAL_AUDIT_LOGS);
- const [agents, setAgents] = useState<OrdisAgent[]>(INITIAL_AGENTS);
+  const [teams] = useState<Team[]>(INITIAL_TEAMS);
+  const [invitations, setInvitations] = useState<Invitation[]>(INITIAL_INVITATIONS);
+  const [projects, setProjects] = useState<Project[]>(INITIAL_PROJECTS);
+  const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
+  const [meetings, setMeetings] = useState<Meeting[]>(INITIAL_MEETINGS);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
+  const [activity, setActivity] = useState<ActivityItem[]>(INITIAL_ACTIVITY);
+  const [automations, setAutomations] = useState<AutomationRule[]>(INITIAL_AUTOMATIONS);
+  const [documents, setDocuments] = useState<DocumentItem[]>(INITIAL_DOCUMENTS);
+  const [workflows] = useState<PaperworkWorkflow[]>(INITIAL_WORKFLOWS);
+  const [crm, setCrm] = useState<CustomCrm>(INITIAL_CRM);
+  const [integrations, setIntegrations] = useState<IntegrationItem[]>(INITIAL_INTEGRATIONS);
+  const [webhooks, setWebhooks] = useState<WebhookItem[]>(INITIAL_WEBHOOKS);
+  const [apiKeys, setApiKeys] = useState<ApiKeyItem[]>(INITIAL_API_KEYS);
+  const [orgSettings, setOrgSettings] = useState<OrgSettings>(INITIAL_ORG_SETTINGS);
+  const [roles] = useState<RolePermission[]>(INITIAL_ROLES);
+  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(INITIAL_AUDIT_LOGS);
+  const [agents, setAgents] = useState<OrdisAgent[]>(INITIAL_AGENTS);
 
- // Connected Settings State
- const [workspaceSettings, setWorkspaceSettings] = useState<WorkspaceSettings>(INITIAL_WORKSPACE_SETTINGS);
- const [teamSettings, setTeamSettings] = useState<TeamSettings>(INITIAL_TEAM_SETTINGS);
- const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(INITIAL_NOTIFICATION_SETTINGS);
- const [meetingCalendarSettings, setMeetingCalendarSettings] = useState<MeetingCalendarSettings>(INITIAL_MEETING_CALENDAR_SETTINGS);
- const [ordisSettings, setOrdisSettings] = useState<OrdisSettings>(INITIAL_ORDIS_SETTINGS);
+  // Connected Settings State
+  const [workspaceSettings, setWorkspaceSettings] = useState<WorkspaceSettings>(INITIAL_WORKSPACE_SETTINGS);
+  const [teamSettings, setTeamSettings] = useState<TeamSettings>(INITIAL_TEAM_SETTINGS);
+  const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(INITIAL_NOTIFICATION_SETTINGS);
+  const [meetingCalendarSettings, setMeetingCalendarSettings] = useState<MeetingCalendarSettings>(INITIAL_MEETING_CALENDAR_SETTINGS);
+  const [ordisSettings, setOrdisSettings] = useState<OrdisSettings>(INITIAL_ORDIS_SETTINGS);
 
 
 
- const [redeemedCodes, setRedeemedCodes] = useState<string[]>([]);
+  const [redeemedCodes, setRedeemedCodes] = useState<string[]>([]);
+  const hasBootstrappedRef = useRef(false);
+  const initialSyncedWsRef = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    if (hasBootstrappedRef.current) return;
+    hasBootstrappedRef.current = true;
+    const hint = readSessionHint();
+    const boot = readDashboardBootstrap(hint?.uid);
+    const storedWsId =
+      typeof window !== 'undefined' ? localStorage.getItem('cursis_active_workspace_id') : null;
+    let resolvedWsId: string | undefined = storedWsId || undefined;
+
+    if (boot?.workspaces && boot.workspaces.length > 0) {
+      setWorkspaces(boot.workspaces);
+      const nextWsId =
+        (storedWsId && boot.workspaces.some((w) => w.id === storedWsId) ? storedWsId : null) ||
+        (boot.activeWorkspaceId && boot.workspaces.some((w) => w.id === boot.activeWorkspaceId)
+          ? boot.activeWorkspaceId
+          : boot.workspaces[0].id);
+      resolvedWsId = nextWsId;
+      setActiveWorkspaceId(nextWsId);
+    } else if (hint?.workspaceId) {
+      resolvedWsId =
+        storedWsId && storedWsId !== 'ws_default' && storedWsId !== 'ws_public'
+          ? storedWsId
+          : hint.workspaceId;
+      setActiveWorkspaceId((prev) =>
+        prev && prev !== 'ws_default' && prev !== 'ws_public' ? prev : hint.workspaceId!
+      );
+    }
+
+    if (boot?.user) {
+      setUser(boot.user);
+    } else if (hint?.email) {
+      const displayName = hint.displayName || hint.email.split('@')[0];
+      const initials =
+        displayName
+          .split(' ')
+          .filter(Boolean)
+          .map((n: string) => n[0])
+          .join('')
+          .toUpperCase()
+          .substring(0, 2) || 'CU';
+      const isFounder = isFounderEmail(hint.email);
+      setUser((prev) => ({
+        ...prev,
+        id: hint.uid || prev.id,
+        name: displayName,
+        email: hint.email,
+        initials,
+        role: isFounder ? 'Founder & CEO' : (hint.title || prev.role),
+        avatar: hint.photoURL || null,
+        photoURL: hint.photoURL || null,
+        color: isFounder ? '#FF5500' : prev.color,
+        planTier: hint.planTier || 'standard',
+        platformRole: hint.platformRole === 'admin' ? 'admin' : 'user',
+        activePlan: hint.activePlan ?? null,
+        workspaceRole: hint.workspaceRole || 'member',
+      }));
+    }
+
+    const matchesActiveWs =
+      !boot?.activeWorkspaceId || !resolvedWsId || boot.activeWorkspaceId === resolvedWsId;
+    if (matchesActiveWs) {
+      if (boot?.tasks) setTasks(boot.tasks);
+      if (boot?.projects) setProjects(boot.projects);
+      if (boot?.meetings) setMeetings(boot.meetings);
+      if (boot?.employees && boot.employees.length > 0) setEmployees(boot.employees);
+      if (boot?.notifications) setNotifications(boot.notifications);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!userProfile?.id || userProfile.id === 'u1' || !userProfile.email || userProfile.email === 'member@cursis.io') return;
+    saveSessionHint({
+      uid: userProfile.id,
+      email: userProfile.email,
+      displayName: userProfile.name,
+      photoURL: userProfile.photoURL,
+      workspaceId: activeWorkspaceId,
+      workspaceRole: userProfile.workspaceRole,
+      platformRole: userProfile.platformRole,
+      activePlan: userProfile.activePlan ?? null,
+      planTier: userProfile.planTier,
+    });
+    saveDashboardBootstrap({
+      uid: userProfile.id,
+      user: userProfile,
+      workspaces,
+      activeWorkspaceId,
+      tasks,
+      projects,
+      meetings,
+      employees,
+      notifications,
+    });
+  }, [userProfile, workspaces, activeWorkspaceId, tasks, projects, meetings, employees, notifications]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
       const saved = localStorage.getItem('cursis_redeemed_codes');
       if (saved) setRedeemedCodes(JSON.parse(saved));
-    } catch {}
+    } catch { }
 
     fetch('/api/redeem')
       .then((res) => res.json())
@@ -552,13 +662,13 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
           setRedeemedCodes((prev) => Array.from(new Set([...prev, ...data.redeemedCodes])));
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
- const {
-   chatHistory, chatConversations, activeChatId, chatHistoryReady, chatHistoryStatus,
-   newOrdisChat, selectOrdisChat, renameOrdisChat, deleteOrdisChat, beginOrdisChat,
- } = useOrdisConversations(user.id, activeWorkspaceId);
+  const {
+    chatHistory, chatConversations, activeChatId, chatHistoryReady, chatHistoryStatus,
+    newOrdisChat, selectOrdisChat, renameOrdisChat, deleteOrdisChat, beginOrdisChat,
+  } = useOrdisConversations(user.id, activeWorkspaceId);
 
   // Dynamically keep default workspace name in sync with user's name
   useEffect(() => {
@@ -647,7 +757,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         if (Array.isArray(stored)) {
           stored.forEach((item: string) => removedMemberIdsRef.current.add(item));
         }
-      } catch {}
+      } catch { }
     }
     try {
       const url = targetWsId ? `/api/team?workspaceId=${encodeURIComponent(targetWsId)}` : '/api/team';
@@ -832,10 +942,10 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
               estimatedHours: st.estimatedHours || 4,
               subtasks: Array.isArray(st.subtasks)
                 ? st.subtasks.map((s: any) => ({
-                    id: s.id || 'sub_' + Math.random().toString(36).substring(2, 6),
-                    name: s.title || s.name || 'Subtask',
-                    done: Boolean(s.completed || s.done),
-                  }))
+                  id: s.id || 'sub_' + Math.random().toString(36).substring(2, 6),
+                  name: s.title || s.name || 'Subtask',
+                  done: Boolean(s.completed || s.done),
+                }))
                 : [],
             }));
 
@@ -904,11 +1014,11 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
             completed: p.completedTaskCount ?? p.completed ?? 0,
             milestones: Array.isArray(p.milestones)
               ? p.milestones.map((m: any) => ({
-                  id: m.id || 'm_' + Math.random().toString(36).substring(2, 6),
-                  name: m.name || m.title || 'Milestone',
-                  date: (m.dueDate || m.date || '').split('T')[0],
-                  completed: Boolean(m.completed),
-                }))
+                id: m.id || 'm_' + Math.random().toString(36).substring(2, 6),
+                name: m.name || m.title || 'Milestone',
+                date: (m.dueDate || m.date || '').split('T')[0],
+                completed: Boolean(m.completed),
+              }))
               : [],
           })));
         }
@@ -968,160 +1078,191 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     }
   };
 
- const refreshSessionProfile = async (options?: { initial?: boolean }): Promise<void> => {
- try {
- const res = await fetch('/api/auth/session', { credentials: 'include', cache: 'no-store' });
- if (res.status === 403) {
- const suspendedData = await res.json().catch(() => ({}));
- if (typeof window !== 'undefined') {
- localStorage.removeItem('cursis_token');
- window.location.href = suspendedData?.suspended ? '/login?suspended=true' : '/login';
- }
- return;
- }
- if (res.ok) {
- const data = await res.json();
- const sessUser = data.data?.user || data.user;
- if (sessUser) {
- const displayName = sessUser.displayName || sessUser.email.split('@')[0];
- const initials = displayName
- .split(' ')
- .filter(Boolean)
- .map((n: string) => n[0])
- .join('')
- .toUpperCase()
- .substring(0, 2) || 'CU';
-
-        const isFounder = isFounderEmail(sessUser.email);
-        const isOwner = sessUser.workspaceRole === 'owner';
-        const userRoleTitle = isFounder ? 'Founder & CEO' : (sessUser.title || (isOwner ? 'Workspace Owner' : 'Team Member'));
-        const userWorkspaceRole = sessUser.workspaceRole || 'member';
-        const userDept = isFounder ? 'Leadership' : (sessUser.department || 'Engineering');
-        const userSkills = isFounder ? ['Strategy', 'Leadership', 'Architecture'] : (sessUser.skills || ['General']);
-
-        const userPlanTier = sessUser.planTier || 'standard';
-
-        const localCachedPhoto = typeof window !== 'undefined' ? localStorage.getItem(`cursis_user_photo_${sessUser.email}`) : null;
-        const resolvedPhotoURL = sessUser.photoURL || localCachedPhoto || null;
-        if (typeof window !== 'undefined' && resolvedPhotoURL && sessUser.email) {
-          try {
-            localStorage.setItem(`cursis_user_photo_${sessUser.email}`, resolvedPhotoURL);
-          } catch {}
+  const refreshSessionProfile = async (options?: { initial?: boolean }): Promise<void> => {
+    try {
+      const res = await fetchSessionShared({ forceFresh: !options?.initial, maxAgeMs: 5000 });
+      if (res.status === 403) {
+        clearClientAuthCache();
+        if (typeof window !== 'undefined') {
+          window.location.href = res.suspended ? '/login?suspended=true' : '/login';
         }
+        return;
+      }
+      if (res.ok && res.user) {
+        const sessUser = res.user;
+        if (sessUser) {
+          const displayName = sessUser.displayName || sessUser.email.split('@')[0];
+          const initials = displayName
+            .split(' ')
+            .filter(Boolean)
+            .map((n: string) => n[0])
+            .join('')
+            .toUpperCase()
+            .substring(0, 2) || 'CU';
 
-        const activeUser: User = {
-          id: sessUser.uid || 'u1',
-          name: displayName,
-          email: sessUser.email,
-          initials,
-          role: userRoleTitle,
-          avatar: resolvedPhotoURL,
-          color: isFounder ? '#FF5500' : '#f59e0b',
-          photoURL: resolvedPhotoURL,
-          planTier: userPlanTier,
-          platformRole: sessUser.platformRole === 'admin' ? 'admin' : 'user',
-          activePlan: sessUser.activePlan ?? null,
-          workspaceRole: userWorkspaceRole,
-        };
+          const isFounder = isFounderEmail(sessUser.email);
+          const isOwner = sessUser.workspaceRole === 'owner';
+          const userRoleTitle = isFounder ? 'Founder & CEO' : (sessUser.title || (isOwner ? 'Workspace Owner' : 'Team Member'));
+          const userWorkspaceRole = sessUser.workspaceRole || 'member';
+          const userDept = isFounder ? 'Leadership' : (sessUser.department || 'Engineering');
+          const userSkills = isFounder ? ['Strategy', 'Leadership', 'Architecture'] : (sessUser.skills || ['General']);
 
-        setUser(activeUser);
+          const userPlanTier = sessUser.planTier || 'standard';
 
-        if (options?.initial) {
-          // Dynamically name default workspace based on authenticated user or custom setup name
-          const customWsName = typeof window !== 'undefined' ? localStorage.getItem('cursis_custom_workspace_name') : null;
-          const userWsName = customWsName || getUserWorkspaceName(activeUser.name);
-          const userWsShortName = customWsName ? generateWorkspaceAbbreviation(customWsName) : getUserWorkspaceShortName(activeUser.name);
+          const localCachedPhoto = typeof window !== 'undefined' ? localStorage.getItem(`cursis_user_photo_${sessUser.email}`) : null;
+          const resolvedPhotoURL = sessUser.photoURL || localCachedPhoto || null;
+          if (typeof window !== 'undefined' && resolvedPhotoURL && sessUser.email) {
+            try {
+              localStorage.setItem(`cursis_user_photo_${sessUser.email}`, resolvedPhotoURL);
+            } catch { }
+          }
 
-          setWorkspaces((prev) =>
-            prev.map((w, idx) => {
-              if (w.id === activeWorkspaceId || w.id === 'ws_default' || w.id === 'ws_public' || idx === 0) {
-                return {
-                  ...w,
-                  name: userWsName,
-                  shortName: userWsShortName,
-                };
+          const activeUser: User = {
+            id: sessUser.uid || 'u1',
+            name: displayName,
+            email: sessUser.email,
+            initials,
+            role: userRoleTitle,
+            avatar: resolvedPhotoURL,
+            color: isFounder ? '#FF5500' : '#f59e0b',
+            photoURL: resolvedPhotoURL,
+            planTier: userPlanTier,
+            platformRole: sessUser.platformRole === 'admin' ? 'admin' : 'user',
+            activePlan: sessUser.activePlan ?? null,
+            workspaceRole: userWorkspaceRole,
+          };
+
+          setUser(activeUser);
+
+          if (options?.initial) {
+            // Dynamically name default workspace based on authenticated user or custom setup name
+            const customWsName = typeof window !== 'undefined' ? localStorage.getItem('cursis_custom_workspace_name') : null;
+            const userWsName = customWsName || getUserWorkspaceName(activeUser.name);
+            const userWsShortName = customWsName ? generateWorkspaceAbbreviation(customWsName) : getUserWorkspaceShortName(activeUser.name);
+
+            setWorkspaces((prev) =>
+              prev.map((w, idx) => {
+                if (w.id === activeWorkspaceId || w.id === 'ws_default' || w.id === 'ws_public' || idx === 0) {
+                  return {
+                    ...w,
+                    name: userWsName,
+                    shortName: userWsShortName,
+                  };
+                }
+                return w;
+              })
+            );
+
+            setWorkspaceSettings((prev) => {
+              if (!prev.name || prev.name === 'Cursis HQ' || prev.name === 'Cursis Workspace' || prev.name === 'My Workspace') {
+                return { ...prev, name: userWsName };
               }
-              return w;
-            })
-          );
+              return prev;
+            });
 
-          setWorkspaceSettings((prev) => {
-            if (!prev.name || prev.name === 'Cursis HQ' || prev.name === 'Cursis Workspace' || prev.name === 'My Workspace') {
-              return { ...prev, name: userWsName };
-            }
-            return prev;
-          });
+            setOrgSettings((prev) => {
+              if (!prev.name || prev.name === 'Cursis HQ' || prev.name === 'Cursis Workspace' || prev.name === 'My Workspace') {
+                return { ...prev, name: userWsName };
+              }
+              return prev;
+            });
 
-          setOrgSettings((prev) => {
-            if (!prev.name || prev.name === 'Cursis HQ' || prev.name === 'Cursis Workspace' || prev.name === 'My Workspace') {
-              return { ...prev, name: userWsName };
-            }
-            return prev;
-          });
-
-          // Ensure current user is in employees list and purge any fake simulated members
-          setEmployees((prev) => {
-            const cleanPrev = prev.filter((e) => !e.id.startsWith('u_std_') && !e.id.startsWith('u_pro_') && !e.id.startsWith('emp_'));
-            const existingIdx = cleanPrev.findIndex((e) => e.id === activeUser.id || (e.email && activeUser.email && e.email.toLowerCase() === activeUser.email.toLowerCase()) || e.id === 'u1');
-            if (existingIdx !== -1) {
-              const updated = [...cleanPrev];
-              const prevEmp = updated[existingIdx];
-              const targetIsFounder = isFounderEmail(activeUser.email);
-              updated[existingIdx] = {
-                ...prevEmp,
-                id: activeUser.id,
-                name: activeUser.name,
-                email: activeUser.email,
-                initials: activeUser.initials,
-                role: targetIsFounder ? 'Founder & CEO' : (!/founder|ceo/i.test(prevEmp.role) ? prevEmp.role : (activeUser.role || 'User')),
-                workspaceRole: userWorkspaceRole,
-                planTier: prevEmp.planTier || userPlanTier,
-                photoURL: activeUser.photoURL || null,
-                avatar: activeUser.photoURL || null,
-              };
-              return updated;
-            } else {
-              return [
-                {
+            // Ensure current user is in employees list and purge any fake simulated members
+            setEmployees((prev) => {
+              const cleanPrev = prev.filter((e) => !e.id.startsWith('u_std_') && !e.id.startsWith('u_pro_') && !e.id.startsWith('emp_'));
+              const existingIdx = cleanPrev.findIndex((e) => e.id === activeUser.id || (e.email && activeUser.email && e.email.toLowerCase() === activeUser.email.toLowerCase()) || e.id === 'u1');
+              if (existingIdx !== -1) {
+                const updated = [...cleanPrev];
+                const prevEmp = updated[existingIdx];
+                const targetIsFounder = isFounderEmail(activeUser.email);
+                updated[existingIdx] = {
+                  ...prevEmp,
                   id: activeUser.id,
                   name: activeUser.name,
-                  initials: activeUser.initials,
-                  role: userRoleTitle,
-                  teamIds: ['team_core'],
-                  workspaceRole: userWorkspaceRole,
-                  status: 'online',
-                  color: isFounder ? '#FF5500' : '#f59e0b',
-                  tasks: 0,
-                  projects: 0,
                   email: activeUser.email,
-                  skills: userSkills,
-                  joinedAt: new Date().toISOString().split('T')[0],
-                  planTier: userPlanTier,
+                  initials: activeUser.initials,
+                  role: targetIsFounder ? 'Founder & CEO' : (!/founder|ceo/i.test(prevEmp.role) ? prevEmp.role : (activeUser.role || 'User')),
+                  workspaceRole: userWorkspaceRole,
+                  planTier: prevEmp.planTier || userPlanTier,
                   photoURL: activeUser.photoURL || null,
                   avatar: activeUser.photoURL || null,
-                },
-                ...cleanPrev,
-              ];
-            }
-          });
+                };
+                return updated;
+              } else {
+                return [
+                  {
+                    id: activeUser.id,
+                    name: activeUser.name,
+                    initials: activeUser.initials,
+                    role: userRoleTitle,
+                    teamIds: ['team_core'],
+                    workspaceRole: userWorkspaceRole,
+                    status: 'online',
+                    color: isFounder ? '#FF5500' : '#f59e0b',
+                    tasks: 0,
+                    projects: 0,
+                    email: activeUser.email,
+                    skills: userSkills,
+                    joinedAt: new Date().toISOString().split('T')[0],
+                    planTier: userPlanTier,
+                    photoURL: activeUser.photoURL || null,
+                    avatar: activeUser.photoURL || null,
+                  },
+                  ...cleanPrev,
+                ];
+              }
+            });
 
-          // Hydrate workspaces, team and notifications from MongoDB
-          await fetchWorkspaces();
-          const primaryWsId = sessUser.workspaceId || 'ws_' + sessUser.uid;
-          setActiveWorkspaceId((prev) => (prev && prev !== 'ws_default' && prev !== 'ws_public' ? prev : primaryWsId));
-          syncTeamAndNotifications(primaryWsId);
+            // Resolve primary workspace without stalling behind another serial fetch
+            const primaryWsId = sessUser.workspaceId || 'ws_' + sessUser.uid;
+            setActiveWorkspaceId((prev) => (prev && prev !== 'ws_default' && prev !== 'ws_public' ? prev : primaryWsId));
+            if (initialSyncedWsRef.current !== primaryWsId) {
+              initialSyncedWsRef.current = primaryWsId;
+              void syncTeamAndNotifications(primaryWsId);
+            }
+          }
         }
       }
+    } catch (err) {
+      console.warn('Session sync notice:', err);
     }
-  } catch (err) {
- console.warn('Session sync notice:', err);
- }
- };
+  };
 
- // Sync authenticated user from session on mount
+ // Hydrate and sync authenticated user, workspaces, and entities concurrently on mount
  useEffect(() => {
- refreshSessionProfile({ initial: true });
- }, []);
+   if (typeof window !== 'undefined') {
+     try {
+       const params = new URLSearchParams(window.location.search);
+       const gcalState = params.get('gcal');
+       const gcalError = params.get('gcal_error');
+       if (gcalState === 'connected') {
+         showToast('Google Calendar connected. You can now generate Google Meet links.');
+         params.delete('gcal');
+       } else if (gcalError) {
+         showToast(gcalError);
+         params.delete('gcal_error');
+       }
+       if (gcalState || gcalError) {
+         const nextSearch = params.toString();
+         const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash || ''}`;
+         window.history.replaceState(null, '', nextUrl);
+       }
+     } catch {}
+   }
+
+   const hint = readSessionHint();
+   const savedWs =
+     (typeof window !== 'undefined' ? localStorage.getItem('cursis_active_workspace_id') : null) ||
+     hint?.workspaceId;
+   const validSavedWs = savedWs && savedWs !== 'ws_default' && savedWs !== 'ws_public' ? savedWs : null;
+
+    void refreshSessionProfile({ initial: true });
+    void fetchWorkspaces();
+    if (validSavedWs) {
+      initialSyncedWsRef.current = validSavedWs;
+      void syncTeamAndNotifications(validSavedWs);
+    }
+  }, []);
 
   // Real-time SSE listener for live plan & workspace changes
   useRealtime({
@@ -1189,7 +1330,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
           if (user.email) {
             localStorage.setItem(`cursis_user_photo_${user.email}`, updatedUrl);
           }
-        } catch {}
+        } catch { }
       }
 
       setUser((prev) => ({
@@ -1225,242 +1366,242 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
           }
         }
         keysToRemove.forEach((k) => localStorage.removeItem(k));
-      } catch {}
+      } catch { }
     }
     await signOutUser('/login?logout=true');
   };
 
- const showToast = (message: string) => {
- const id = 'toast_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5);
- setToasts((prev) => [...prev, { id, message }]);
- setTimeout(() => {
- setToasts((prev) => prev.filter((t) => t.id !== id));
- }, 3200);
- };
+  const showToast = (message: string) => {
+    const id = 'toast_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5);
+    setToasts((prev) => [...prev, { id, message }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3200);
+  };
 
- const removeToast = (id: string) => {
- setToasts((prev) => prev.filter((t) => t.id !== id));
- };
+  const removeToast = (id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  };
 
- const openModal = (modalId: string) => setActiveModal(modalId);
- const closeModal = () => setActiveModal(null);
- const openCommandPalette = () => setCommandPaletteOpen(true);
- const closeCommandPalette = () => setCommandPaletteOpen(false);
- const toggleNotifications = () => setNotificationsOpen((prev) => !prev);
- const closeNotifications = () => setNotificationsOpen(false);
- const openProfilePanel = (employeeId: string) => setProfilePanelEmployeeId(employeeId);
- const closeProfilePanel = () => setProfilePanelEmployeeId(null);
- const openMeetingNotes = (m: Meeting) => {
- setSelectedMeetingNotes(m);
- setActiveModal('meeting-notes-modal');
- };
- const openGenericModal = (title: string, body: ReactNode) => setGenericModal({ title, body });
- const closeGenericModal = () => setGenericModal(null);
- const clearChatHistory = newOrdisChat;
+  const openModal = (modalId: string) => setActiveModal(modalId);
+  const closeModal = () => setActiveModal(null);
+  const openCommandPalette = () => setCommandPaletteOpen(true);
+  const closeCommandPalette = () => setCommandPaletteOpen(false);
+  const toggleNotifications = () => setNotificationsOpen((prev) => !prev);
+  const closeNotifications = () => setNotificationsOpen(false);
+  const openProfilePanel = (employeeId: string) => setProfilePanelEmployeeId(employeeId);
+  const closeProfilePanel = () => setProfilePanelEmployeeId(null);
+  const openMeetingNotes = (m: Meeting) => {
+    setSelectedMeetingNotes(m);
+    setActiveModal('meeting-notes-modal');
+  };
+  const openGenericModal = (title: string, body: ReactNode) => setGenericModal({ title, body });
+  const closeGenericModal = () => setGenericModal(null);
+  const clearChatHistory = newOrdisChat;
 
- // Helper to play notification chime
- const playNotificationChime = () => {
- if (typeof window === 'undefined') return;
- try {
- const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
- if (!AudioCtx) return;
- const ctx = new AudioCtx();
- const osc = ctx.createOscillator();
- const gain = ctx.createGain();
- osc.type = 'sine';
- osc.frequency.setValueAtTime(587.33, ctx.currentTime);
- osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
- gain.gain.setValueAtTime(0.08, ctx.currentTime);
- gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
- osc.connect(gain);
- gain.connect(ctx.destination);
- osc.start();
- osc.stop(ctx.currentTime + 0.25);
- } catch {
- // Ignore audio autoplay restrictions
- }
- };
+  // Helper to play notification chime
+  const playNotificationChime = () => {
+    if (typeof window === 'undefined') return;
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.25);
+    } catch {
+      // Ignore audio autoplay restrictions
+    }
+  };
 
- // Hydrate settings from localStorage on client mount
- useEffect(() => {
- if (typeof window === 'undefined') return;
- try {
- const savedWs = localStorage.getItem('cursis_workspace_settings');
- if (savedWs) {
- const parsed = JSON.parse(savedWs);
- if (parsed.name === 'Cursis HQ' || parsed.name === 'Cursis Workspace' || parsed.name === 'My Workspace') {
- delete parsed.name;
- }
- setWorkspaceSettings((prev) => ({ ...prev, ...parsed }));
- }
- const savedTeam = localStorage.getItem('cursis_team_settings');
- if (savedTeam) {
- const parsed = JSON.parse(savedTeam);
- setTeamSettings((prev) => ({ ...prev, ...parsed }));
- }
- const savedNotif = localStorage.getItem('cursis_notification_settings');
- if (savedNotif) {
- const parsed = JSON.parse(savedNotif);
- setNotificationSettings((prev) => ({ ...prev, ...parsed }));
- }
- const savedMeet = localStorage.getItem('cursis_meeting_calendar_settings');
- if (savedMeet) {
- const parsed = JSON.parse(savedMeet);
- setMeetingCalendarSettings((prev) => ({ ...prev, ...parsed }));
- }
- const savedOrdis = localStorage.getItem('cursis_ordis_settings');
- if (savedOrdis) {
- const parsed = JSON.parse(savedOrdis);
- setOrdisSettings((prev) => ({ ...prev, ...parsed }));
- }
- const savedOrg = localStorage.getItem('cursis_org_settings');
- if (savedOrg) {
- const parsed = JSON.parse(savedOrg);
- setOrgSettings((prev) => ({ ...prev, ...parsed }));
- }
- } catch (e) {
- console.warn('Notice: Could not load cached settings:', e);
- }
- }, []);
+  // Hydrate settings from localStorage on client mount
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const savedWs = localStorage.getItem('cursis_workspace_settings');
+      if (savedWs) {
+        const parsed = JSON.parse(savedWs);
+        if (parsed.name === 'Cursis HQ' || parsed.name === 'Cursis Workspace' || parsed.name === 'My Workspace') {
+          delete parsed.name;
+        }
+        setWorkspaceSettings((prev) => ({ ...prev, ...parsed }));
+      }
+      const savedTeam = localStorage.getItem('cursis_team_settings');
+      if (savedTeam) {
+        const parsed = JSON.parse(savedTeam);
+        setTeamSettings((prev) => ({ ...prev, ...parsed }));
+      }
+      const savedNotif = localStorage.getItem('cursis_notification_settings');
+      if (savedNotif) {
+        const parsed = JSON.parse(savedNotif);
+        setNotificationSettings((prev) => ({ ...prev, ...parsed }));
+      }
+      const savedMeet = localStorage.getItem('cursis_meeting_calendar_settings');
+      if (savedMeet) {
+        const parsed = JSON.parse(savedMeet);
+        setMeetingCalendarSettings((prev) => ({ ...prev, ...parsed }));
+      }
+      const savedOrdis = localStorage.getItem('cursis_ordis_settings');
+      if (savedOrdis) {
+        const parsed = JSON.parse(savedOrdis);
+        setOrdisSettings((prev) => ({ ...prev, ...parsed }));
+      }
+      const savedOrg = localStorage.getItem('cursis_org_settings');
+      if (savedOrg) {
+        const parsed = JSON.parse(savedOrg);
+        setOrgSettings((prev) => ({ ...prev, ...parsed }));
+      }
+    } catch (e) {
+      console.warn('Notice: Could not load cached settings:', e);
+    }
+  }, []);
 
- // Workspace accents and density only apply while the dashboard is active.
- useEffect(() => {
- if (typeof document === 'undefined' || !isDashboardPath(window.location.pathname)) return;
- const root = document.documentElement;
- if (workspaceSettings.accentColor) {
- root.style.setProperty('--c-brand', workspaceSettings.accentColor);
- root.style.setProperty('--c-brand-hover', workspaceSettings.accentColor);
+  // Workspace accents and density only apply while the dashboard is active.
+  useEffect(() => {
+    if (typeof document === 'undefined' || !isDashboardPath(window.location.pathname)) return;
+    const root = document.documentElement;
+    if (workspaceSettings.accentColor) {
+      root.style.setProperty('--c-brand', workspaceSettings.accentColor);
+      root.style.setProperty('--c-brand-hover', workspaceSettings.accentColor);
 
- }
- if (workspaceSettings.density) {
- root.setAttribute('data-density', workspaceSettings.density);
- }
+    }
+    if (workspaceSettings.density) {
+      root.setAttribute('data-density', workspaceSettings.density);
+    }
 
- }, [workspaceSettings.accentColor, workspaceSettings.density]);
+  }, [workspaceSettings.accentColor, workspaceSettings.density]);
 
- // Real-time online/offline presence tracking and 45s heartbeat
- useEffect(() => {
- if (typeof window === 'undefined') return;
+  // Real-time online/offline presence tracking and 45s heartbeat
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
 
- const sendHeartbeat = (statusPresence: 'online' | 'offline' | 'away' = 'online') => {
- const token = localStorage.getItem('cursis_token');
- const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
- ? activeWorkspaceId
- : (workspaces.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
+    const sendHeartbeat = (statusPresence: 'online' | 'offline' | 'away' = 'online') => {
+      const token = localStorage.getItem('cursis_token');
+      const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
+        ? activeWorkspaceId
+        : (workspaces.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
 
- fetch('/api/team', {
- method: 'PATCH',
- credentials: 'include',
- headers: {
- 'Content-Type': 'application/json',
- ...(token ? { Authorization: `Bearer ${token}` } : {}),
- },
- body: JSON.stringify({
- userId: user.id,
- workspaceId: wsId,
- updates: {
- presence: navigator.onLine ? statusPresence : 'offline',
- lastActiveAt: new Date().toISOString(),
- },
- }),
- }).catch(() => {});
- };
+      fetch('/api/team', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          userId: user.id,
+          workspaceId: wsId,
+          updates: {
+            presence: navigator.onLine ? statusPresence : 'offline',
+            lastActiveAt: new Date().toISOString(),
+          },
+        }),
+      }).catch(() => { });
+    };
 
- const handleOnline = () => {
- showToast('You are back online');
- sendHeartbeat('online');
- setEmployees((prev) =>
- prev.map((e) =>
- e.id === user.id || (user.email && e.email && e.email.toLowerCase() === user.email.toLowerCase())
- ? { ...e, status: 'online' }
- : e
- )
- );
- };
+    const handleOnline = () => {
+      showToast('You are back online');
+      sendHeartbeat('online');
+      setEmployees((prev) =>
+        prev.map((e) =>
+          e.id === user.id || (user.email && e.email && e.email.toLowerCase() === user.email.toLowerCase())
+            ? { ...e, status: 'online' }
+            : e
+        )
+      );
+    };
 
- const handleOffline = () => {
- showToast('You are currently offline');
- setEmployees((prev) =>
- prev.map((e) =>
- e.id === user.id || (user.email && e.email && e.email.toLowerCase() === user.email.toLowerCase())
- ? { ...e, status: 'offline' }
- : e
- )
- );
- };
+    const handleOffline = () => {
+      showToast('You are currently offline');
+      setEmployees((prev) =>
+        prev.map((e) =>
+          e.id === user.id || (user.email && e.email && e.email.toLowerCase() === user.email.toLowerCase())
+            ? { ...e, status: 'offline' }
+            : e
+        )
+      );
+    };
 
- const handleVisibility = () => {
- if (document.visibilityState === 'hidden') {
- sendHeartbeat('away');
- } else {
- sendHeartbeat('online');
- }
- };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        sendHeartbeat('away');
+      } else {
+        sendHeartbeat('online');
+      }
+    };
 
- const handleUnload = () => {
- const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
- ? activeWorkspaceId
- : (workspaces.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
- const payload = JSON.stringify({
- userId: user.id,
- workspaceId: wsId,
- updates: {
- presence: 'offline',
- lastActiveAt: new Date().toISOString(),
- },
- });
- if (navigator.sendBeacon) {
- navigator.sendBeacon('/api/team', new Blob([payload], { type: 'application/json' }));
- }
- };
+    const handleUnload = () => {
+      const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
+        ? activeWorkspaceId
+        : (workspaces.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
+      const payload = JSON.stringify({
+        userId: user.id,
+        workspaceId: wsId,
+        updates: {
+          presence: 'offline',
+          lastActiveAt: new Date().toISOString(),
+        },
+      });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/api/team', new Blob([payload], { type: 'application/json' }));
+      }
+    };
 
- window.addEventListener('online', handleOnline);
- window.addEventListener('offline', handleOffline);
- document.addEventListener('visibilitychange', handleVisibility);
- window.addEventListener('beforeunload', handleUnload);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('beforeunload', handleUnload);
 
- // Initial online ping
- sendHeartbeat('online');
+    // Initial online ping
+    sendHeartbeat('online');
 
- const interval = setInterval(() => {
- if (navigator.onLine && document.visibilityState === 'visible') {
- sendHeartbeat('online');
- }
- }, 45000);
+    const interval = setInterval(() => {
+      if (navigator.onLine && document.visibilityState === 'visible') {
+        sendHeartbeat('online');
+      }
+    }, 45000);
 
- return () => {
- window.removeEventListener('online', handleOnline);
- window.removeEventListener('offline', handleOffline);
- document.removeEventListener('visibilitychange', handleVisibility);
- window.removeEventListener('beforeunload', handleUnload);
- clearInterval(interval);
- };
- }, [user.id, user.email, activeWorkspaceId, workspaces]);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('beforeunload', handleUnload);
+      clearInterval(interval);
+    };
+  }, [user.id, user.email, activeWorkspaceId, workspaces]);
 
- // Fetch audit logs from backend on mount
- useEffect(() => {
- if (typeof window === 'undefined') return;
- const token = localStorage.getItem('cursis_token');
- fetch('/api/security/audit-logs', {
- headers: token ? { Authorization: `Bearer ${token}` } : {},
- credentials: 'include',
- })
- .then((res) => res.ok ? res.json() : null)
- .then((data) => {
- if (data?.auditLogs && Array.isArray(data.auditLogs)) {
- const mapped: AuditLogItem[] = data.auditLogs.map((log: any) => ({
- id: log.id,
- actor: log.actorName || log.actor || 'System',
- action: log.action || '',
- target: log.targetType || log.target || '',
- details: typeof log.details === 'object' ? (log.details?.summary || JSON.stringify(log.details)) : String(log.details || ''),
- timestamp: log.createdAt || log.timestamp || new Date().toISOString(),
- }));
- if (mapped.length > 0) setAuditLogs(mapped);
- }
- })
- .catch(() => {});
- }, []);  // ---- Workspace Name Mutation Handlers with Full Persistence ----
+  // Fetch audit logs from backend on mount
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const token = localStorage.getItem('cursis_token');
+    fetch('/api/security/audit-logs', {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: 'include',
+    })
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => {
+        if (data?.auditLogs && Array.isArray(data.auditLogs)) {
+          const mapped: AuditLogItem[] = data.auditLogs.map((log: any) => ({
+            id: log.id,
+            actor: log.actorName || log.actor || 'System',
+            action: log.action || '',
+            target: log.targetType || log.target || '',
+            details: typeof log.details === 'object' ? (log.details?.summary || JSON.stringify(log.details)) : String(log.details || ''),
+            timestamp: log.createdAt || log.timestamp || new Date().toISOString(),
+          }));
+          if (mapped.length > 0) setAuditLogs(mapped);
+        }
+      })
+      .catch(() => { });
+  }, []);  // ---- Workspace Name Mutation Handlers with Full Persistence ----
   const saveWorkspaceName = async (name: string, targetId?: string): Promise<boolean> => {
     const cleanName = (name || '').trim();
     if (!cleanName) {
@@ -1497,7 +1638,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
         if (prevSavedOrgRaw !== null) localStorage.setItem('cursis_org_settings', prevSavedOrgRaw);
         else localStorage.removeItem('cursis_org_settings');
-      } catch {}
+      } catch { }
     };
 
     // 1. Immediately update local state in workspaces array
@@ -1584,7 +1725,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: cleanName }),
-      }).catch(() => {});
+      }).catch(() => { });
 
       const data = await res.json().catch(() => null);
       if (data?.data?.workspace?.name) {
@@ -1631,7 +1772,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       const next = { ...prev, ...updates };
       try {
         localStorage.setItem('cursis_workspace_settings', JSON.stringify(next));
-      } catch {}
+      } catch { }
 
       // Sync active workspace attributes (name, tagline, accentColor)
       setWorkspaces((wsList) =>
@@ -1651,7 +1792,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       if (updates.name) {
         try {
           localStorage.setItem('cursis_custom_workspace_name', updates.name);
-        } catch {}
+        } catch { }
       }
 
       if (updates.name || updates.industry || updates.timezone || updates.language || updates.dateFormat) {
@@ -1666,7 +1807,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
           };
           try {
             localStorage.setItem('cursis_org_settings', JSON.stringify(nextOrg));
-          } catch {}
+          } catch { }
           return nextOrg;
         });
       }
@@ -1676,373 +1817,373 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     addAuditEntry(user.name, 'workspace.settings.updated', 'Workspace Settings', 'Updated workspace customization, identity, and theme');
     showToast('Workspace settings saved');
 
- // Persist to MongoDB through /api/workspaces/[id]/settings
- try {
- const targetWsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
- ? activeWorkspaceId
- : (workspaces.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id || 'ws_default');
+    // Persist to MongoDB through /api/workspaces/[id]/settings
+    try {
+      const targetWsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
+        ? activeWorkspaceId
+        : (workspaces.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id || 'ws_default');
 
- const res = await fetch(`/api/workspaces/${encodeURIComponent(targetWsId)}/settings`, {
- method: 'PATCH',
- credentials: 'include',
- headers: {
- 'Content-Type': 'application/json',
- },
- body: JSON.stringify({
- name: updates.name,
- tagline: updates.tagline,
- industry: updates.industry,
- teamSize: updates.teamSize,
- settings: {
- theme: updates.accentColor,
- timezone: updates.timezone,
- language: updates.language,
- dateFormat: updates.dateFormat,
- companyTone: updates.companyTone,
- ambientMonitoring: updates.ambientMonitoring,
- approvalRequiredForActions: updates.approvalRequiredForActions,
- simulationMode: updates.simulationMode,
- riskTolerance: updates.riskTolerance,
- },
- }),
- });
+      const res = await fetch(`/api/workspaces/${encodeURIComponent(targetWsId)}/settings`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: updates.name,
+          tagline: updates.tagline,
+          industry: updates.industry,
+          teamSize: updates.teamSize,
+          settings: {
+            theme: updates.accentColor,
+            timezone: updates.timezone,
+            language: updates.language,
+            dateFormat: updates.dateFormat,
+            companyTone: updates.companyTone,
+            ambientMonitoring: updates.ambientMonitoring,
+            approvalRequiredForActions: updates.approvalRequiredForActions,
+            simulationMode: updates.simulationMode,
+            riskTolerance: updates.riskTolerance,
+          },
+        }),
+      });
 
- if (res.ok) {
- const data = await res.json().catch(() => null);
- if (data?.data?.workspace?.name) {
- const savedName = data.data.workspace.name;
- setWorkspaces((prev) =>
- prev.map((w) => (w.id === targetWsId ? { ...w, name: savedName, shortName: generateWorkspaceAbbreviation(savedName) } : w))
- );
- }
- }
- } catch (err) {
- console.warn('Workspace settings DB persist warning:', err);
- }
- };
-
- const updateTeamSettings = (updates: Partial<TeamSettings>) => {
- setTeamSettings((prev) => {
- const next = { ...prev, ...updates };
- try {
- localStorage.setItem('cursis_team_settings', JSON.stringify(next));
- } catch {}
- return next;
- });
- addAuditEntry(user.name, 'team.settings.updated', 'Team Settings', 'Updated team governance, member permissions, and invite policies');
- showToast('Team settings updated ');
- };
-
- const updateNotificationSettings = (updates: Partial<NotificationSettings>) => {
- setNotificationSettings((prev) => {
- const next = { ...prev, ...updates };
- try {
- localStorage.setItem('cursis_notification_settings', JSON.stringify(next));
- } catch {}
- return next;
- });
- addAuditEntry(user.name, 'notifications.settings.updated', 'Notifications', 'Updated notification alerts and sound channels');
- showToast('Notification preferences saved ');
- };
-
- const updateMeetingCalendarSettings = (updates: Partial<MeetingCalendarSettings>) => {
- setMeetingCalendarSettings((prev) => {
- const next = { ...prev, ...updates };
- try {
- localStorage.setItem('cursis_meeting_calendar_settings', JSON.stringify(next));
- } catch {}
- return next;
- });
- addAuditEntry(user.name, 'calendar.settings.updated', 'Meeting & Calendar', 'Updated scheduling lead times, platform, and defaults');
- showToast('Calendar preferences saved ');
- };
-
- const updateOrdisSettings = (updates: Partial<OrdisSettings>) => {
- setOrdisSettings((prev) => {
- const next = { ...prev, ...updates };
- try {
- localStorage.setItem('cursis_ordis_settings', JSON.stringify(next));
- } catch {}
- return next;
- });
- addAuditEntry(user.name, 'ordis.settings.updated', 'Ordis AI', 'Updated autonomous action permissions, mode, and briefing');
- showToast('Ordis AI settings updated ');
- };
-
- const resetSettingsToDefault = (category?: 'workspace' | 'team' | 'notifications' | 'meetings' | 'ordis' | 'security' | 'all') => {
- if (!category || category === 'all' || category === 'workspace') {
- setWorkspaceSettings(INITIAL_WORKSPACE_SETTINGS);
- try { localStorage.removeItem('cursis_workspace_settings'); } catch {}
- }
- if (!category || category === 'all' || category === 'team') {
- setTeamSettings(INITIAL_TEAM_SETTINGS);
- try { localStorage.removeItem('cursis_team_settings'); } catch {}
- }
- if (!category || category === 'all' || category === 'notifications') {
- setNotificationSettings(INITIAL_NOTIFICATION_SETTINGS);
- try { localStorage.removeItem('cursis_notification_settings'); } catch {}
- }
- if (!category || category === 'all' || category === 'meetings') {
- setMeetingCalendarSettings(INITIAL_MEETING_CALENDAR_SETTINGS);
- try { localStorage.removeItem('cursis_meeting_calendar_settings'); } catch {}
- }
- if (!category || category === 'all' || category === 'ordis') {
- setOrdisSettings(INITIAL_ORDIS_SETTINGS);
- try { localStorage.removeItem('cursis_ordis_settings'); } catch {}
- }
- if (!category || category === 'all' || category === 'security') {
- setOrgSettings(INITIAL_ORG_SETTINGS);
- try { localStorage.removeItem('cursis_org_settings'); } catch {}
- }
- addAuditEntry(user.name, 'settings.reset', 'Settings', `Reset ${category || 'all'} preferences to system defaults`);
- showToast(`Reset ${category || 'all'} preferences to defaults `);
- };
-
- const sendTestNotification = (title?: string, message?: string) => {
- const text = title ? `${title}: ${message || ''}` : 'Test alert: Workspace notifications are working seamlessly!';
- setNotifications((prev) => [
- { id: 'notif_' + Date.now(), type: 'system', text, time: 'Just now', read: false, icon: '' },
- ...prev,
- ]);
- if (notificationSettings.soundEnabled) {
- playNotificationChime();
- }
- showToast(' Test notification sent to drawer!');
- };
-
- // ---- Audit Log Mutation ----
- const fetchAuditLogs = async () => {
- try {
- const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
- const res = await fetch('/api/security/audit-logs', {
- headers: token ? { Authorization: `Bearer ${token}` } : {},
- credentials: 'include',
- });
- if (res.ok) {
- const data = await res.json();
- if (data.auditLogs && Array.isArray(data.auditLogs)) {
- const mapped: AuditLogItem[] = data.auditLogs.map((log: any) => ({
- id: log.id,
- actor: log.actorName || log.actor || 'System',
- action: log.action || '',
- target: log.targetType || log.target || '',
- details: typeof log.details === 'object' ? (log.details?.summary || JSON.stringify(log.details)) : String(log.details || ''),
- timestamp: log.createdAt || log.timestamp || new Date().toISOString(),
- }));
- setAuditLogs(mapped);
- }
- }
- } catch (e) {
- console.warn('fetchAuditLogs notice:', e);
- }
- };
-
- const addAuditEntry = (actorOrAction: string, actionOrTarget: string, targetOrDetails?: string, maybeDetails?: string) => {
- let actor = user?.name || user?.email || 'System';
- let action = actorOrAction;
- let target = actionOrTarget;
- let details = targetOrDetails || '';
-
- if (maybeDetails !== undefined) {
- actor = actorOrAction;
- action = actionOrTarget;
- target = targetOrDetails || '';
- details = maybeDetails;
- }
-
- const entry: AuditLogItem = {
- id: 'al_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
- actor,
- action,
- target,
- details,
- timestamp: new Date().toISOString(),
- };
- setAuditLogs((prev) => [entry, ...prev]);
-
- // Persist to backend
- const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
- fetch('/api/security/audit-logs', {
- method: 'POST',
- headers: {
- 'Content-Type': 'application/json',
- ...(token ? { Authorization: `Bearer ${token}` } : {}),
- },
- credentials: 'include',
- body: JSON.stringify({ action, target, details }),
- }).catch(() => {});
- };
-
- // ---- Task Mutations ----
- const addTask = (taskData: Partial<Task> & { name: string }) => {
- if (!['owner', 'admin'].includes(user.workspaceRole || 'member')) {
- showToast('Only workspace owners and admins can create or assign tasks.');
- return;
- }
- const explicitProject = taskData.project || '';
- if (explicitProject && planLimits.maxTasksPerProject !== null) {
- const projTaskCount = tasks.filter((t) => t.project === explicitProject).length;
- if (projTaskCount >= planLimits.maxTasksPerProject) {
- showToast(`Project task limit reached (${planLimits.maxTasksPerProject} tasks per project max on ${planLimits.name}). Upgrade to Pro for unlimited tasks.`);
- return;
- }
- }
-
- const newTask: Task = {
- id: 't_' + Date.now(),
- name: taskData.name,
- estimatedHours: taskData.estimatedHours || 2,
- project: explicitProject,
- assignee: taskData.assignee || user.id,
- assignees: taskData.assignees || [taskData.assignee || user.id],
- priority: taskData.priority || 'medium',
- status: taskData.status || 'todo',
- deadline: taskData.deadline || new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
- tags: taskData.tags || ['General'],
- description: taskData.description || '',
- subtasks: taskData.subtasks || [],
- };
-
- setTasks((prev) => [newTask, ...prev]);
-
- // Update employee tasks count
- setEmployees((prev) =>
- prev.map((e) => (e.id === newTask.assignee ? { ...e, tasks: e.tasks + 1 } : e))
- );
-
- // Update project tasks count
- if (newTask.project) {
- setProjects((prev) =>
- prev.map((p) => (p.id === newTask.project ? { ...p, tasks: p.tasks + 1 } : p))
- );
- }
-
- // Add activity
- const emp = employees.find((e) => e.id === newTask.assignee);
- const actText = `Task "${newTask.name}" created for ${emp ? emp.name : 'team'}`;
- setActivity((prev) => [{ id: 'act_' + Date.now(), text: actText, time: 'Just now', dot: '#FF5500' }, ...prev]);
-
- if (notificationSettings.tasksEnabled) {
- setNotifications((prev) => [
- { id: 'notif_' + Date.now(), type: 'task', text: actText, time: 'Just now', read: false, icon: '' },
- ...prev,
- ]);
- }
-
- showToast(`Task "${newTask.name}" created `);
-
- // Persist task to MongoDB via API and trigger assignee notification
- const statusMap: Record<string, string> = {
- 'in-progress': 'in_progress',
- 'completed': 'done',
- 'review': 'in_review',
- 'todo': 'todo',
- };
-
- const assigneeName = emp?.name || '';
- const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
- ? activeWorkspaceId
- : (workspaces.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
-
- const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
-
- // Safe date parse helper
- let safeDueDate = new Date(Date.now() + 7 * 86400000).toISOString();
- if (newTask.deadline) {
- const parsedD = new Date(newTask.deadline);
- if (!isNaN(parsedD.getTime())) {
- safeDueDate = parsedD.toISOString();
- }
- }
-
- fetch('/api/tasks', {
- method: 'POST',
- credentials: 'include',
- headers: {
- 'Content-Type': 'application/json',
- ...(token ? { Authorization: `Bearer ${token}` } : {}),
- },
- body: JSON.stringify({
- id: newTask.id,
- title: newTask.name,
- estimatedHours: newTask.estimatedHours,
- description: newTask.description || '',
- assigneeId: newTask.assignee,
- assigneeName: assigneeName,
- assignees: newTask.assignees || [newTask.assignee],
- projectId: newTask.project || undefined,
- priority: newTask.priority,
- status: statusMap[newTask.status] || newTask.status,
- dueDate: safeDueDate,
- tags: newTask.tags || [],
- workspaceId: wsId,
- subtasks: newTask.subtasks || [],
- }),
- })
- .then(async (res) => {
- if (res.ok) {
- // Refresh notifications and sync state
- setTimeout(() => syncTeamAndNotifications(wsId), 600);
- } else {
- const errData = await res.json().catch(() => ({}));
- if (res.status === 403 && errData?.error) {
- setTasks((prev) => prev.filter((t) => t.id !== newTask.id));
- showToast(errData.error);
- }
- }
- })
- .catch((err) => {
- console.warn('Task API persist notice:', err);
- });
- };
-
-  const updateTask = (id: string, updates: Partial<Task>) => {
-  if (
-    (updates.assignee !== undefined || updates.assignees !== undefined) &&
-    !['owner', 'admin'].includes(user.workspaceRole || 'member')
-  ) {
-    showToast('Only workspace owners and admins can assign or reassign tasks.');
-    return;
-  }
-  setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates } : t)));
-  showToast('Task updated ');
-
-  const statusMap: Record<string, string> = {
-    'in-progress': 'in_progress',
-    'completed': 'done',
-    'review': 'in_review',
-    'todo': 'todo',
+      if (res.ok) {
+        const data = await res.json().catch(() => null);
+        if (data?.data?.workspace?.name) {
+          const savedName = data.data.workspace.name;
+          setWorkspaces((prev) =>
+            prev.map((w) => (w.id === targetWsId ? { ...w, name: savedName, shortName: generateWorkspaceAbbreviation(savedName) } : w))
+          );
+        }
+      }
+    } catch (err) {
+      console.warn('Workspace settings DB persist warning:', err);
+    }
   };
 
-  const payload: Record<string, any> = { id };
-  if (updates.name !== undefined) payload.title = updates.name;
-  if (updates.description !== undefined) payload.description = updates.description;
-  if (updates.assignee !== undefined) {
-    payload.assigneeId = updates.assignee;
-    const emp = employees.find((e) => e.id === updates.assignee);
-    if (emp) payload.assigneeName = emp.name;
-  }
-  if (updates.assignees !== undefined) payload.assignees = updates.assignees;
-  if (updates.project !== undefined) payload.projectId = updates.project;
-  if (updates.subtasks !== undefined) payload.subtasks = updates.subtasks;
-  if (updates.priority !== undefined) payload.priority = updates.priority;
-  if (updates.status !== undefined) payload.status = statusMap[updates.status] || updates.status;
-  if (updates.deadline !== undefined) {
-    const d = new Date(updates.deadline);
-    payload.dueDate = !isNaN(d.getTime()) ? d.toISOString() : new Date().toISOString();
-  }
-  if (updates.tags !== undefined) payload.tags = updates.tags;
+  const updateTeamSettings = (updates: Partial<TeamSettings>) => {
+    setTeamSettings((prev) => {
+      const next = { ...prev, ...updates };
+      try {
+        localStorage.setItem('cursis_team_settings', JSON.stringify(next));
+      } catch { }
+      return next;
+    });
+    addAuditEntry(user.name, 'team.settings.updated', 'Team Settings', 'Updated team governance, member permissions, and invite policies');
+    showToast('Team settings updated ');
+  };
 
-  const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
-  fetch(`/api/tasks/${id}`, {
-    method: 'PATCH',
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(payload),
-  }).catch((err) => console.warn('Task update persist notice:', err));
+  const updateNotificationSettings = (updates: Partial<NotificationSettings>) => {
+    setNotificationSettings((prev) => {
+      const next = { ...prev, ...updates };
+      try {
+        localStorage.setItem('cursis_notification_settings', JSON.stringify(next));
+      } catch { }
+      return next;
+    });
+    addAuditEntry(user.name, 'notifications.settings.updated', 'Notifications', 'Updated notification alerts and sound channels');
+    showToast('Notification preferences saved ');
+  };
+
+  const updateMeetingCalendarSettings = (updates: Partial<MeetingCalendarSettings>) => {
+    setMeetingCalendarSettings((prev) => {
+      const next = { ...prev, ...updates };
+      try {
+        localStorage.setItem('cursis_meeting_calendar_settings', JSON.stringify(next));
+      } catch { }
+      return next;
+    });
+    addAuditEntry(user.name, 'calendar.settings.updated', 'Meeting & Calendar', 'Updated scheduling lead times, platform, and defaults');
+    showToast('Calendar preferences saved ');
+  };
+
+  const updateOrdisSettings = (updates: Partial<OrdisSettings>) => {
+    setOrdisSettings((prev) => {
+      const next = { ...prev, ...updates };
+      try {
+        localStorage.setItem('cursis_ordis_settings', JSON.stringify(next));
+      } catch { }
+      return next;
+    });
+    addAuditEntry(user.name, 'ordis.settings.updated', 'Ordis AI', 'Updated autonomous action permissions, mode, and briefing');
+    showToast('Ordis AI settings updated ');
+  };
+
+  const resetSettingsToDefault = (category?: 'workspace' | 'team' | 'notifications' | 'meetings' | 'ordis' | 'security' | 'all') => {
+    if (!category || category === 'all' || category === 'workspace') {
+      setWorkspaceSettings(INITIAL_WORKSPACE_SETTINGS);
+      try { localStorage.removeItem('cursis_workspace_settings'); } catch { }
+    }
+    if (!category || category === 'all' || category === 'team') {
+      setTeamSettings(INITIAL_TEAM_SETTINGS);
+      try { localStorage.removeItem('cursis_team_settings'); } catch { }
+    }
+    if (!category || category === 'all' || category === 'notifications') {
+      setNotificationSettings(INITIAL_NOTIFICATION_SETTINGS);
+      try { localStorage.removeItem('cursis_notification_settings'); } catch { }
+    }
+    if (!category || category === 'all' || category === 'meetings') {
+      setMeetingCalendarSettings(INITIAL_MEETING_CALENDAR_SETTINGS);
+      try { localStorage.removeItem('cursis_meeting_calendar_settings'); } catch { }
+    }
+    if (!category || category === 'all' || category === 'ordis') {
+      setOrdisSettings(INITIAL_ORDIS_SETTINGS);
+      try { localStorage.removeItem('cursis_ordis_settings'); } catch { }
+    }
+    if (!category || category === 'all' || category === 'security') {
+      setOrgSettings(INITIAL_ORG_SETTINGS);
+      try { localStorage.removeItem('cursis_org_settings'); } catch { }
+    }
+    addAuditEntry(user.name, 'settings.reset', 'Settings', `Reset ${category || 'all'} preferences to system defaults`);
+    showToast(`Reset ${category || 'all'} preferences to defaults `);
+  };
+
+  const sendTestNotification = (title?: string, message?: string) => {
+    const text = title ? `${title}: ${message || ''}` : 'Test alert: Workspace notifications are working seamlessly!';
+    setNotifications((prev) => [
+      { id: 'notif_' + Date.now(), type: 'system', text, time: 'Just now', read: false, icon: '' },
+      ...prev,
+    ]);
+    if (notificationSettings.soundEnabled) {
+      playNotificationChime();
+    }
+    showToast(' Test notification sent to drawer!');
+  };
+
+  // ---- Audit Log Mutation ----
+  const fetchAuditLogs = async () => {
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
+      const res = await fetch('/api/security/audit-logs', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include',
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.auditLogs && Array.isArray(data.auditLogs)) {
+          const mapped: AuditLogItem[] = data.auditLogs.map((log: any) => ({
+            id: log.id,
+            actor: log.actorName || log.actor || 'System',
+            action: log.action || '',
+            target: log.targetType || log.target || '',
+            details: typeof log.details === 'object' ? (log.details?.summary || JSON.stringify(log.details)) : String(log.details || ''),
+            timestamp: log.createdAt || log.timestamp || new Date().toISOString(),
+          }));
+          setAuditLogs(mapped);
+        }
+      }
+    } catch (e) {
+      console.warn('fetchAuditLogs notice:', e);
+    }
+  };
+
+  const addAuditEntry = (actorOrAction: string, actionOrTarget: string, targetOrDetails?: string, maybeDetails?: string) => {
+    let actor = user?.name || user?.email || 'System';
+    let action = actorOrAction;
+    let target = actionOrTarget;
+    let details = targetOrDetails || '';
+
+    if (maybeDetails !== undefined) {
+      actor = actorOrAction;
+      action = actionOrTarget;
+      target = targetOrDetails || '';
+      details = maybeDetails;
+    }
+
+    const entry: AuditLogItem = {
+      id: 'al_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+      actor,
+      action,
+      target,
+      details,
+      timestamp: new Date().toISOString(),
+    };
+    setAuditLogs((prev) => [entry, ...prev]);
+
+    // Persist to backend
+    const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
+    fetch('/api/security/audit-logs', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      credentials: 'include',
+      body: JSON.stringify({ action, target, details }),
+    }).catch(() => { });
+  };
+
+  // ---- Task Mutations ----
+  const addTask = (taskData: Partial<Task> & { name: string }) => {
+    if (!['owner', 'admin'].includes(user.workspaceRole || 'member')) {
+      showToast('Only workspace owners and admins can create or assign tasks.');
+      return;
+    }
+    const explicitProject = taskData.project || '';
+    if (explicitProject && planLimits.maxTasksPerProject !== null) {
+      const projTaskCount = tasks.filter((t) => t.project === explicitProject).length;
+      if (projTaskCount >= planLimits.maxTasksPerProject) {
+        showToast(`Project task limit reached (${planLimits.maxTasksPerProject} tasks per project max on ${planLimits.name}). Upgrade to Pro for unlimited tasks.`);
+        return;
+      }
+    }
+
+    const newTask: Task = {
+      id: 't_' + Date.now(),
+      name: taskData.name,
+      estimatedHours: taskData.estimatedHours || 2,
+      project: explicitProject,
+      assignee: taskData.assignee || user.id,
+      assignees: taskData.assignees || [taskData.assignee || user.id],
+      priority: taskData.priority || 'medium',
+      status: taskData.status || 'todo',
+      deadline: taskData.deadline || new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+      tags: taskData.tags || ['General'],
+      description: taskData.description || '',
+      subtasks: taskData.subtasks || [],
+    };
+
+    setTasks((prev) => [newTask, ...prev]);
+
+    // Update employee tasks count
+    setEmployees((prev) =>
+      prev.map((e) => (e.id === newTask.assignee ? { ...e, tasks: e.tasks + 1 } : e))
+    );
+
+    // Update project tasks count
+    if (newTask.project) {
+      setProjects((prev) =>
+        prev.map((p) => (p.id === newTask.project ? { ...p, tasks: p.tasks + 1 } : p))
+      );
+    }
+
+    // Add activity
+    const emp = employees.find((e) => e.id === newTask.assignee);
+    const actText = `Task "${newTask.name}" created for ${emp ? emp.name : 'team'}`;
+    setActivity((prev) => [{ id: 'act_' + Date.now(), text: actText, time: 'Just now', dot: '#FF5500' }, ...prev]);
+
+    if (notificationSettings.tasksEnabled) {
+      setNotifications((prev) => [
+        { id: 'notif_' + Date.now(), type: 'task', text: actText, time: 'Just now', read: false, icon: '' },
+        ...prev,
+      ]);
+    }
+
+    showToast(`Task "${newTask.name}" created `);
+
+    // Persist task to MongoDB via API and trigger assignee notification
+    const statusMap: Record<string, string> = {
+      'in-progress': 'in_progress',
+      'completed': 'done',
+      'review': 'in_review',
+      'todo': 'todo',
+    };
+
+    const assigneeName = emp?.name || '';
+    const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
+      ? activeWorkspaceId
+      : (workspaces.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
+
+    const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
+
+    // Safe date parse helper
+    let safeDueDate = new Date(Date.now() + 7 * 86400000).toISOString();
+    if (newTask.deadline) {
+      const parsedD = new Date(newTask.deadline);
+      if (!isNaN(parsedD.getTime())) {
+        safeDueDate = parsedD.toISOString();
+      }
+    }
+
+    fetch('/api/tasks', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        id: newTask.id,
+        title: newTask.name,
+        estimatedHours: newTask.estimatedHours,
+        description: newTask.description || '',
+        assigneeId: newTask.assignee,
+        assigneeName: assigneeName,
+        assignees: newTask.assignees || [newTask.assignee],
+        projectId: newTask.project || undefined,
+        priority: newTask.priority,
+        status: statusMap[newTask.status] || newTask.status,
+        dueDate: safeDueDate,
+        tags: newTask.tags || [],
+        workspaceId: wsId,
+        subtasks: newTask.subtasks || [],
+      }),
+    })
+      .then(async (res) => {
+        if (res.ok) {
+          // Refresh notifications and sync state
+          setTimeout(() => syncTeamAndNotifications(wsId), 600);
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          if (res.status === 403 && errData?.error) {
+            setTasks((prev) => prev.filter((t) => t.id !== newTask.id));
+            showToast(errData.error);
+          }
+        }
+      })
+      .catch((err) => {
+        console.warn('Task API persist notice:', err);
+      });
+  };
+
+  const updateTask = (id: string, updates: Partial<Task>) => {
+    if (
+      (updates.assignee !== undefined || updates.assignees !== undefined) &&
+      !['owner', 'admin'].includes(user.workspaceRole || 'member')
+    ) {
+      showToast('Only workspace owners and admins can assign or reassign tasks.');
+      return;
+    }
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates } : t)));
+    showToast('Task updated ');
+
+    const statusMap: Record<string, string> = {
+      'in-progress': 'in_progress',
+      'completed': 'done',
+      'review': 'in_review',
+      'todo': 'todo',
+    };
+
+    const payload: Record<string, any> = { id };
+    if (updates.name !== undefined) payload.title = updates.name;
+    if (updates.description !== undefined) payload.description = updates.description;
+    if (updates.assignee !== undefined) {
+      payload.assigneeId = updates.assignee;
+      const emp = employees.find((e) => e.id === updates.assignee);
+      if (emp) payload.assigneeName = emp.name;
+    }
+    if (updates.assignees !== undefined) payload.assignees = updates.assignees;
+    if (updates.project !== undefined) payload.projectId = updates.project;
+    if (updates.subtasks !== undefined) payload.subtasks = updates.subtasks;
+    if (updates.priority !== undefined) payload.priority = updates.priority;
+    if (updates.status !== undefined) payload.status = statusMap[updates.status] || updates.status;
+    if (updates.deadline !== undefined) {
+      const d = new Date(updates.deadline);
+      payload.dueDate = !isNaN(d.getTime()) ? d.toISOString() : new Date().toISOString();
+    }
+    if (updates.tags !== undefined) payload.tags = updates.tags;
+
+    const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
+    fetch(`/api/tasks/${id}`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(payload),
+    }).catch((err) => console.warn('Task update persist notice:', err));
   };
 
   const deleteTask = (id: string) => {
@@ -2075,8 +2216,8 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-      }).catch(() => {});
-    } catch {}
+      }).catch(() => { });
+    } catch { }
 
     showToast('Task deleted successfully');
   };
@@ -2170,227 +2311,227 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   // ---- Project Mutations ----
- const addProject = (projData: Partial<Project> & { name: string }) => {
- if (planLimits.maxProjects !== null && projects.length >= planLimits.maxProjects) {
- showToast(`Project limit reached (${planLimits.maxProjects} projects max on ${planLimits.name}). Upgrade to Pro for unlimited projects.`);
- return;
- }
- const newProj: Project = {
- id: projData.id || ('p_' + Date.now()),
- name: projData.name,
- icon: projData.icon || '',
- color: projData.color || '#FF5500',
- desc: projData.desc || 'New workspace initiative',
- progress: projData.progress ?? 0,
- status: projData.status || 'Planning',
- deadline: projData.deadline || '2026-10-01',
- team: projData.team || [user.id],
- tasks: projData.tasks ?? 0,
- completed: projData.completed ?? 0,
- milestones: projData.milestones || [],
- };
- setProjects((prev) => [newProj, ...prev]);
- showToast(`Project "${newProj.name}" created`);
+  const addProject = (projData: Partial<Project> & { name: string }) => {
+    if (planLimits.maxProjects !== null && projects.length >= planLimits.maxProjects) {
+      showToast(`Project limit reached (${planLimits.maxProjects} projects max on ${planLimits.name}). Upgrade to Pro for unlimited projects.`);
+      return;
+    }
+    const newProj: Project = {
+      id: projData.id || ('p_' + Date.now()),
+      name: projData.name,
+      icon: projData.icon || '',
+      color: projData.color || '#FF5500',
+      desc: projData.desc || 'New workspace initiative',
+      progress: projData.progress ?? 0,
+      status: projData.status || 'Planning',
+      deadline: projData.deadline || '2026-10-01',
+      team: projData.team || [user.id],
+      tasks: projData.tasks ?? 0,
+      completed: projData.completed ?? 0,
+      milestones: projData.milestones || [],
+    };
+    setProjects((prev) => [newProj, ...prev]);
+    showToast(`Project "${newProj.name}" created`);
 
- const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
- const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
- ? activeWorkspaceId
- : (workspaces.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
- fetch('/api/projects', {
- method: 'POST',
- credentials: 'include',
- headers: {
- 'Content-Type': 'application/json',
- ...(token ? { Authorization: `Bearer ${token}` } : {}),
- },
- body: JSON.stringify({
- workspaceId: wsId,
- name: newProj.name,
- description: newProj.desc,
- deadline: newProj.deadline,
- budget: (projData as any).budget,
- }),
- })
- .then(async (res) => {
- const data = await res.json().catch(() => ({}));
- if (!res.ok) {
- setProjects((prev) => prev.filter((p) => p.id !== newProj.id));
- if (data?.error) showToast(data.error);
- return;
- }
- if (data.project?.id) {
- setProjects((prev) => prev.map((p) => (p.id === newProj.id ? { ...p, id: data.project.id } : p)));
- }
- })
- .catch((err) => console.warn('Project persist notice:', err));
- };
-
- const updateProject = (id: string, updates: Partial<Project>) => {
-  const prevProjects = projects;
-  setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, ...updates } : p)));
-
-  const serverPayload: Record<string, any> = {};
-  if (updates.name !== undefined) serverPayload.name = updates.name;
-  if (updates.desc !== undefined) serverPayload.description = updates.desc;
-  if ((updates as any).description !== undefined) serverPayload.description = (updates as any).description;
-  if (updates.progress !== undefined) serverPayload.progressPercent = updates.progress;
-  if ((updates as any).progressPercent !== undefined) serverPayload.progressPercent = (updates as any).progressPercent;
-  if (updates.team !== undefined) serverPayload.teamMemberIds = updates.team;
-  if ((updates as any).teamMemberIds !== undefined) serverPayload.teamMemberIds = (updates as any).teamMemberIds;
-  if (updates.status !== undefined) serverPayload.health = updates.status;
-  if ((updates as any).health !== undefined) serverPayload.health = (updates as any).health;
-  if (updates.deadline !== undefined) serverPayload.deadline = updates.deadline;
-  if (updates.color !== undefined) serverPayload.color = updates.color;
-  if (updates.icon !== undefined) serverPayload.icon = updates.icon;
-  if (updates.milestones !== undefined) {
-    serverPayload.milestones = updates.milestones.map((m: any) => ({
-      id: m.id,
-      title: m.title || m.name || 'Milestone',
-      dueDate: m.dueDate || m.date || '',
-      completed: Boolean(m.completed),
-    }));
-  }
-
-  const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
-  fetch(`/api/projects/${id}`, {
-    method: 'PATCH',
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(serverPayload),
-  })
-    .then((res) => {
-      if (!res.ok) {
-        setProjects(prevProjects);
-        showToast('Failed to update project on server');
-      } else {
-        showToast('Project updated');
-      }
+    const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
+    const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
+      ? activeWorkspaceId
+      : (workspaces.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
+    fetch('/api/projects', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        workspaceId: wsId,
+        name: newProj.name,
+        description: newProj.desc,
+        deadline: newProj.deadline,
+        budget: (projData as any).budget,
+      }),
     })
-    .catch((err) => {
-      console.warn('Project update persist notice:', err);
-      setProjects(prevProjects);
-      showToast('Network error updating project');
-    });
- };
-
- const deleteProject = (id: string) => {
-  const prevProjects = projects;
-  setProjects((prev) => prev.filter((p) => p.id !== id));
-
-  const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
-  fetch(`/api/projects/${id}`, {
-    method: 'DELETE',
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  })
-    .then((res) => {
-      if (!res.ok) {
-        setProjects(prevProjects);
-        showToast('Failed to delete project on server');
-      } else {
-        showToast('Project deleted');
-      }
-    })
-    .catch((err) => {
-      console.warn('Project delete persist notice:', err);
-      setProjects(prevProjects);
-      showToast('Network error deleting project');
-    });
- };
-
- // ---- Meeting Mutations ----
- const addMeeting = (m: Partial<Meeting> & { name: string; meetingUrl: string }) => {
-  const todayIso = new Date().toISOString().split('T')[0];
-  const safeMeetingUrl = normalizeMeetingUrl(m.meetingUrl);
-  const detectedPlatform = safeMeetingUrl ? detectMeetingPlatform(safeMeetingUrl) : null;
-  const newM: Meeting = {
-    id: 'm_' + Date.now(),
-    name: m.name,
-    title: m.name,
-    platform: m.platform || detectedPlatform || meetingCalendarSettings.defaultPlatform,
-    meetingUrl: safeMeetingUrl,
-    date: m.date || todayIso,
-    time: m.time || '14:00',
-    duration: m.duration || meetingCalendarSettings.defaultDuration,
-    participants: m.participants || [user.id],
-    hostId: m.hostId || user.id,
-    hostName: m.hostName || user.name,
-    project: m.project || null,
-    status: 'scheduled',
-    agenda: m.agenda || '1. Overview of recent sprint tasks\n2. Open blockers discussion\n3. Action items assignment',
-    notes: m.notes || '',
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setProjects((prev) => prev.filter((p) => p.id !== newProj.id));
+          if (data?.error) showToast(data.error);
+          return;
+        }
+        if (data.project?.id) {
+          setProjects((prev) => prev.map((p) => (p.id === newProj.id ? { ...p, id: data.project.id } : p)));
+        }
+      })
+      .catch((err) => console.warn('Project persist notice:', err));
   };
-  setMeetings((prev) => [newM, ...prev]);
-  const act = `Scheduled meeting "${newM.name}" for ${newM.date} at ${newM.time}`;
-  setActivity((prev) => [{ id: 'act_' + Date.now(), text: act, time: 'Just now', dot: '#ccff00' }, ...prev]);
 
-  const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
-  const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
-    ? activeWorkspaceId
-    : (workspaces.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
+  const updateProject = (id: string, updates: Partial<Project>) => {
+    const prevProjects = projects;
+    setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, ...updates } : p)));
 
-  fetch('/api/meetings', {
-    method: 'POST',
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify({
-      id: newM.id,
-      title: newM.name,
-      name: newM.name,
-      platform: newM.platform,
-      meetingUrl: newM.meetingUrl,
-      date: newM.date,
-      time: newM.time,
-      duration: newM.duration,
-      participants: newM.participants,
-      hostId: newM.hostId,
-      hostName: newM.hostName,
-      project: newM.project,
-      workspaceId: wsId,
-      agenda: newM.agenda,
-      notes: newM.notes,
-    }),
-  })
-    .then(async (res) => {
-      if (!res.ok) {
-        setMeetings((prev) => prev.filter((item) => item.id !== newM.id));
-        const errData = await res.json().catch(() => ({}));
-        showToast(errData?.error || 'Failed to schedule meeting on server');
-        return;
-      }
-      const data = await res.json().catch(() => null);
-      const serverMtg = data?.data?.meeting || data?.meeting;
-      if (serverMtg) {
-        setMeetings((prev) =>
-          prev.map((item) =>
-            item.id === newM.id
-              ? {
+    const serverPayload: Record<string, any> = {};
+    if (updates.name !== undefined) serverPayload.name = updates.name;
+    if (updates.desc !== undefined) serverPayload.description = updates.desc;
+    if ((updates as any).description !== undefined) serverPayload.description = (updates as any).description;
+    if (updates.progress !== undefined) serverPayload.progressPercent = updates.progress;
+    if ((updates as any).progressPercent !== undefined) serverPayload.progressPercent = (updates as any).progressPercent;
+    if (updates.team !== undefined) serverPayload.teamMemberIds = updates.team;
+    if ((updates as any).teamMemberIds !== undefined) serverPayload.teamMemberIds = (updates as any).teamMemberIds;
+    if (updates.status !== undefined) serverPayload.health = updates.status;
+    if ((updates as any).health !== undefined) serverPayload.health = (updates as any).health;
+    if (updates.deadline !== undefined) serverPayload.deadline = updates.deadline;
+    if (updates.color !== undefined) serverPayload.color = updates.color;
+    if (updates.icon !== undefined) serverPayload.icon = updates.icon;
+    if (updates.milestones !== undefined) {
+      serverPayload.milestones = updates.milestones.map((m: any) => ({
+        id: m.id,
+        title: m.title || m.name || 'Milestone',
+        dueDate: m.dueDate || m.date || '',
+        completed: Boolean(m.completed),
+      }));
+    }
+
+    const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
+    fetch(`/api/projects/${id}`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(serverPayload),
+    })
+      .then((res) => {
+        if (!res.ok) {
+          setProjects(prevProjects);
+          showToast('Failed to update project on server');
+        } else {
+          showToast('Project updated');
+        }
+      })
+      .catch((err) => {
+        console.warn('Project update persist notice:', err);
+        setProjects(prevProjects);
+        showToast('Network error updating project');
+      });
+  };
+
+  const deleteProject = (id: string) => {
+    const prevProjects = projects;
+    setProjects((prev) => prev.filter((p) => p.id !== id));
+
+    const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
+    fetch(`/api/projects/${id}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    })
+      .then((res) => {
+        if (!res.ok) {
+          setProjects(prevProjects);
+          showToast('Failed to delete project on server');
+        } else {
+          showToast('Project deleted');
+        }
+      })
+      .catch((err) => {
+        console.warn('Project delete persist notice:', err);
+        setProjects(prevProjects);
+        showToast('Network error deleting project');
+      });
+  };
+
+  // ---- Meeting Mutations ----
+  const addMeeting = (m: Partial<Meeting> & { name: string; meetingUrl: string }) => {
+    const todayIso = new Date().toISOString().split('T')[0];
+    const safeMeetingUrl = normalizeMeetingUrl(m.meetingUrl);
+    const detectedPlatform = safeMeetingUrl ? detectMeetingPlatform(safeMeetingUrl) : null;
+    const newM: Meeting = {
+      id: 'm_' + Date.now(),
+      name: m.name,
+      title: m.name,
+      platform: m.platform || detectedPlatform || meetingCalendarSettings.defaultPlatform,
+      meetingUrl: safeMeetingUrl,
+      date: m.date || todayIso,
+      time: m.time || '14:00',
+      duration: m.duration || meetingCalendarSettings.defaultDuration,
+      participants: m.participants || [user.id],
+      hostId: m.hostId || user.id,
+      hostName: m.hostName || user.name,
+      project: m.project || null,
+      status: 'scheduled',
+      agenda: m.agenda || '1. Overview of recent sprint tasks\n2. Open blockers discussion\n3. Action items assignment',
+      notes: m.notes || '',
+    };
+    setMeetings((prev) => [newM, ...prev]);
+    const act = `Scheduled meeting "${newM.name}" for ${newM.date} at ${newM.time}`;
+    setActivity((prev) => [{ id: 'act_' + Date.now(), text: act, time: 'Just now', dot: '#ccff00' }, ...prev]);
+
+    const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
+    const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
+      ? activeWorkspaceId
+      : (workspaces.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
+
+    fetch('/api/meetings', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        id: newM.id,
+        title: newM.name,
+        name: newM.name,
+        platform: newM.platform,
+        meetingUrl: newM.meetingUrl,
+        date: newM.date,
+        time: newM.time,
+        duration: newM.duration,
+        participants: newM.participants,
+        hostId: newM.hostId,
+        hostName: newM.hostName,
+        project: newM.project,
+        workspaceId: wsId,
+        agenda: newM.agenda,
+        notes: newM.notes,
+      }),
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          setMeetings((prev) => prev.filter((item) => item.id !== newM.id));
+          const errData = await res.json().catch(() => ({}));
+          showToast(errData?.error || 'Failed to schedule meeting on server');
+          return;
+        }
+        const data = await res.json().catch(() => null);
+        const serverMtg = data?.data?.meeting || data?.meeting;
+        if (serverMtg) {
+          setMeetings((prev) =>
+            prev.map((item) =>
+              item.id === newM.id
+                ? {
                   ...item,
                   id: serverMtg.id || item.id,
                   meetingUrl: normalizeMeetingUrl(serverMtg.meetingUrl) || item.meetingUrl,
                   platform: serverMtg.platform || item.platform,
                 }
-              : item
-          )
-        );
-      }
-      showToast(`Meeting "${newM.name}" scheduled`);
-    })
-    .catch((err) => {
-      console.warn('Meeting API persist notice:', err);
-      setMeetings((prev) => prev.filter((item) => item.id !== newM.id));
-      showToast('Network error scheduling meeting');
-    });
- };
+                : item
+            )
+          );
+        }
+        showToast(`Meeting "${newM.name}" scheduled`);
+      })
+      .catch((err) => {
+        console.warn('Meeting API persist notice:', err);
+        setMeetings((prev) => prev.filter((item) => item.id !== newM.id));
+        showToast('Network error scheduling meeting');
+      });
+  };
 
   const updateMeeting = (id: string, updates: Partial<Meeting>) => {
     const safeUpdates = { ...updates };
@@ -2412,17 +2553,17 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     }).catch((err) => console.warn('Meeting patch persist notice:', err));
   };
 
- const deleteMeeting = (id: string) => {
- setMeetings((prev) => prev.filter((m) => m.id !== id));
- showToast('Meeting removed');
+  const deleteMeeting = (id: string) => {
+    setMeetings((prev) => prev.filter((m) => m.id !== id));
+    showToast('Meeting removed');
 
- const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
- fetch(`/api/meetings?id=${encodeURIComponent(id)}`, {
-   method: 'DELETE',
-   credentials: 'include',
-   headers: token ? { Authorization: `Bearer ${token}` } : {},
- }).catch((err) => console.warn('Meeting delete persist notice:', err));
- };
+    const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
+    fetch(`/api/meetings?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    }).catch((err) => console.warn('Meeting delete persist notice:', err));
+  };
 
   // ---- Employee & Team Mutations ----
   const addEmployee = (empData: Partial<Employee> & { name: string; role: string; department?: string }) => {
@@ -2432,14 +2573,14 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     }
 
     const initials = empData.name
- .split(' ')
- .filter(Boolean)
- .map((n) => n[0])
- .join('')
- .toUpperCase()
- .substring(0, 2) || 'CU';
+      .split(' ')
+      .filter(Boolean)
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase()
+      .substring(0, 2) || 'CU';
 
- const assignedTier = 'standard';
+    const assignedTier = 'standard';
 
     const cleanEmpEmail = empData.email ? empData.email.trim().toLowerCase() : `${empData.name.toLowerCase().replace(/\s+/g, '.')}@cursis.io`;
     const isEmpFounder = isFounderEmail(cleanEmpEmail);
@@ -2499,8 +2640,8 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         .then(() => {
           syncTeamAndNotifications(activeWorkspaceId);
         })
-        .catch(() => {});
-    } catch {}
+        .catch(() => { });
+    } catch { }
 
     showToast(`Added ${newEmp.name} to team `);
   };
@@ -2528,12 +2669,14 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       fetch('/api/team', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: id, workspaceId: activeWorkspaceId, updates: {
-          ...sanitizedUpdates,
-          role: sanitizedUpdates.workspaceRole,
-        } }),
-      }).catch(() => {});
-    } catch {}
+        body: JSON.stringify({
+          userId: id, workspaceId: activeWorkspaceId, updates: {
+            ...sanitizedUpdates,
+            role: sanitizedUpdates.workspaceRole,
+          }
+        }),
+      }).catch(() => { });
+    } catch { }
 
     showToast('Team member updated ');
   };
@@ -2574,7 +2717,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
           if (!stored.includes(id)) stored.push(id);
           if (empEmail && !stored.includes(empEmail)) stored.push(empEmail);
           localStorage.setItem(key, JSON.stringify(stored));
-        } catch {}
+        } catch { }
       }
 
       setEmployees((prev) =>
@@ -2585,7 +2728,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       }
       addAuditEntry(user.name, 'team.member.removed', emp?.name || id, `Removed member from workspace`);
       showToast(`Removed ${emp?.name || 'member'} from workspace`);
-      
+
       // Re-sync authoritative list from server
       await syncTeamAndNotifications(activeWorkspaceId);
     } catch (err) {
@@ -2605,25 +2748,25 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         ? genuine
         : (user.email
           ? [
-              {
-                id: user.id || 'u_owner',
-                name: user.name || 'Founder',
-                initials: user.initials || 'FC',
-                role: user.role || 'Founder & CEO',
-                department: 'Leadership',
-                departmentId: 'dept_leadership',
-                teamIds: ['team_core'],
-                workspaceRole: user.workspaceRole || 'member',
-                status: 'online',
-                color: '#FF5500',
-                tasks: 0,
-                projects: 0,
-                email: user.email,
-                skills: ['Leadership', 'Strategy'],
-                joinedAt: new Date().toISOString().split('T')[0],
-                planTier: 'standard',
-              },
-            ]
+            {
+              id: user.id || 'u_owner',
+              name: user.name || 'Founder',
+              initials: user.initials || 'FC',
+              role: user.role || 'Founder & CEO',
+              department: 'Leadership',
+              departmentId: 'dept_leadership',
+              teamIds: ['team_core'],
+              workspaceRole: user.workspaceRole || 'member',
+              status: 'online',
+              color: '#FF5500',
+              tasks: 0,
+              projects: 0,
+              email: user.email,
+              skills: ['Leadership', 'Strategy'],
+              joinedAt: new Date().toISOString().split('T')[0],
+              planTier: 'standard',
+            },
+          ]
           : []);
     });
     showToast('Enterprise directory cleaned: zero mock records');
@@ -2655,7 +2798,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
           try {
             const cur = JSON.parse(localStorage.getItem('cursis_redeemed_codes') || '[]');
             localStorage.setItem('cursis_redeemed_codes', JSON.stringify(Array.from(new Set([...cur, code]))));
-          } catch {}
+          } catch { }
         }
         return {
           success: false,
@@ -2768,7 +2911,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     setRedeemedCodes(nextRedeemed);
     try {
       localStorage.setItem('cursis_redeemed_codes', JSON.stringify(nextRedeemed));
-    } catch {}
+    } catch { }
 
     addAuditEntry(user.name, 'voucher.code.redeemed', code, `Claimed ${perks.length} enterprise features via voucher`);
     showToast(` Code "${code}" redeemed! Executive and Special Features unlocked.`);
@@ -2778,8 +2921,8 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: user.id, updates: { planTier: 'standard' } }),
-      }).catch(() => {});
-    } catch {}
+      }).catch(() => { });
+    } catch { }
 
     return {
       success: true,
@@ -2905,220 +3048,222 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'mark_all_read' }),
       });
-    } catch {}
+    } catch { }
     showToast('All notifications marked as read ');
   };
 
- // ---- Ordis Natural Language Commander & Conversational AI Chatbot ----
- const sendOrdisMessage = async (text: string) => {
- if (!text.trim()) return;
- if (!planLimits.hasOrdisAi) {
- showToast('Ordis AI is available on the Pro Plan ($20/mo). Upgrade your workspace to unlock Ordis AI.');
- return;
- }
- const chatSession = beginOrdisChat();
- if (!chatSession) return;
- const setChatHistory = chatSession.setMessages;
- const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
- const userMsg: ChatMessage = { role: 'user', text, time: nowStr };
- const typingMsg: ChatMessage = { role: 'ai', text: null, typing: true };
- setChatHistory((prev) => [...prev, userMsg, typingMsg]);
+  // ---- Ordis Natural Language Commander & Conversational AI Chatbot ----
+  const sendOrdisMessage = async (text: string) => {
+    if (!text.trim()) return;
+    if (!planLimits.hasOrdisAi) {
+      showToast('Ordis AI is available on the Pro Plan ($20/mo). Upgrade your workspace to unlock Ordis AI.');
+      return;
+    }
+    const chatSession = beginOrdisChat();
+    if (!chatSession) return;
+    const setChatHistory = chatSession.setMessages;
+    const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const userMsg: ChatMessage = { role: 'user', text, time: nowStr };
+    const typingMsg: ChatMessage = { role: 'ai', text: null, typing: true };
+    setChatHistory((prev) => [...prev, userMsg, typingMsg]);
 
- const ordisState: OrdisContextState = {
- plan: 'paid',
- user,
- workspace: { name: activeWorkspace.name, plan: 'Cursis Enterprise Pro' },
- activeWorkspace,
- employees,
- projects,
- tasks,
- meetings,
- notifications,
- activity,
- automations,
- documents,
- crm,
- integrations,
- webhooks,
- apiKeys,
- workspaceSettings,
- teamSettings,
- notificationSettings,
- meetingCalendarSettings,
- ordisSettings,
- };
+    const ordisState: OrdisContextState = {
+      plan: 'paid',
+      user,
+      workspace: { name: activeWorkspace.name, plan: 'Cursis Enterprise Pro' },
+      activeWorkspace,
+      employees,
+      projects,
+      tasks,
+      meetings,
+      notifications,
+      activity,
+      automations,
+      documents,
+      crm,
+      integrations,
+      webhooks,
+      apiKeys,
+      workspaceSettings,
+      teamSettings,
+      notificationSettings,
+      meetingCalendarSettings,
+      ordisSettings,
+    };
 
- const applyResult = async (result: any, source: 'groq' | 'local_fallback') => {
+    const applyResult = async (result: any, source: 'groq' | 'local_fallback') => {
 
- setAiEngineStatus(source);
+      setAiEngineStatus(source);
 
- // In-app navigation if requested
- if (result.navigateToPage) {
- setCurrentPage(result.navigateToPage);
- }
+      // In-app navigation if requested
+      if (result.navigateToPage) {
+        setCurrentPage(result.navigateToPage);
+      }
 
- // Reload authoritative records after all actions, including partial successes.
- if (result.refreshWorkspace) {
-   await syncTeamAndNotifications(activeWorkspaceId);
-   const token = localStorage.getItem('cursis_token');
-   const read = async (resource: string) => {
-     const response = await fetch(`/api/${resource}?workspaceId=${encodeURIComponent(activeWorkspaceId)}`, {
-       credentials: 'include', headers: token ? { Authorization: `Bearer ${token}` } : {},
-     });
-     if (!response.ok) throw new Error(`Could not refresh ${resource}`);
-     const json = await response.json();
-     return json.data || json;
-   };
-   const refreshed = await Promise.allSettled([read('projects'), read('documents'), read('automations'), read('crm/deals')]);
-   const projectData = refreshed[0].status === 'fulfilled' ? refreshed[0].value : null;
-   if (Array.isArray(projectData?.projects)) setProjects(projectData.projects.map((p: any) => ({
-     id: p.id, name: p.name, icon: 'folder', color: '#FF5500', desc: p.description || '',
-     progress: p.progressPercent || 0, status: p.status || 'Planning', deadline: p.deadline || '',
-     team: p.teamMemberIds || [], tasks: p.taskCount || 0, completed: p.completedTaskCount || 0,
-   })));
-   const documentData = refreshed[1].status === 'fulfilled' ? refreshed[1].value : null;
-   if (Array.isArray(documentData?.documents)) setDocuments(documentData.documents.map((d: any) => ({
-     ...d, name: d.title || d.name, type: 'generated', size: d.fileSize || '', updated: d.updatedAt || d.createdAt,
-     author: d.authorName || '', project: d.projectId || '', tags: d.tags || [], version: d.version || 1,
-     versions: d.versions || [], aiSummary: d.summary || '', keyClauses: [], sharedWith: [], esignStatus: null,
-   })));
-   const automationData = refreshed[2].status === 'fulfilled' ? refreshed[2].value : null;
-   if (Array.isArray(automationData?.automations)) setAutomations(automationData.automations.map((a: any) => ({
-     ...a, active: a.isActive ?? a.enabled ?? a.active ?? true, when: typeof a.trigger === 'string' ? a.trigger : JSON.stringify(a.trigger),
-     condition: a.conditions ? JSON.stringify(a.conditions) : null, then: JSON.stringify(a.actions || []), icon: 'zap', color: '#FF5500',
-   })));
-   const dealData = refreshed[3].status === 'fulfilled' ? refreshed[3].value : null;
-   if (Array.isArray(dealData?.deals)) setCrm(prev => ({ ...prev, deals: dealData.deals.map((d: any) => ({
-     ...d, client: d.company || d.client || '', value: String(d.value ?? 0), owner: d.ownerId || '',
-     lastActivity: d.updatedAt || d.createdAt || '', notes: d.notes || '', contactEmail: d.contactEmail || '', probability: d.probability || 0,
-   })) }));
-   if (refreshed.some(item => item.status === 'rejected')) showToast('Action completed; some panels could not refresh. Reopen the page to reload.');
- }
+      // Reload authoritative records after all actions, including partial successes.
+      if (result.refreshWorkspace) {
+        await syncTeamAndNotifications(activeWorkspaceId);
+        const token = localStorage.getItem('cursis_token');
+        const read = async (resource: string) => {
+          const response = await fetch(`/api/${resource}?workspaceId=${encodeURIComponent(activeWorkspaceId)}`, {
+            credentials: 'include', headers: token ? { Authorization: `Bearer ${token}` } : {},
+          });
+          if (!response.ok) throw new Error(`Could not refresh ${resource}`);
+          const json = await response.json();
+          return json.data || json;
+        };
+        const refreshed = await Promise.allSettled([read('projects'), read('documents'), read('automations'), read('crm/deals')]);
+        const projectData = refreshed[0].status === 'fulfilled' ? refreshed[0].value : null;
+        if (Array.isArray(projectData?.projects)) setProjects(projectData.projects.map((p: any) => ({
+          id: p.id, name: p.name, icon: 'folder', color: '#FF5500', desc: p.description || '',
+          progress: p.progressPercent || 0, status: p.status || 'Planning', deadline: p.deadline || '',
+          team: p.teamMemberIds || [], tasks: p.taskCount || 0, completed: p.completedTaskCount || 0,
+        })));
+        const documentData = refreshed[1].status === 'fulfilled' ? refreshed[1].value : null;
+        if (Array.isArray(documentData?.documents)) setDocuments(documentData.documents.map((d: any) => ({
+          ...d, name: d.title || d.name, type: 'generated', size: d.fileSize || '', updated: d.updatedAt || d.createdAt,
+          author: d.authorName || '', project: d.projectId || '', tags: d.tags || [], version: d.version || 1,
+          versions: d.versions || [], aiSummary: d.summary || '', keyClauses: [], sharedWith: [], esignStatus: null,
+        })));
+        const automationData = refreshed[2].status === 'fulfilled' ? refreshed[2].value : null;
+        if (Array.isArray(automationData?.automations)) setAutomations(automationData.automations.map((a: any) => ({
+          ...a, active: a.isActive ?? a.enabled ?? a.active ?? true, when: typeof a.trigger === 'string' ? a.trigger : JSON.stringify(a.trigger),
+          condition: a.conditions ? JSON.stringify(a.conditions) : null, then: JSON.stringify(a.actions || []), icon: 'zap', color: '#FF5500',
+        })));
+        const dealData = refreshed[3].status === 'fulfilled' ? refreshed[3].value : null;
+        if (Array.isArray(dealData?.deals)) setCrm(prev => ({
+          ...prev, deals: dealData.deals.map((d: any) => ({
+            ...d, client: d.company || d.client || '', value: String(d.value ?? 0), owner: d.ownerId || '',
+            lastActivity: d.updatedAt || d.createdAt || '', notes: d.notes || '', contactEmail: d.contactEmail || '', probability: d.probability || 0,
+          }))
+        }));
+        if (refreshed.some(item => item.status === 'rejected')) showToast('Action completed; some panels could not refresh. Reopen the page to reload.');
+      }
 
- // Apply any state mutations returned by Ordis
- if (result.stateMutations) {
- const m = result.stateMutations;
- if (m.createdTask) {
- setTasks((prev) => [m.createdTask!, ...prev]);
- setTimeout(() => syncTeamAndNotifications(), 1000);
- }
- if (m.updatedTasks) {
- setTasks(m.updatedTasks);
- setTimeout(() => syncTeamAndNotifications(), 1000);
- }
- if (m.createdProject) {
- addProject(m.createdProject);
- }
- if (m.updatedProjects) {
- setProjects(m.updatedProjects);
- }
- if (m.createdMeeting) {
- setMeetings((prev) => [m.createdMeeting!, ...prev]);
- }
- if (m.createdDocument) {
- const newDoc = m.createdDocument;
- setDocuments((prev) => [newDoc, ...prev]);
- const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
- const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
- ? activeWorkspaceId
- : (workspaces.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
- fetch('/api/documents', {
- method: 'POST',
- credentials: 'include',
- headers: {
- 'Content-Type': 'application/json',
- ...(token ? { Authorization: `Bearer ${token}` } : {}),
- },
- body: JSON.stringify({
- workspaceId: wsId,
- title: newDoc.name,
- content: newDoc.aiSummary || '',
- category: newDoc.type || 'general',
- tags: newDoc.tags || ['AI-Draft'],
- }),
- }).catch((err) => console.warn('Document persist notice:', err));
- }
- if (m.createdAutomation) {
- setAutomations((prev) => [m.createdAutomation!, ...prev]);
- }
- if (m.updatedAutomations) {
- setAutomations(m.updatedAutomations);
- }
- if (m.createdDeal) {
- setCrm((prev) => ({
- ...prev,
- deals: [m.createdDeal!, ...prev.deals],
- }));
- }
- if (m.createdContact) {
- setCrm((prev) => ({
- ...prev,
- contacts: [m.createdContact!, ...prev.contacts],
- }));
- }
- if (m.createdInvitation) {
- setInvitations((prev) => [m.createdInvitation!, ...prev]);
- }
- if (m.createdEmployee) {
- setEmployees((prev) => [...prev, m.createdEmployee!]);
- }
- if (m.updatedEmployees) {
- setEmployees(m.updatedEmployees);
- }
- if (m.createdDynamicFeature) {
- setDynamicFeatures((prev) => [m.createdDynamicFeature!, ...prev]);
- }
- if (m.createdApiKey) {
- setApiKeys((prev) => [m.createdApiKey!, ...prev]);
- }
- if (m.createdWebhook) {
- setWebhooks((prev) => [m.createdWebhook!, ...prev]);
- }
- if (m.updatedWorkspaceSettings) {
- updateWorkspaceSettings(m.updatedWorkspaceSettings);
- }
- if (m.updatedNotificationSettings) {
- updateNotificationSettings(m.updatedNotificationSettings);
- }
- if (m.updatedMeetingCalendarSettings) {
- updateMeetingCalendarSettings(m.updatedMeetingCalendarSettings);
- }
- if (m.updatedOrdisSettings) {
- updateOrdisSettings(m.updatedOrdisSettings);
- }
- if (m.updatedTeamSettings) {
- updateTeamSettings(m.updatedTeamSettings);
- }
- }
+      // Apply any state mutations returned by Ordis
+      if (result.stateMutations) {
+        const m = result.stateMutations;
+        if (m.createdTask) {
+          setTasks((prev) => [m.createdTask!, ...prev]);
+          setTimeout(() => syncTeamAndNotifications(), 1000);
+        }
+        if (m.updatedTasks) {
+          setTasks(m.updatedTasks);
+          setTimeout(() => syncTeamAndNotifications(), 1000);
+        }
+        if (m.createdProject) {
+          addProject(m.createdProject);
+        }
+        if (m.updatedProjects) {
+          setProjects(m.updatedProjects);
+        }
+        if (m.createdMeeting) {
+          setMeetings((prev) => [m.createdMeeting!, ...prev]);
+        }
+        if (m.createdDocument) {
+          const newDoc = m.createdDocument;
+          setDocuments((prev) => [newDoc, ...prev]);
+          const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
+          const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
+            ? activeWorkspaceId
+            : (workspaces.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
+          fetch('/api/documents', {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            body: JSON.stringify({
+              workspaceId: wsId,
+              title: newDoc.name,
+              content: newDoc.aiSummary || '',
+              category: newDoc.type || 'general',
+              tags: newDoc.tags || ['AI-Draft'],
+            }),
+          }).catch((err) => console.warn('Document persist notice:', err));
+        }
+        if (m.createdAutomation) {
+          setAutomations((prev) => [m.createdAutomation!, ...prev]);
+        }
+        if (m.updatedAutomations) {
+          setAutomations(m.updatedAutomations);
+        }
+        if (m.createdDeal) {
+          setCrm((prev) => ({
+            ...prev,
+            deals: [m.createdDeal!, ...prev.deals],
+          }));
+        }
+        if (m.createdContact) {
+          setCrm((prev) => ({
+            ...prev,
+            contacts: [m.createdContact!, ...prev.contacts],
+          }));
+        }
+        if (m.createdInvitation) {
+          setInvitations((prev) => [m.createdInvitation!, ...prev]);
+        }
+        if (m.createdEmployee) {
+          setEmployees((prev) => [...prev, m.createdEmployee!]);
+        }
+        if (m.updatedEmployees) {
+          setEmployees(m.updatedEmployees);
+        }
+        if (m.createdDynamicFeature) {
+          setDynamicFeatures((prev) => [m.createdDynamicFeature!, ...prev]);
+        }
+        if (m.createdApiKey) {
+          setApiKeys((prev) => [m.createdApiKey!, ...prev]);
+        }
+        if (m.createdWebhook) {
+          setWebhooks((prev) => [m.createdWebhook!, ...prev]);
+        }
+        if (m.updatedWorkspaceSettings) {
+          updateWorkspaceSettings(m.updatedWorkspaceSettings);
+        }
+        if (m.updatedNotificationSettings) {
+          updateNotificationSettings(m.updatedNotificationSettings);
+        }
+        if (m.updatedMeetingCalendarSettings) {
+          updateMeetingCalendarSettings(m.updatedMeetingCalendarSettings);
+        }
+        if (m.updatedOrdisSettings) {
+          updateOrdisSettings(m.updatedOrdisSettings);
+        }
+        if (m.updatedTeamSettings) {
+          updateTeamSettings(m.updatedTeamSettings);
+        }
+      }
 
- if (result.toastMessage) {
- showToast(result.toastMessage);
- }
+      if (result.toastMessage) {
+        showToast(result.toastMessage);
+      }
 
- if (result.auditEntry) {
- addAuditEntry(
- result.auditEntry.actor,
- result.auditEntry.action,
- result.auditEntry.target,
- result.auditEntry.details
- );
- }
+      if (result.auditEntry) {
+        addAuditEntry(
+          result.auditEntry.actor,
+          result.auditEntry.action,
+          result.auditEntry.target,
+          result.auditEntry.details
+        );
+      }
 
- // Add AI response to chat history
- const aiTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
- setChatHistory((prev) => [
- ...prev.filter((m) => !m.typing),
- {
- role: 'ai',
- text: result.responseText,
- time: aiTimeStr,
- actionCard: result.actionCard,
- suggestedFollowUps: result.suggestedFollowUps,
- },
- ]);
- };
+      // Add AI response to chat history
+      const aiTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setChatHistory((prev) => [
+        ...prev.filter((m) => !m.typing),
+        {
+          role: 'ai',
+          text: result.responseText,
+          time: aiTimeStr,
+          actionCard: result.actionCard,
+          suggestedFollowUps: result.suggestedFollowUps,
+        },
+      ]);
+    };
 
- try {
+    try {
       const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
       const response = await fetch('/api/ordis/chat', {
         method: 'POST',
@@ -3158,148 +3303,148 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         },
       ]);
       setAiEngineStatus('local_fallback');
-  } catch (err: any) {
-  const errMsg = err?.message || 'Network error';
-  console.error('Ordis chat fetch failed:', errMsg);
-  setChatHistory((prev) => prev.filter((m) => !m.typing));
-  const errTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  setChatHistory((prev) => [
-  ...prev,
-  {
-  role: 'ai',
-  text: `**Connection Notice**\n\nCould not reach the Ordis API: ${errMsg}\n\nMake sure the dev server is running.`,
-  time: errTimeStr,
-  },
-  ]);
-  setAiEngineStatus('local_fallback');
-  }
- };
+    } catch (err: any) {
+      const errMsg = err?.message || 'Network error';
+      console.error('Ordis chat fetch failed:', errMsg);
+      setChatHistory((prev) => prev.filter((m) => !m.typing));
+      const errTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setChatHistory((prev) => [
+        ...prev,
+        {
+          role: 'ai',
+          text: `**Connection Notice**\n\nCould not reach the Ordis API: ${errMsg}\n\nMake sure the dev server is running.`,
+          time: errTimeStr,
+        },
+      ]);
+      setAiEngineStatus('local_fallback');
+    }
+  };
 
- // Lookups
- const getEmployee = (id: string) => employees.find((e) => e.id === id);
- const getProject = (id: string) => projects.find((p) => p.id === id);
- const getTasksForProject = (projectId: string) => tasks.filter((t) => t.project === projectId);
- const getTasksForEmployee = (employeeId: string) => tasks.filter((t) => t.assignee === employeeId);
- const getTasksByStatus = (status: TaskStatus) => tasks.filter((t) => t.status === status);
- const getUpcomingMeetings = () => meetings.filter((m) => m.status !== 'completed');
- const getCompletedMeetings = () => meetings.filter((m) => m.status === 'completed');
+  // Lookups
+  const getEmployee = (id: string) => employees.find((e) => e.id === id);
+  const getProject = (id: string) => projects.find((p) => p.id === id);
+  const getTasksForProject = (projectId: string) => tasks.filter((t) => t.project === projectId);
+  const getTasksForEmployee = (employeeId: string) => tasks.filter((t) => t.assignee === employeeId);
+  const getTasksByStatus = (status: TaskStatus) => tasks.filter((t) => t.status === status);
+  const getUpcomingMeetings = () => meetings.filter((m) => m.status !== 'completed');
+  const getCompletedMeetings = () => meetings.filter((m) => m.status === 'completed');
 
- const updateOrgSettings = (updates: Partial<OrgSettings>) => {
- setOrgSettings((prev) => {
- const next = { ...prev, ...updates };
- try {
- localStorage.setItem(`cursis_org_settings_${activeWorkspaceId}`, JSON.stringify(next));
- } catch {}
- return next;
- });
- addAuditEntry(user.name, 'security.settings.updated', 'Security Policies', 'Updated workspace security policies and organization settings');
- showToast('Security & compliance settings saved');
+  const updateOrgSettings = (updates: Partial<OrgSettings>) => {
+    setOrgSettings((prev) => {
+      const next = { ...prev, ...updates };
+      try {
+        localStorage.setItem(`cursis_org_settings_${activeWorkspaceId}`, JSON.stringify(next));
+      } catch { }
+      return next;
+    });
+    addAuditEntry(user.name, 'security.settings.updated', 'Security Policies', 'Updated workspace security policies and organization settings');
+    showToast('Security & compliance settings saved');
 
- const effectiveWsId = (activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public')
- ? activeWorkspaceId
- : (workspaces?.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id || 'ws_' + user.id);
+    const effectiveWsId = (activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public')
+      ? activeWorkspaceId
+      : (workspaces?.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id || 'ws_' + user.id);
 
- try {
- fetch('/api/workspaces', {
- method: 'PATCH',
- credentials: 'include',
- headers: { 'Content-Type': 'application/json' },
- body: JSON.stringify({
- workspaceId: effectiveWsId,
- securityPolicies: updates.securityPolicies,
- settings: { securityPolicies: updates.securityPolicies },
- }),
- }).catch((e) => console.warn('Workspace security policies update notice:', e));
- } catch {}
- };
+    try {
+      fetch('/api/workspaces', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          workspaceId: effectiveWsId,
+          securityPolicies: updates.securityPolicies,
+          settings: { securityPolicies: updates.securityPolicies },
+        }),
+      }).catch((e) => console.warn('Workspace security policies update notice:', e));
+    } catch { }
+  };
 
- const toggleAgent = (id: string) => {
- setAgents((prev) =>
- prev.map((a) => (a.id === id ? { ...a, active: !a.active } : a))
- );
- showToast('Ordis agent state toggled');
- };
+  const toggleAgent = (id: string) => {
+    setAgents((prev) =>
+      prev.map((a) => (a.id === id ? { ...a, active: !a.active } : a))
+    );
+    showToast('Ordis agent state toggled');
+  };
 
- // ---- Integrations Mutations ----
- const toggleIntegration = (id: string) => {
- setIntegrations((prev) =>
- prev.map((item) =>
- item.id === id
- ? {
- ...item,
- status: item.status === 'connected' ? 'disconnected' : 'connected',
- connectedAt: item.status === 'connected' ? null : new Date().toISOString().split('T')[0],
- }
- : item
- )
- );
- };
+  // ---- Integrations Mutations ----
+  const toggleIntegration = (id: string) => {
+    setIntegrations((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? {
+            ...item,
+            status: item.status === 'connected' ? 'disconnected' : 'connected',
+            connectedAt: item.status === 'connected' ? null : new Date().toISOString().split('T')[0],
+          }
+          : item
+      )
+    );
+  };
 
- // Helper for cryptographically secure webhook secret generation (>= 32 chars)
- const generateSecureWebhookSecret = (): string => {
-   if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
-     const bytes = new Uint8Array(32);
-     window.crypto.getRandomValues(bytes);
-     return 'whsec_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-   }
-   if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-     const bytes = new Uint8Array(32);
-     crypto.getRandomValues(bytes);
-     return 'whsec_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-   }
-   return 'whsec_' + Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
- };
+  // Helper for cryptographically secure webhook secret generation (>= 32 chars)
+  const generateSecureWebhookSecret = (): string => {
+    if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+      const bytes = new Uint8Array(32);
+      window.crypto.getRandomValues(bytes);
+      return 'whsec_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      const bytes = new Uint8Array(32);
+      crypto.getRandomValues(bytes);
+      return 'whsec_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return 'whsec_' + Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+  };
 
- const addWebhook = (whData: Omit<WebhookItem, 'id' | 'lastTriggered'>) => {
-   const actorName = user?.name || user?.email || 'System';
-   const newWh: WebhookItem = {
-     id: 'wh_' + Date.now(),
-     name: whData.name,
-     url: whData.url,
-     events: whData.events,
-     status: whData.status || 'active',
-     secret: whData.secret && whData.secret.length >= 32 ? whData.secret : generateSecureWebhookSecret(),
-     lastTriggered: 'Just now',
-   };
-   setWebhooks((prev) => [newWh, ...prev]);
-   addAuditEntry(actorName, 'webhook.created', newWh.name, `Created webhook for ${newWh.url}`);
-   showToast(`Webhook "${newWh.name}" created `);
- };
+  const addWebhook = (whData: Omit<WebhookItem, 'id' | 'lastTriggered'>) => {
+    const actorName = user?.name || user?.email || 'System';
+    const newWh: WebhookItem = {
+      id: 'wh_' + Date.now(),
+      name: whData.name,
+      url: whData.url,
+      events: whData.events,
+      status: whData.status || 'active',
+      secret: whData.secret && whData.secret.length >= 32 ? whData.secret : generateSecureWebhookSecret(),
+      lastTriggered: 'Just now',
+    };
+    setWebhooks((prev) => [newWh, ...prev]);
+    addAuditEntry(actorName, 'webhook.created', newWh.name, `Created webhook for ${newWh.url}`);
+    showToast(`Webhook "${newWh.name}" created `);
+  };
 
- const addApiKey = (name: string, scopes: string[]) => {
-   const actorName = user?.name || user?.email || 'System';
-   const keyBytes = new Uint8Array(24);
-   if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
-     window.crypto.getRandomValues(keyBytes);
-   } else {
-     for (let i = 0; i < 24; i++) keyBytes[i] = Math.floor(Math.random() * 256);
-   }
-   const randomSuffix = Array.from(keyBytes, (b) => b.toString(16).padStart(2, '0')).join('');
-   const key = `crs_live_${randomSuffix}`;
-   const prefix = key.substring(0, 13);
-   const newKey: ApiKeyItem = {
-     id: 'key_' + Date.now(),
-     name,
-     key,
-     prefix,
-     created: new Date().toISOString().split('T')[0],
-     lastUsed: 'Never',
-     status: 'active',
-     scopes,
-     permissions: scopes,
-     createdBy: actorName,
-   };
-   setApiKeys((prev) => [newKey, ...prev]);
-   addAuditEntry(actorName, 'apikey.created', name, `Generated API key with ${scopes.length} scopes`);
-   showToast(`API Key "${name}" generated `);
- };
+  const addApiKey = (name: string, scopes: string[]) => {
+    const actorName = user?.name || user?.email || 'System';
+    const keyBytes = new Uint8Array(24);
+    if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+      window.crypto.getRandomValues(keyBytes);
+    } else {
+      for (let i = 0; i < 24; i++) keyBytes[i] = Math.floor(Math.random() * 256);
+    }
+    const randomSuffix = Array.from(keyBytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    const key = `crs_live_${randomSuffix}`;
+    const prefix = key.substring(0, 13);
+    const newKey: ApiKeyItem = {
+      id: 'key_' + Date.now(),
+      name,
+      key,
+      prefix,
+      created: new Date().toISOString().split('T')[0],
+      lastUsed: 'Never',
+      status: 'active',
+      scopes,
+      permissions: scopes,
+      createdBy: actorName,
+    };
+    setApiKeys((prev) => [newKey, ...prev]);
+    addAuditEntry(actorName, 'apikey.created', name, `Generated API key with ${scopes.length} scopes`);
+    showToast(`API Key "${name}" generated `);
+  };
 
- const revokeApiKey = (id: string) => {
- setApiKeys((prev) =>
- prev.map((k) => (k.id === id ? { ...k, status: 'revoked' as const } : k))
- );
- showToast('API Key revoked');
- };
+  const revokeApiKey = (id: string) => {
+    setApiKeys((prev) =>
+      prev.map((k) => (k.id === id ? { ...k, status: 'revoked' as const } : k))
+    );
+    showToast('API Key revoked');
+  };
 
   // ---- Document Mutations ----
   const addDocument = (docData: Partial<DocumentItem> & { name: string; type: DocumentItem['type'] }) => {
@@ -3404,8 +3549,8 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
           summary: updates.aiSummary,
           ...updates,
         }),
-      }).catch(() => {});
-    } catch {}
+      }).catch(() => { });
+    } catch { }
   };
 
   const deleteDocument = (id: string) => {
@@ -3418,418 +3563,418 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       fetch(`/api/documents?id=${encodeURIComponent(id)}`, {
         method: 'DELETE',
         credentials: 'include',
-      }).catch(() => {});
-    } catch {}
+      }).catch(() => { });
+    } catch { }
   };
 
   // ---- Automation Mutations ----
- const toggleAutomation = (id: string) => {
- let nextState = false;
- setAutomations((prev) =>
- prev.map((a) => {
- if (a.id === id) {
- nextState = !a.active;
- return { ...a, active: nextState };
- }
- return a;
- })
- );
- fetch(`/api/automations/${id}`, {
- method: 'PATCH',
- headers: { 'Content-Type': 'application/json' },
- credentials: 'include',
- body: JSON.stringify({ active: nextState }),
- }).catch(() => {});
- showToast('Automation rule toggled');
- };
-
- const addAutomation = (autoData: Partial<AutomationRule> & { name: string; when: string; then: string }) => {
- const newAuto: AutomationRule = {
- id: 'auto_' + Date.now(),
- name: autoData.name,
- active: autoData.active !== undefined ? autoData.active : true,
- when: autoData.when,
- condition: autoData.condition || null,
- then: autoData.then,
- icon: autoData.icon || '',
- color: autoData.color || '#FF5500',
- type: autoData.type || 'standard',
- executionCount: autoData.executionCount || 0,
- lastRun: autoData.lastRun || 'Never',
- };
- setAutomations((prev) => [newAuto, ...prev]);
- fetch('/api/automations', {
- method: 'POST',
- headers: { 'Content-Type': 'application/json' },
- credentials: 'include',
- body: JSON.stringify(newAuto),
- }).catch(() => {});
- showToast(`Automation "${newAuto.name}" created`);
- };
-
- const updateAutomation = (id: string, updates: Partial<AutomationRule>) => {
- setAutomations((prev) => prev.map((a) => (a.id === id ? { ...a, ...updates } : a)));
- fetch(`/api/automations/${id}`, {
- method: 'PATCH',
- headers: { 'Content-Type': 'application/json' },
- credentials: 'include',
- body: JSON.stringify(updates),
- }).catch(() => {});
- };
-
- const deleteAutomation = (id: string) => {
- setAutomations((prev) => prev.filter((a) => a.id !== id));
- fetch(`/api/automations/${id}`, {
- method: 'DELETE',
- credentials: 'include',
- }).catch(() => {});
- showToast('Automation deleted');
- };
-
- const addDeal = (dealData: Omit<CrmDeal, 'id' | 'lastActivity'>) => {
-  const numericValue = typeof dealData.value === 'number'
-    ? dealData.value
-    : parseFloat(String(dealData.value || '').replace(/[^0-9.-]/g, '')) || 0;
-  const newDeal: CrmDeal = {
-    id: 'd_' + Date.now(),
-    title: dealData.title,
-    client: dealData.client,
-    value: dealData.value,
-    stage: dealData.stage,
-    owner: dealData.owner,
-    probability: dealData.probability,
-    notes: dealData.notes,
-    contactEmail: dealData.contactEmail,
-    lastActivity: 'Just now',
+  const toggleAutomation = (id: string) => {
+    let nextState = false;
+    setAutomations((prev) =>
+      prev.map((a) => {
+        if (a.id === id) {
+          nextState = !a.active;
+          return { ...a, active: nextState };
+        }
+        return a;
+      })
+    );
+    fetch(`/api/automations/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ active: nextState }),
+    }).catch(() => { });
+    showToast('Automation rule toggled');
   };
-  setCrm((prev) => ({
-    ...prev,
-    deals: [newDeal, ...prev.deals],
-  }));
-  addAuditEntry(user.name, 'crm.deal.created', newDeal.title, `Added deal for ${newDeal.client} valued at ${newDeal.value}`);
 
-  const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
-    ? activeWorkspaceId
-    : (workspaces?.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
+  const addAutomation = (autoData: Partial<AutomationRule> & { name: string; when: string; then: string }) => {
+    const newAuto: AutomationRule = {
+      id: 'auto_' + Date.now(),
+      name: autoData.name,
+      active: autoData.active !== undefined ? autoData.active : true,
+      when: autoData.when,
+      condition: autoData.condition || null,
+      then: autoData.then,
+      icon: autoData.icon || '',
+      color: autoData.color || '#FF5500',
+      type: autoData.type || 'standard',
+      executionCount: autoData.executionCount || 0,
+      lastRun: autoData.lastRun || 'Never',
+    };
+    setAutomations((prev) => [newAuto, ...prev]);
+    fetch('/api/automations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(newAuto),
+    }).catch(() => { });
+    showToast(`Automation "${newAuto.name}" created`);
+  };
 
-  fetch('/api/crm/deals', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      workspaceId: wsId,
+  const updateAutomation = (id: string, updates: Partial<AutomationRule>) => {
+    setAutomations((prev) => prev.map((a) => (a.id === id ? { ...a, ...updates } : a)));
+    fetch(`/api/automations/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(updates),
+    }).catch(() => { });
+  };
+
+  const deleteAutomation = (id: string) => {
+    setAutomations((prev) => prev.filter((a) => a.id !== id));
+    fetch(`/api/automations/${id}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    }).catch(() => { });
+    showToast('Automation deleted');
+  };
+
+  const addDeal = (dealData: Omit<CrmDeal, 'id' | 'lastActivity'>) => {
+    const numericValue = typeof dealData.value === 'number'
+      ? dealData.value
+      : parseFloat(String(dealData.value || '').replace(/[^0-9.-]/g, '')) || 0;
+    const newDeal: CrmDeal = {
+      id: 'd_' + Date.now(),
       title: dealData.title,
-      company: dealData.client,
-      value: numericValue,
-      currency: 'USD',
-      stage: dealData.stage || 'lead',
-      contactEmail: dealData.contactEmail,
+      client: dealData.client,
+      value: dealData.value,
+      stage: dealData.stage,
+      owner: dealData.owner,
+      probability: dealData.probability,
       notes: dealData.notes,
-    }),
-  })
-    .then(async (res) => {
-      if (res.ok) {
-        const data = await res.json().catch(() => null);
-        const serverDeal = data?.data?.deal || data?.deal;
-        if (serverDeal?.id) {
+      contactEmail: dealData.contactEmail,
+      lastActivity: 'Just now',
+    };
+    setCrm((prev) => ({
+      ...prev,
+      deals: [newDeal, ...prev.deals],
+    }));
+    addAuditEntry(user.name, 'crm.deal.created', newDeal.title, `Added deal for ${newDeal.client} valued at ${newDeal.value}`);
+
+    const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
+      ? activeWorkspaceId
+      : (workspaces?.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
+
+    fetch('/api/crm/deals', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        workspaceId: wsId,
+        title: dealData.title,
+        company: dealData.client,
+        value: numericValue,
+        currency: 'USD',
+        stage: dealData.stage || 'lead',
+        contactEmail: dealData.contactEmail,
+        notes: dealData.notes,
+      }),
+    })
+      .then(async (res) => {
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          const serverDeal = data?.data?.deal || data?.deal;
+          if (serverDeal?.id) {
+            setCrm((prev) => ({
+              ...prev,
+              deals: prev.deals.map((d) => (d.id === newDeal.id ? { ...d, id: serverDeal.id } : d)),
+            }));
+          }
+          showToast(`Deal "${newDeal.title}" created`);
+        } else {
           setCrm((prev) => ({
             ...prev,
-            deals: prev.deals.map((d) => (d.id === newDeal.id ? { ...d, id: serverDeal.id } : d)),
+            deals: prev.deals.filter((d) => d.id !== newDeal.id),
           }));
+          showToast('Failed to save deal to server');
         }
-        showToast(`Deal "${newDeal.title}" created`);
-      } else {
+      })
+      .catch(() => {
         setCrm((prev) => ({
           ...prev,
           deals: prev.deals.filter((d) => d.id !== newDeal.id),
         }));
-        showToast('Failed to save deal to server');
-      }
-    })
-    .catch(() => {
-      setCrm((prev) => ({
-        ...prev,
-        deals: prev.deals.filter((d) => d.id !== newDeal.id),
-      }));
-      showToast('Network error saving deal');
-    });
- };
-
- const updateDealStage = (dealId: string, stage: string) => {
-  setCrm((prev) => ({
-    ...prev,
-    deals: prev.deals.map((d) => (d.id === dealId ? { ...d, stage, lastActivity: 'Just now' } : d)),
-  }));
-  showToast('Deal stage updated');
-
-  const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
-    ? activeWorkspaceId
-    : (workspaces?.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
-
-  fetch('/api/crm/deals', {
-    method: 'PATCH',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      workspaceId: wsId,
-      id: dealId,
-      stage,
-    }),
-  }).catch(() => {});
- };
-
- const addContact = (contactData: Omit<CrmContact, 'id' | 'lastContact'>) => {
-  const newContact: CrmContact = {
-    id: 'c_' + Date.now(),
-    name: contactData.name,
-    company: contactData.company,
-    email: contactData.email,
-    phone: contactData.phone,
-    role: contactData.role,
-    status: contactData.status,
-    dealId: contactData.dealId,
-    notes: contactData.notes,
-    lastContact: 'Just now',
+        showToast('Network error saving deal');
+      });
   };
-  setCrm((prev) => ({
-    ...prev,
-    contacts: [newContact, ...prev.contacts],
-  }));
 
-  const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
-    ? activeWorkspaceId
-    : (workspaces?.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
+  const updateDealStage = (dealId: string, stage: string) => {
+    setCrm((prev) => ({
+      ...prev,
+      deals: prev.deals.map((d) => (d.id === dealId ? { ...d, stage, lastActivity: 'Just now' } : d)),
+    }));
+    showToast('Deal stage updated');
 
-  fetch('/api/crm/contacts', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      workspaceId: wsId,
+    const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
+      ? activeWorkspaceId
+      : (workspaces?.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
+
+    fetch('/api/crm/deals', {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        workspaceId: wsId,
+        id: dealId,
+        stage,
+      }),
+    }).catch(() => { });
+  };
+
+  const addContact = (contactData: Omit<CrmContact, 'id' | 'lastContact'>) => {
+    const newContact: CrmContact = {
+      id: 'c_' + Date.now(),
       name: contactData.name,
       company: contactData.company,
       email: contactData.email,
       phone: contactData.phone,
       role: contactData.role,
+      status: contactData.status,
       dealId: contactData.dealId,
       notes: contactData.notes,
-    }),
-  })
-    .then(async (res) => {
-      if (res.ok) {
-        const data = await res.json().catch(() => null);
-        const serverContact = data?.data?.contact || data?.contact;
-        if (serverContact?.id) {
+      lastContact: 'Just now',
+    };
+    setCrm((prev) => ({
+      ...prev,
+      contacts: [newContact, ...prev.contacts],
+    }));
+
+    const wsId = activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'
+      ? activeWorkspaceId
+      : (workspaces?.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
+
+    fetch('/api/crm/contacts', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        workspaceId: wsId,
+        name: contactData.name,
+        company: contactData.company,
+        email: contactData.email,
+        phone: contactData.phone,
+        role: contactData.role,
+        dealId: contactData.dealId,
+        notes: contactData.notes,
+      }),
+    })
+      .then(async (res) => {
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          const serverContact = data?.data?.contact || data?.contact;
+          if (serverContact?.id) {
+            setCrm((prev) => ({
+              ...prev,
+              contacts: prev.contacts.map((c) => (c.id === newContact.id ? { ...c, id: serverContact.id } : c)),
+            }));
+          }
+          showToast(`Contact "${newContact.name}" added`);
+        } else {
           setCrm((prev) => ({
             ...prev,
-            contacts: prev.contacts.map((c) => (c.id === newContact.id ? { ...c, id: serverContact.id } : c)),
+            contacts: prev.contacts.filter((c) => c.id !== newContact.id),
           }));
+          showToast('Failed to save contact to server');
         }
-        showToast(`Contact "${newContact.name}" added`);
-      } else {
+      })
+      .catch(() => {
         setCrm((prev) => ({
           ...prev,
           contacts: prev.contacts.filter((c) => c.id !== newContact.id),
         }));
-        showToast('Failed to save contact to server');
-      }
+        showToast('Network error saving contact');
+      });
+  };
+
+  const submitAgencyRequest = (req: { company: string; email: string; solutionType: string; requirements: string; privacyConsent: boolean }) => {
+    addAuditEntry(user.name, 'agency.request.submitted', req.company, `Requested ${req.solutionType}`);
+    const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
+    fetch('/api/agency/request-build', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        workspaceId: activeWorkspaceId,
+        companyName: req.company,
+        contactEmail: req.email,
+        requestedService: req.solutionType,
+        requirements: req.requirements,
+        privacyConsent: req.privacyConsent,
+        ageConfirmed: req.privacyConsent,
+        noticeVersion: PRIVACY_VERSION,
+      }),
     })
-    .catch(() => {
-      setCrm((prev) => ({
-        ...prev,
-        contacts: prev.contacts.filter((c) => c.id !== newContact.id),
-      }));
-      showToast('Network error saving contact');
-    });
- };
+      .then((res) => {
+        if (res.ok) {
+          showToast(`Request submitted for ${req.company}. Our agency lead will contact you within 24 hours `);
+        } else {
+          showToast(`Failed to submit request for ${req.company}`);
+        }
+      })
+      .catch(() => showToast(`Network error submitting agency request`));
+  };
 
- const submitAgencyRequest = (req: { company: string; email: string; solutionType: string; requirements: string; privacyConsent: boolean }) => {
- addAuditEntry(user.name, 'agency.request.submitted', req.company, `Requested ${req.solutionType}`);
- const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
- fetch('/api/agency/request-build', {
- method: 'POST',
- credentials: 'include',
- headers: {
- 'Content-Type': 'application/json',
- ...(token ? { Authorization: `Bearer ${token}` } : {}),
- },
- body: JSON.stringify({
- workspaceId: activeWorkspaceId,
- companyName: req.company,
- contactEmail: req.email,
- requestedService: req.solutionType,
- requirements: req.requirements,
- privacyConsent: req.privacyConsent,
- ageConfirmed: req.privacyConsent,
- noticeVersion: PRIVACY_VERSION,
- }),
- })
- .then((res) => {
- if (res.ok) {
- showToast(`Request submitted for ${req.company}. Our agency lead will contact you within 24 hours `);
- } else {
- showToast(`Failed to submit request for ${req.company}`);
- }
- })
- .catch(() => showToast(`Network error submitting agency request`));
- };
-
- return (
- <DashboardContext.Provider
- value={{
- currentPage,
- setCurrentPage,
- sidebarCollapsed,
- setSidebarCollapsed,
- mobileSidebarOpen,
- setMobileSidebarOpen,
- workspaces,
- activeWorkspaceId,
- activeWorkspace,
- switchWorkspace,
- fetchWorkspaces,
- syncTeamAndNotifications,
- workspace: { name: activeWorkspace?.name || INITIAL_WORKSPACE_SUMMARY.name, plan: user.activePlan?.planName || '' },
- activeModal,
- openModal,
- closeModal,
- commandPaletteOpen,
- openCommandPalette,
- closeCommandPalette,
- notificationsOpen,
- toggleNotifications,
- closeNotifications,
- ordisFloatingOpen,
- setOrdisFloatingOpen,
- toggleOrdisFloating,
- voiceMode,
- toggleVoiceMode,
- profilePanelEmployeeId,
- openProfilePanel,
- closeProfilePanel,
- selectedMeetingNotes,
- openMeetingNotes,
- genericModal,
- openGenericModal,
- closeGenericModal,
- toasts,
- showToast,
- removeToast,
- user,
- memberLimit,
- planLimits,
- employees,
- teams,
- invitations,
- projects,
- tasks,
- meetings,
- notifications,
- activity,
- automations,
- toggleAutomation,
- addAutomation,
- updateAutomation,
- deleteAutomation,
- documents,
- addDocument,
- updateDocument,
- deleteDocument,
- workflows,
- crm,
- customCrm: crm,
- addDeal,
- updateDealStage,
- addContact,
- submitAgencyRequest,
- integrations,
- toggleIntegration,
- webhooks,
- addWebhook,
- apiKeys,
- addApiKey,
- revokeApiKey,
- chatHistory,
- chatConversations, activeChatId, chatHistoryReady, chatHistoryStatus,
- newOrdisChat, selectOrdisChat, renameOrdisChat, deleteOrdisChat,
- clearChatHistory,
- workspaceSettings,
- updateWorkspaceSettings,
-   saveWorkspaceName,
-  updateWorkspaceName,
-teamSettings,
- updateTeamSettings,
- notificationSettings,
- updateNotificationSettings,
- meetingCalendarSettings,
- updateMeetingCalendarSettings,
- ordisSettings,
- updateOrdisSettings,
- resetSettingsToDefault,
- sendTestNotification,
- orgSettings,
- roles,
- auditLogs,
- auditLog: auditLogs,
- agents,
- ordisAgents: agents,
- addAuditEntry,
- fetchAuditLogs,
- addTask,
- updateTask,
- deleteTask,
- assignTask,
- updateTaskStatus,
- toggleTaskComplete,
- addProject,
- updateProject,
- deleteProject,
- addMeeting,
- updateMeeting,
- deleteMeeting,
- addEmployee,
- updateEmployee,
- removeEmployee,
- sendInvitation,
- revokeInvitation,
- acceptInvitation,
- declineInvitation,
- sendOrdisMessage,
- markNotificationsRead,
- groqApiKey,
- setGroqApiKey,
- ordisModel,
- setOrdisModel,
- aiEngineStatus,
- dynamicFeatures,
- setDynamicFeatures,
- seedEnterpriseDirectory,
- resetEnterpriseDirectory,
- redeemedCodes,
- redeemCode,
- getEmployee,
- getProject,
- getTasksForProject,
- getTasksForEmployee,
- getTasksByStatus,
- getUpcomingMeetings,
- getCompletedMeetings,
- updateOrgSettings,
- toggleAgent,
- updateUserPhoto,
- signOut: handleSignOut,
- }}
- >
- {children}
- </DashboardContext.Provider>
- );
+  return (
+    <DashboardContext.Provider
+      value={{
+        currentPage,
+        setCurrentPage,
+        sidebarCollapsed,
+        setSidebarCollapsed,
+        mobileSidebarOpen,
+        setMobileSidebarOpen,
+        workspaces,
+        activeWorkspaceId,
+        activeWorkspace,
+        switchWorkspace,
+        fetchWorkspaces,
+        syncTeamAndNotifications,
+        workspace: { name: activeWorkspace?.name || INITIAL_WORKSPACE_SUMMARY.name, plan: user.activePlan?.planName || '' },
+        activeModal,
+        openModal,
+        closeModal,
+        commandPaletteOpen,
+        openCommandPalette,
+        closeCommandPalette,
+        notificationsOpen,
+        toggleNotifications,
+        closeNotifications,
+        ordisFloatingOpen,
+        setOrdisFloatingOpen,
+        toggleOrdisFloating,
+        voiceMode,
+        toggleVoiceMode,
+        profilePanelEmployeeId,
+        openProfilePanel,
+        closeProfilePanel,
+        selectedMeetingNotes,
+        openMeetingNotes,
+        genericModal,
+        openGenericModal,
+        closeGenericModal,
+        toasts,
+        showToast,
+        removeToast,
+        user,
+        memberLimit,
+        planLimits,
+        employees,
+        teams,
+        invitations,
+        projects,
+        tasks,
+        meetings,
+        notifications,
+        activity,
+        automations,
+        toggleAutomation,
+        addAutomation,
+        updateAutomation,
+        deleteAutomation,
+        documents,
+        addDocument,
+        updateDocument,
+        deleteDocument,
+        workflows,
+        crm,
+        customCrm: crm,
+        addDeal,
+        updateDealStage,
+        addContact,
+        submitAgencyRequest,
+        integrations,
+        toggleIntegration,
+        webhooks,
+        addWebhook,
+        apiKeys,
+        addApiKey,
+        revokeApiKey,
+        chatHistory,
+        chatConversations, activeChatId, chatHistoryReady, chatHistoryStatus,
+        newOrdisChat, selectOrdisChat, renameOrdisChat, deleteOrdisChat,
+        clearChatHistory,
+        workspaceSettings,
+        updateWorkspaceSettings,
+        saveWorkspaceName,
+        updateWorkspaceName,
+        teamSettings,
+        updateTeamSettings,
+        notificationSettings,
+        updateNotificationSettings,
+        meetingCalendarSettings,
+        updateMeetingCalendarSettings,
+        ordisSettings,
+        updateOrdisSettings,
+        resetSettingsToDefault,
+        sendTestNotification,
+        orgSettings,
+        roles,
+        auditLogs,
+        auditLog: auditLogs,
+        agents,
+        ordisAgents: agents,
+        addAuditEntry,
+        fetchAuditLogs,
+        addTask,
+        updateTask,
+        deleteTask,
+        assignTask,
+        updateTaskStatus,
+        toggleTaskComplete,
+        addProject,
+        updateProject,
+        deleteProject,
+        addMeeting,
+        updateMeeting,
+        deleteMeeting,
+        addEmployee,
+        updateEmployee,
+        removeEmployee,
+        sendInvitation,
+        revokeInvitation,
+        acceptInvitation,
+        declineInvitation,
+        sendOrdisMessage,
+        markNotificationsRead,
+        groqApiKey,
+        setGroqApiKey,
+        ordisModel,
+        setOrdisModel,
+        aiEngineStatus,
+        dynamicFeatures,
+        setDynamicFeatures,
+        seedEnterpriseDirectory,
+        resetEnterpriseDirectory,
+        redeemedCodes,
+        redeemCode,
+        getEmployee,
+        getProject,
+        getTasksForProject,
+        getTasksForEmployee,
+        getTasksByStatus,
+        getUpcomingMeetings,
+        getCompletedMeetings,
+        updateOrgSettings,
+        toggleAgent,
+        updateUserPhoto,
+        signOut: handleSignOut,
+      }}
+    >
+      {children}
+    </DashboardContext.Provider>
+  );
 }
 
 export function useDashboard() {
- const context = useContext(DashboardContext);
- if (!context) {
- throw new Error('useDashboard must be used within a DashboardProvider');
- }
- return context;
+  const context = useContext(DashboardContext);
+  if (!context) {
+    throw new Error('useDashboard must be used within a DashboardProvider');
+  }
+  return context;
 }
 

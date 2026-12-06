@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { DashboardProvider } from '@/lib/dashboard/DashboardContext';
 import DashboardShell from '@/components/dashboard/DashboardShell';
 import { WorkHubProvider } from '@/lib/work-hub/WorkHubContext';
+import { clearClientAuthCache, fetchSessionShared } from '@/lib/auth/client-cache';
 import '@/styles/dashboard.css';
 
 export default function DashboardLayout({
@@ -16,57 +17,21 @@ export default function DashboardLayout({
 
     async function verifyAuth() {
       try {
-        const storedToken = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
-        const headers: Record<string, string> = {};
-        if (storedToken) {
-          headers['Authorization'] = `Bearer ${storedToken}`;
-        }
-
-        let res = await fetch('/api/auth/session', {
-          headers,
-          credentials: 'include',
-        });
-
-        // If initial check was not ok but we have a stored signed token, attempt to re-establish session
-        if (!res.ok && storedToken && storedToken.startsWith('cursis_usr_')) {
-          try {
-            const reAuthRes = await fetch('/api/auth/session', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              credentials: 'include',
-              body: JSON.stringify({ idToken: storedToken }),
-            });
-            if (reAuthRes.ok) {
-              res = await fetch('/api/auth/session', {
-                headers,
-                credentials: 'include',
-              });
-            }
-          } catch {}
-        }
+        const res = await fetchSessionShared({ maxAgeMs: 5000 });
+        if (!isMounted) return;
 
         if (res.status === 403) {
-          const data = await res.json().catch(() => ({}));
-          if (typeof window !== 'undefined') {
-            localStorage.removeItem('cursis_token');
-          }
+          clearClientAuthCache();
           await fetch('/api/auth/session', { method: 'DELETE' }).catch(() => {});
-          if (isMounted) {
-            window.location.href = data?.suspended ? '/login?suspended=true' : '/login';
-          }
+          window.location.href = res.suspended ? '/login?suspended=true' : '/login';
           return;
         }
 
         if (!res.ok) {
-          // Unauthenticated: clear stale local token and redirect to login
-          if (typeof window !== 'undefined') {
-            localStorage.removeItem('cursis_token');
-          }
+          clearClientAuthCache();
           await fetch('/api/auth/session', { method: 'DELETE' }).catch(() => {});
-          if (isMounted) {
-            const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/dashboard';
-            window.location.href = `/login?redirect=${encodeURIComponent(currentPath)}`;
-          }
+          const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/dashboard';
+          window.location.href = `/login?redirect=${encodeURIComponent(currentPath)}`;
         }
       } catch (err) {
         console.warn('Auth verification notice:', err);

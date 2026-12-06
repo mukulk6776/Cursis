@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 import { BRAND_NAME } from '@/lib/site';
 import { usePathname } from 'next/navigation';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { fetchSessionShared, readSessionHint } from '@/lib/auth/client-cache';
 
 
 export default function LandingNav() {
@@ -26,7 +27,18 @@ export default function LandingNav() {
     return () => observer.disconnect();
   }, [pathname]);
 
+  useLayoutEffect(() => {
+    const hint = readSessionHint();
+    if (hint) {
+      setIsAuthenticated(true);
+      setUserEmail(hint.email || null);
+    } else if (typeof window !== 'undefined' && localStorage.getItem('cursis_token')) {
+      setIsAuthenticated(true);
+    }
+  }, []);
+
   useEffect(() => {
+    let active = true;
     let ticking = false;
     const handleScroll = () => {
       if (!ticking) {
@@ -46,22 +58,22 @@ export default function LandingNav() {
     };
     window.addEventListener('keydown', handleKeyDown);
 
-    // Check if user is currently authenticated
-    fetch('/api/auth/session', { credentials: 'include' })
+    // Verify active session in background using shared deduplicated fetch
+    fetchSessionShared({ maxAgeMs: 30_000 })
       .then((res) => {
-        if (res.ok) return res.json();
-        return null;
-      })
-      .then((data) => {
-        if (data && (data.user || data.data?.user)) {
+        if (!active) return;
+        if (res.ok && res.user) {
           setIsAuthenticated(true);
-          const u = data.user || data.data?.user;
-          setUserEmail(u.email || null);
+          setUserEmail(res.user.email || null);
+        } else if (res.status === 401 || res.status === 403) {
+          setIsAuthenticated(false);
+          setUserEmail(null);
         }
       })
       .catch(() => {});
 
     return () => {
+      active = false;
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('keydown', handleKeyDown);
     };
@@ -151,7 +163,7 @@ export default function LandingNav() {
         <div className={`lp-nav-links ${mobileOpen ? 'lp-nav-open' : ''}`} id="lp-nav-links">
           {[
             { href: '/#ordis', selector: '#ordis', label: 'Try Ordis' },
-            { href: '/pricing', selector: '#main-content', label: 'Plans' },
+            { href: '/pricing', selector: '#main-content', label: 'Pricing' },
             { href: '/faq', selector: '#main-content', label: 'FAQ' },
             { href: '/compare', selector: '#main-content', label: 'Compare' },
           ].map((item) => (

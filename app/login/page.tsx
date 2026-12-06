@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { BRAND_NAME } from '@/lib/site';
 import { signInWithEmail, signInWithGoogle, handleGoogleRedirectResult } from '@/lib/auth/firebase';
+import { saveSessionHint } from '@/lib/auth/client-cache';
 import '@/styles/landing.css';
 import '@/styles/auth.css';
 import { ArrowRight, Eye, EyeOff, X } from 'lucide-react';
@@ -132,6 +133,7 @@ export default function LoginPage() {
 
       try {
         localStorage.setItem('cursis_token', token);
+        if (sessUser) saveSessionHint(sessUser);
         if (!dest.startsWith('/admin')) {
           sessionStorage.setItem('cursis_show_workspace_setup', 'true');
           localStorage.setItem('cursis_show_workspace_setup', 'true');

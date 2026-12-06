@@ -50,27 +50,52 @@ function renderPopupHtml(payload: {
     .card { max-width: 420px; width: 100%; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; box-shadow: 0 8px 24px rgba(0,0,0,0.06); }
     h1 { font-size: 18px; margin: 0 0 8px; }
     p { font-size: 14px; color: #4b5563; line-height: 1.5; margin: 0 0 18px; }
-    a { display: inline-block; padding: 8px 14px; border-radius: 8px; background: #FF5500; color: #fff; text-decoration: none; font-size: 13px; font-weight: 600; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    a, button { display: inline-block; padding: 8px 14px; border-radius: 8px; background: #18181b; color: #fff; text-decoration: none; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
   </style>
 </head>
 <body>
   <div class="card">
     <h1>${escapeHtml(title)}</h1>
     <p>${bodyMsg}</p>
-    <a href="${safeHref}">Return to Cursis</a>
+    <div class="actions">
+      <button type="button" onclick="window.close()">Close window</button>
+      <a href="${safeHref}">Return to Cursis</a>
+    </div>
   </div>
   <script>
     (function() {
       var msg = ${safeJson};
+      msg.ts = Date.now();
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          var ch = new BroadcastChannel('cursis_gcal_oauth');
+          ch.postMessage(msg);
+          ch.close();
+        }
+      } catch (e) {}
+      try {
+        localStorage.setItem('cursis_gcal_oauth_result', JSON.stringify(msg));
+      } catch (e) {}
       try {
         if (window.opener && !window.opener.closed) {
-          window.opener.postMessage(msg, window.location.origin);
-          setTimeout(function() { window.close(); }, 250);
-          return;
+          var targets = [window.location.origin];
+          if (window.location.hostname === 'cursis.in') targets.push('https://www.cursis.in');
+          if (window.location.hostname === 'www.cursis.in') targets.push('https://cursis.in');
+          for (var i = 0; i < targets.length; i++) {
+            try { window.opener.postMessage(msg, targets[i]); } catch (err) {}
+          }
         }
       } catch (e) {}
       if (msg.ok) {
-        setTimeout(function() { window.location.href = ${JSON.stringify(payload.returnTo || '/dashboard').replace(/</g, '\\u003c')}; }, 600);
+        setTimeout(function() {
+          try { window.close(); } catch (e) {}
+        }, 250);
+        setTimeout(function() {
+          if (!window.closed) {
+            window.location.href = ${JSON.stringify(payload.returnTo || '/dashboard').replace(/</g, '\\u003c')};
+          }
+        }, 1600);
       }
     })();
   </script>

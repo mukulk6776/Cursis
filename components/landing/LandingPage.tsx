@@ -3,6 +3,7 @@ import LandingNav from './LandingNav';
 import HeroSection from './HeroSection';
 import FeaturesSection from './FeaturesSection';
 import LazyOrdisDemo from './LazyOrdisDemo';
+import PricingSection from './PricingSection';
 import ComparisonSection from './ComparisonSection';
 import CtaSection from './CtaSection';
 import Footer from './Footer';
@@ -19,6 +20,7 @@ export default function LandingPage() {
           <div className="lp-section-header"><p className="lp-section-label">Meet Ordis</p><h2 className="lp-section-title" id="ordis-demo-heading">Your next step,<br />in plain sight.</h2><p className="lp-section-subtitle">Pick a question. See the answer. Then try it with your own work.</p><p className="lp-spotlight-note">Demo data · These examples use fixed answers.</p></div>
           <LazyOrdisDemo />
         </section>
+        <PricingSection />
         <ComparisonSection />
         <CtaSection />
       </main>

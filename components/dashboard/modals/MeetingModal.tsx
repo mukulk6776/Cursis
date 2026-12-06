@@ -11,6 +11,7 @@ import {
   normalizeMeetingUrl,
 } from '@/lib/meetings/links';
 import {
+  buildGoogleCalendarRedirectUrl,
   disconnectGoogleCalendar,
   fetchGoogleCalendarStatus,
   generateOrConnectGoogleMeetLink,
@@ -43,6 +44,7 @@ export default function MeetingModal() {
     googleEmail: null,
   });
   const [generatingMeetLink, setGeneratingMeetLink] = useState(false);
+  const [allowDirectConnect, setAllowDirectConnect] = useState(false);
 
   useEffect(() => {
     if (activeModal !== 'meeting-modal') return;
@@ -58,6 +60,7 @@ export default function MeetingModal() {
     setAgenda('');
     setNotes('');
     setGeneratingMeetLink(false);
+    setAllowDirectConnect(false);
 
     let cancelled = false;
     fetchGoogleCalendarStatus(activeWorkspaceId).then((status) => {
@@ -115,11 +118,18 @@ export default function MeetingModal() {
 
       if (!res.ok || !res.meetingUrl) {
         const errMsg = res.error || 'Could not generate Google Meet link.';
+        setAllowDirectConnect(
+          res.code === 'POPUP_BLOCKED' ||
+          res.code === 'POPUP_NAVIGATION_FAILED' ||
+          res.code === 'OAUTH_CANCELED' ||
+          res.code === 'OAUTH_TIMEOUT'
+        );
         setUrlError(errMsg);
         showToast(errMsg);
         return;
       }
 
+      setAllowDirectConnect(false);
       setMeetingUrl(res.meetingUrl);
       setPlatform('google_meet');
       setUrlError('');
@@ -316,7 +326,29 @@ export default function MeetingModal() {
               {urlError ? (
                 <div style={{ fontSize: '12px', color: 'var(--c-error)', marginTop: '6px', fontWeight: 600 }}>
                   {urlError}
-                  {providerHelper && (
+                  {platform === 'google_meet' && (allowDirectConnect || gcalStatus.configured) && (
+                    <div style={{ marginTop: '6px', display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+                      {allowDirectConnect && (
+                        <a
+                          href={buildGoogleCalendarRedirectUrl(activeWorkspaceId)}
+                          style={{ color: 'var(--text-primary)', fontWeight: 700, textDecoration: 'underline', fontSize: '11.5px' }}
+                        >
+                          Connect Google Calendar in this tab instead →
+                        </a>
+                      )}
+                      {providerHelper && (
+                        <a
+                          href={providerHelper.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: 'var(--c-brand-text)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px', textDecoration: 'underline', fontSize: '11.5px' }}
+                        >
+                          {providerHelper.label} <ArrowUpRight size={12} aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  )}
+                  {platform !== 'google_meet' && providerHelper && (
                     <div style={{ marginTop: '4px' }}>
                       <a
                         href={providerHelper.href}

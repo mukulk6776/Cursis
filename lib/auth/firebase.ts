@@ -13,6 +13,7 @@ import {
 
 import { withAuthTimeout } from "./timeout";
 import { PRIVACY_VERSION } from "@/lib/privacy/config";
+import { clearClientAuthCache, saveSessionHint } from "./client-cache";
 
 export type { FirebaseUser };
 
@@ -135,6 +136,7 @@ export async function signInWithEmail(email: string, pass: string, verificationC
   if (typeof window !== 'undefined' && token) {
     try {
       localStorage.setItem('cursis_token', token);
+      saveSessionHint(user);
       // SECURITY: Do NOT set cursis_session via document.cookie here.
       // The server sets it with httpOnly+Secure flags. Client-side writes
       // would overwrite the httpOnly cookie, exposing it to XSS attacks.
@@ -209,6 +211,7 @@ export async function signUpWithEmail(
   if (typeof window !== 'undefined' && token) {
     try {
       localStorage.setItem('cursis_token', token);
+      saveSessionHint(user);
       // SECURITY: Do NOT set cursis_session via document.cookie here.
       // The server sets it with httpOnly+Secure flags. Client-side writes
       // would overwrite the httpOnly cookie, exposing it to XSS attacks.
@@ -332,9 +335,7 @@ export async function signOutUser(redirectPath: string = "/login?logout=true"): 
   }
 
   if (typeof window !== "undefined") {
-    try {
-      localStorage.removeItem('cursis_token');
-    } catch {}
+    clearClientAuthCache();
     window.location.href = redirectPath;
   }
 }

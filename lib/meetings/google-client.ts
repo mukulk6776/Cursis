@@ -4,6 +4,11 @@ export interface GoogleCalendarClientStatus {
   configured: boolean;
   connected: boolean;
   googleEmail?: string | null;
+  hasClientId?: boolean;
+  hasClientSecret?: boolean;
+  redirectUri?: string | null;
+  authError?: string | null;
+  statusCode?: number;
 }
 
 export interface GenerateGoogleMeetResult {
@@ -36,18 +41,43 @@ export async function fetchGoogleCalendarStatus(
       credentials: 'include',
       headers: getBearerHeaders(),
     });
-    if (!res.ok) {
-      return { configured: false, connected: false, googleEmail: null };
-    }
     const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        configured: false,
+        connected: false,
+        googleEmail: null,
+        statusCode: res.status,
+        authError: data?.error || `Google Calendar status check failed (HTTP ${res.status}).`,
+      };
+    }
     return {
       configured: Boolean(data?.configured),
       connected: Boolean(data?.connected),
       googleEmail: data?.googleEmail || null,
+      hasClientId: typeof data?.hasClientId === 'boolean' ? data.hasClientId : undefined,
+      hasClientSecret: typeof data?.hasClientSecret === 'boolean' ? data.hasClientSecret : undefined,
+      redirectUri: typeof data?.redirectUri === 'string' ? data.redirectUri : null,
+      authError: null,
+      statusCode: res.status,
     };
   } catch {
-    return { configured: false, connected: false, googleEmail: null };
+    return {
+      configured: false,
+      connected: false,
+      googleEmail: null,
+      authError: 'Network error checking Google Calendar status.',
+    };
   }
+}
+
+export function buildGoogleCalendarRedirectUrl(workspaceId?: string, returnTo?: string): string {
+  const params = new URLSearchParams({ popup: '0' });
+  if (workspaceId) params.set('workspaceId', workspaceId);
+  const targetPath =
+    returnTo || (typeof window !== 'undefined' ? window.location.pathname : '/dashboard');
+  if (targetPath) params.set('returnTo', targetPath);
+  return `/api/integrations/google-calendar/connect?${params.toString()}`;
 }
 
 export async function disconnectGoogleCalendar(workspaceId?: string): Promise<boolean> {
@@ -128,6 +158,11 @@ export async function connectGoogleCalendarPopup(workspaceId?: string): Promise<
     return { ok: false, error: 'Browser window unavailable.' };
   }
 
+  const startedAt = Date.now();
+  try {
+    localStorage.removeItem('cursis_gcal_oauth_result');
+  } catch {}
+
   // Open popup synchronously inside user click gesture so browsers don't block it.
   const popup = window.open(
     'about:blank',
@@ -139,7 +174,7 @@ export async function connectGoogleCalendarPopup(workspaceId?: string): Promise<
     return {
       ok: false,
       code: 'POPUP_BLOCKED',
-      error: 'Popup blocked by browser. Allow popups for this site and click again.',
+      error: 'Popup was blocked by your browser. Allow popups or use "Connect in this tab".',
     };
   }
 
@@ -181,9 +216,28 @@ export async function connectGoogleCalendarPopup(workspaceId?: string): Promise<
     let settled = false;
     let pollTimer: number | null = null;
     let timeoutTimer: number | null = null;
+    let statusInFlight = false;
+    let bc: BroadcastChannel | null = null;
+
+    const readStoredOAuthResult = () => {
+      try {
+        const raw = localStorage.getItem('cursis_gcal_oauth_result');
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed?.type !== 'cursis:google-calendar-connected') return null;
+        if (typeof parsed.ts === 'number' && parsed.ts < startedAt - 5000) return null;
+        return parsed;
+      } catch {
+        return null;
+      }
+    };
 
     const cleanup = () => {
       window.removeEventListener('message', onMessage);
+      window.removeEventListener('storage', onStorage);
+      if (bc) {
+        try { bc.close(); } catch {}
+      }
       if (pollTimer !== null) window.clearInterval(pollTimer);
       if (timeoutTimer !== null) window.clearTimeout(timeoutTimer);
     };
@@ -192,30 +246,67 @@ export async function connectGoogleCalendarPopup(workspaceId?: string): Promise<
       if (settled) return;
       settled = true;
       cleanup();
+      try { localStorage.removeItem('cursis_gcal_oauth_result'); } catch {}
+      try { if (!popup.closed) popup.close(); } catch {}
       resolve(result);
     };
 
-    const onMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return;
-      if (event.data?.type !== 'cursis:google-calendar-connected') return;
-
-      if (event.data.ok) {
-        finish({ ok: true, googleEmail: event.data.googleEmail || null });
+    const handlePayload = (payload: any) => {
+      if (payload?.type !== 'cursis:google-calendar-connected') return;
+      if (payload.ok) {
+        finish({ ok: true, googleEmail: payload.googleEmail || null });
       } else {
         finish({
           ok: false,
           code: 'GOOGLE_OAUTH_FAILED',
-          error: event.data.error || 'Google Calendar authorization failed.',
+          error: payload.error || 'Google Calendar authorization failed.',
         });
       }
     };
 
-    window.addEventListener('message', onMessage);
+    const isAllowedOrigin = (origin: string) =>
+      origin === window.location.origin ||
+      origin === 'https://cursis.in' ||
+      origin === 'https://www.cursis.in';
 
+    const onMessage = (event: MessageEvent) => {
+      if (!isAllowedOrigin(event.origin)) return;
+      handlePayload(event.data);
+    };
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== 'cursis_gcal_oauth_result' || !event.newValue) return;
+      try {
+        handlePayload(JSON.parse(event.newValue));
+      } catch {}
+    };
+
+    window.addEventListener('message', onMessage);
+    window.addEventListener('storage', onStorage);
+
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        bc = new BroadcastChannel('cursis_gcal_oauth');
+        bc.onmessage = (event) => handlePayload(event.data);
+      } catch {}
+    }
+
+    let ticks = 0;
     pollTimer = window.setInterval(async () => {
+      ticks += 1;
+      const stored = readStoredOAuthResult();
+      if (stored) {
+        handlePayload(stored);
+        return;
+      }
+
       if (popup.closed) {
         if (pollTimer !== null) window.clearInterval(pollTimer);
-        // Fallback status check in case browser COOP prevented window.opener postMessage
+        const storedAfterClose = readStoredOAuthResult();
+        if (storedAfterClose) {
+          handlePayload(storedAfterClose);
+          return;
+        }
         const status = await fetchGoogleCalendarStatus(workspaceId);
         if (status.connected) {
           finish({ ok: true, googleEmail: status.googleEmail || null });
@@ -223,11 +314,27 @@ export async function connectGoogleCalendarPopup(workspaceId?: string): Promise<
           finish({
             ok: false,
             code: 'OAUTH_CANCELED',
-            error: 'Google Calendar authorization window was closed before completing.',
+            error: status.authError || 'Google Calendar authorization window was closed before completing.',
           });
         }
+        return;
       }
-    }, 450);
+
+      // Periodically check server status even if browser COOP severed window.opener
+      if (ticks % 4 === 0 && !statusInFlight) {
+        statusInFlight = true;
+        fetchGoogleCalendarStatus(workspaceId)
+          .then((status) => {
+            if (status.connected) {
+              finish({ ok: true, googleEmail: status.googleEmail || null });
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            statusInFlight = false;
+          });
+      }
+    }, 500);
 
     timeoutTimer = window.setTimeout(() => {
       try { if (!popup.closed) popup.close(); } catch {}
@@ -264,14 +371,34 @@ export async function generateOrConnectGoogleMeetLink(input: {
   workspaceId?: string;
   currentStatus: GoogleCalendarClientStatus;
 }): Promise<GenerateGoogleMeetResult> {
-  const status = input.currentStatus;
+  let status = input.currentStatus;
+
+  if (!status.configured || status.authError) {
+    status = await fetchGoogleCalendarStatus(input.workspaceId);
+  }
+
+  if (status.authError) {
+    return {
+      ok: false,
+      code: status.statusCode === 401 ? 'UNAUTHORIZED' : 'STATUS_CHECK_FAILED',
+      error: status.authError,
+      status,
+    };
+  }
 
   if (!status.configured) {
+    const missingParts = [
+      status.hasClientId === false ? 'GOOGLE_OAUTH_CLIENT_ID' : null,
+      status.hasClientSecret === false ? 'GOOGLE_OAUTH_CLIENT_SECRET' : null,
+    ].filter(Boolean);
+    const missingText =
+      missingParts.length > 0
+        ? `missing ${missingParts.join(' and ')} on the live deployment — verify Production scope in Vercel and redeploy`
+        : 'missing GOOGLE_OAUTH_CLIENT_ID / GOOGLE_OAUTH_CLIENT_SECRET on the live deployment — redeploy Vercel after saving env vars';
     return {
       ok: false,
       code: 'GOOGLE_OAUTH_NOT_CONFIGURED',
-      error:
-        'Google Calendar OAuth is not configured on the server yet (missing GOOGLE_OAUTH_CLIENT_ID / GOOGLE_OAUTH_CLIENT_SECRET). Use "Open Google Meet to create a link" and paste it here, or pick Instant Video Room.',
+      error: `Google Calendar OAuth is not active on this deployment (${missingText}).`,
       status,
     };
   }

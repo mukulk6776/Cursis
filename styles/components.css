@@ -1000,13 +1000,15 @@ html[data-theme='dark'] .btn:hover {
   border-color: var(--border-strong);
 }
 
-html[data-theme='dark'] .btn-primary {
+html[data-theme='dark'] .btn-primary,
+html[data-theme='dark'] .btn-brand {
   background: var(--c-brand, #FF5500);
   color: #FFFFFF;
   border-color: var(--c-brand, #FF5500);
 }
 
-html[data-theme='dark'] .btn-primary:hover {
+html[data-theme='dark'] .btn-primary:hover,
+html[data-theme='dark'] .btn-brand:hover {
   background: var(--c-brand-hover, #FF6D24);
   color: #FFFFFF;
   border-color: var(--c-brand-hover, #FF6D24);

@@ -3,7 +3,7 @@ import WorkspaceFooterLink from './WorkspaceFooterLink';
 import CookiePreferenceButton from '@/components/CookiePreferenceButton';
 
 const groups = [
-  { title: 'Explore', links: [['/#features', 'Why Cursis'], ['/#ordis', 'Try Ordis'], ['/pricing', 'Plans'], ['/pay', 'Checkout'], ['/compare', 'Compare'], ['/faq', 'FAQ']] },
+  { title: 'Explore', links: [['/#features', 'Why Cursis'], ['/#ordis', 'Try Ordis'], ['/pricing', 'Pricing'], ['/pay', 'Checkout'], ['/compare', 'Compare'], ['/faq', 'FAQ']] },
   { title: 'People & ideas', links: [['/about', 'About'], ['/creators', 'For creators'], ['/blog', 'Blog'], ['/changelog', 'Changelog'], ['/social', 'Community'], ['/contact', 'Contact']] },
   { title: 'Legal', links: [['/privacy', 'Privacy Notice'], ['/privacy/rights', 'Privacy Centre'], ['/terms', 'Terms'], ['/refund-policy', 'Refund & Cancellation'], ['/shipping-policy', 'Digital Delivery'], ['/cookie-policy', 'Cookies'], ['/data-deletion', 'Data deletion'], ['/dmca', 'Copyright']] },
 ];
