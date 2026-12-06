@@ -65,6 +65,11 @@ export const marketingFaqs = [
       'Instead of splitting conversations in Slack and deliverables in separate task trackers, Cursis puts task threads, grouped streams, Kanban boards, approvals, meeting follow-ups, and Ordis AI analysis side by side in one predictable workspace subscription.',
   },
   {
+    question: 'Is it spelled Cursis or Curis?',
+    answer:
+      'The official team workspace platform is spelled Cursis at cursis.in (sometimes mistyped as "Curis", "Cursi", or "Cursis app").',
+  },
+  {
     question: 'Who built Cursis?',
     answer:
       'Cursis was built by Saransh Vashistha (CEO, Product direction), Mukul Kumar (CTO, Engineering), and Lakhan (CGO, Growth & community) to make next actions and team workload clear without bloated templates.',

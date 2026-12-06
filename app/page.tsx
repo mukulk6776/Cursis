@@ -4,7 +4,7 @@ import { PLAN_CATALOG } from '@/lib/plans';
 
 export const metadata = marketingMetadata(
     '',
-    'Cursis',
+    'Cursis — AI Workspace for Teams',
     'Cursis is an AI-powered workspace for teams—combining tasks, projects, meetings, planning, and an AI assistant to streamline your work.'
 );
 
@@ -43,15 +43,15 @@ const schema = {
         {
             '@type': 'WebSite',
             '@id': 'https://cursis.in/#website',
-            name: 'CURSIS',
-            alternateName: ['Cursis', 'cursis.in', 'cursis workspace', 'cursi', 'curis', 'cursisapp', 'curciss', 'team management', 'team management tools', 'ai team management', 'team management software', 'ai productivity tools', 'ai productivity app'],
+            name: 'Cursis',
+            alternateName: ['Cursis Workspace', 'cursis.in'],
             url: 'https://cursis.in/',
             publisher: { '@id': 'https://cursis.in/#organization' },
         },
         {
             '@type': 'SoftwareApplication',
             '@id': 'https://cursis.in/#software',
-            name: 'CURSIS',
+            name: 'Cursis',
             operatingSystem: 'Web',
             applicationCategory: 'BusinessApplication',
             url: 'https://cursis.in',
@@ -98,7 +98,7 @@ const schema = {
         {
             '@type': 'FAQPage',
             '@id': 'https://cursis.in/#faq',
-            mainEntity: marketingFaqs.slice(0, 5).map((item) => ({
+            mainEntity: marketingFaqs.slice(0, 6).map((item) => ({
                 '@type': 'Question',
                 name: item.question,
                 acceptedAnswer: {
