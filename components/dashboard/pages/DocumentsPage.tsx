@@ -414,8 +414,8 @@ export default function DocumentsPage() {
             const count = cat.id === 'all'
               ? documents.length
               : documents.filter((d) => {
-                  return `category:${d.category?.trim().toLowerCase()}` === cat.id;
-                }).length;
+                return `category:${d.category?.trim().toLowerCase()}` === cat.id;
+              }).length;
             const isActive = selectedCategory === cat.id;
 
             return (

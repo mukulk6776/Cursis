@@ -4,8 +4,8 @@ import { PLAN_CATALOG } from '@/lib/plans';
 
 export const metadata = marketingMetadata(
     '',
-    'CURSIS — Manage your team, not your templates',
-    'All-in-one AI team workspace combining tasks, projects, meeting notes, calendar, My Day focus planning, and Ordis AI. Starter ($9/mo), Pro ($20/mo), or Custom Business.'
+    'Cursis',
+    'Cursis is an AI-powered workspace for teams—combining tasks, projects, meetings, planning, and an AI assistant to streamline your work.'
 );
 
 const currency = process.env.SCHEMA_OFFER_CURRENCY;
@@ -17,7 +17,7 @@ const schema = {
         {
             '@type': 'Organization',
             '@id': 'https://cursis.in/#organization',
-            name: 'CURSIS',
+            name: 'Cursis',
             alternateName: ['Cursis'],
             url: 'https://cursis.in',
             logo: {
@@ -30,6 +30,7 @@ const schema = {
                 { '@type': 'Person', name: 'Saransh Vashistha', jobTitle: 'CEO · Product direction' },
                 { '@type': 'Person', name: 'Mukul Kumar', jobTitle: 'CTO · Engineering' },
                 { '@type': 'Person', name: 'Lakhan', jobTitle: 'CGO · Growth & community' },
+                { '@type': 'Person', name: 'Abhinaba', jobTitle: 'CMO · Marketing' },
             ],
             contactPoint: {
                 '@type': 'ContactPoint',
@@ -43,7 +44,7 @@ const schema = {
             '@type': 'WebSite',
             '@id': 'https://cursis.in/#website',
             name: 'CURSIS',
-            alternateName: ['Cursis', 'cursis.in'],
+            alternateName: ['Cursis', 'cursis.in', 'cursis workspace', 'cursi', 'curis', 'cursisapp', 'curciss', 'team management', 'team management tools', 'ai team management', 'team management software', 'ai productivity tools', 'ai productivity app'],
             url: 'https://cursis.in/',
             publisher: { '@id': 'https://cursis.in/#organization' },
         },

@@ -1228,33 +1228,33 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     }
   };
 
- // Hydrate and sync authenticated user, workspaces, and entities concurrently on mount
- useEffect(() => {
-   if (typeof window !== 'undefined') {
-     try {
-       const params = new URLSearchParams(window.location.search);
-       const gcalState = params.get('gcal');
-       const gcalError = params.get('gcal_error');
-       if (gcalState === 'connected') {
-         showToast('Google Calendar connected. You can now generate Google Meet links.');
-         params.delete('gcal');
-       } else if (gcalError) {
-         showToast(gcalError);
-         params.delete('gcal_error');
-       }
-       if (gcalState || gcalError) {
-         const nextSearch = params.toString();
-         const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash || ''}`;
-         window.history.replaceState(null, '', nextUrl);
-       }
-     } catch {}
-   }
+  // Hydrate and sync authenticated user, workspaces, and entities concurrently on mount
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const gcalState = params.get('gcal');
+        const gcalError = params.get('gcal_error');
+        if (gcalState === 'connected') {
+          showToast('Google Calendar connected. You can now generate Google Meet links.');
+          params.delete('gcal');
+        } else if (gcalError) {
+          showToast(gcalError);
+          params.delete('gcal_error');
+        }
+        if (gcalState || gcalError) {
+          const nextSearch = params.toString();
+          const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash || ''}`;
+          window.history.replaceState(null, '', nextUrl);
+        }
+      } catch { }
+    }
 
-   const hint = readSessionHint();
-   const savedWs =
-     (typeof window !== 'undefined' ? localStorage.getItem('cursis_active_workspace_id') : null) ||
-     hint?.workspaceId;
-   const validSavedWs = savedWs && savedWs !== 'ws_default' && savedWs !== 'ws_public' ? savedWs : null;
+    const hint = readSessionHint();
+    const savedWs =
+      (typeof window !== 'undefined' ? localStorage.getItem('cursis_active_workspace_id') : null) ||
+      hint?.workspaceId;
+    const validSavedWs = savedWs && savedWs !== 'ws_default' && savedWs !== 'ws_public' ? savedWs : null;
 
     void refreshSessionProfile({ initial: true });
     void fetchWorkspaces();
