@@ -24,6 +24,7 @@ export interface CachedSessionHint {
   workspaceRole?: User['workspaceRole'];
   platformRole?: 'admin' | 'user';
   activePlan?: ActivePlanSummary | null;
+  hasPaidAccess?: boolean;
   title?: string;
   department?: string;
   skills?: string[];
@@ -71,6 +72,10 @@ export function saveSessionHint(user: any): void {
       workspaceRole: user.workspaceRole || user.role || undefined,
       platformRole: user.platformRole === 'admin' ? 'admin' : 'user',
       activePlan: user.activePlan ?? null,
+      hasPaidAccess:
+        typeof user.hasPaidAccess === 'boolean'
+          ? user.hasPaidAccess
+          : Boolean(user.activePlan && user.activePlan.status === 'active'),
       title: user.title,
       department: user.department,
       skills: Array.isArray(user.skills) ? user.skills.slice(0, 8) : undefined,

@@ -1088,10 +1088,16 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         }
         return;
       }
-      if (res.ok && res.user) {
-        const sessUser = res.user;
-        if (sessUser) {
-          const displayName = sessUser.displayName || sessUser.email.split('@')[0];
+        if (res.ok && res.user) {
+          const sessUser = res.user;
+          if (sessUser) {
+            const hasPaid = Boolean(
+              sessUser.hasPaidAccess || (sessUser.activePlan && sessUser.activePlan.status === 'active')
+            );
+            if (!hasPaid && typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('cursis:paid-access-revoked'));
+            }
+            const displayName = sessUser.displayName || sessUser.email.split('@')[0];
           const initials = displayName
             .split(' ')
             .filter(Boolean)
@@ -1129,6 +1135,9 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
             planTier: userPlanTier,
             platformRole: sessUser.platformRole === 'admin' ? 'admin' : 'user',
             activePlan: sessUser.activePlan ?? null,
+            hasPaidAccess: Boolean(
+              sessUser.hasPaidAccess || (sessUser.activePlan && sessUser.activePlan.status === 'active')
+            ),
             workspaceRole: userWorkspaceRole,
           };
 

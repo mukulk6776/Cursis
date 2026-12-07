@@ -1,6 +1,4 @@
-import { isFounderEmail } from '@/lib/auth/founder';
 import {
-  MAX_TEAM_MEMBERS,
   type UserPlanSubscription,
   type WorkspaceTier,
 } from '@/lib/db/types';
@@ -13,6 +11,7 @@ export interface PlanLimits {
   id: PlanKey;
   name: string;
   subtitle: string;
+  isPaid: boolean;
   priceUsd: number | null; // null = Contact Us / custom quote
   originalPriceUsd?: number;
   priceInr?: number | null;
@@ -28,30 +27,28 @@ export interface PlanLimits {
 }
 
 export const PLAN_CATALOG: Record<PlanKey, PlanLimits> = {
+  // Internal sentinel when an account/workspace has no active paid subscription.
+  // Never exposed publicly or granted workspace access.
   free: {
     id: 'free',
-    name: 'Free Preview',
-    subtitle: 'Trial workspace preview before upgrading to Starter or Pro',
-    priceUsd: 0,
-    priceInr: 0,
-    maxMembers: MAX_TEAM_MEMBERS, // 4
-    maxProjects: 3,
-    maxTasksPerProject: 5,
+    name: 'No Active Plan',
+    subtitle: 'Choose Starter, Pro, or Business to activate a Cursis workspace',
+    isPaid: false,
+    priceUsd: null,
+    priceInr: null,
+    maxMembers: 0,
+    maxProjects: 0,
+    maxTasksPerProject: 0,
     hasOrdisAi: false,
     hasMyDay: false,
-    features: [
-      'Up to 4 team members',
-      'Up to 3 projects',
-      'Up to 5 tasks per project',
-      'Tasks, Projects, Calendar, Meetings & Inbox',
-      'Documents, CRM, Analytics & Settings',
-    ],
-    excludedFeatures: ['No access to Ordis AI', 'No access to My Day feature'],
+    features: [],
+    excludedFeatures: ['Active paid plan required to access workspaces'],
   },
   starter: {
     id: 'starter',
     name: 'Starter Plan',
     subtitle: 'For individuals and small teams',
+    isPaid: true,
     priceUsd: 9,
     originalPriceUsd: 19,
     priceInr: 749,
@@ -74,6 +71,7 @@ export const PLAN_CATALOG: Record<PlanKey, PlanLimits> = {
     id: 'pro',
     name: 'Pro Plan',
     subtitle: 'For growing teams and startups',
+    isPaid: true,
     priceUsd: 20,
     originalPriceUsd: 39,
     priceInr: 1699,
@@ -96,6 +94,7 @@ export const PLAN_CATALOG: Record<PlanKey, PlanLimits> = {
     id: 'business',
     name: 'Business',
     subtitle: 'For established companies and organizations',
+    isPaid: true,
     priceUsd: null,
     priceInr: null,
     maxMembers: 100,
@@ -119,6 +118,22 @@ export const PLAN_CATALOG: Record<PlanKey, PlanLimits> = {
 };
 
 export const PUBLIC_PLANS = [PLAN_CATALOG.starter, PLAN_CATALOG.pro, PLAN_CATALOG.business] as const;
+
+export function isPaidPlanKey(tier?: WorkspaceTier | string | null): boolean {
+  const normalized = String(tier || '').trim().toLowerCase();
+  return normalized === 'starter' || normalized === 'pro' || normalized === 'business' || normalized === 'paid';
+}
+
+export function hasPaidPlanAccess(
+  tier?: WorkspaceTier | string | null,
+  _userEmail?: string | null,
+  activePlan?: ActivePlanSummary | null
+): boolean {
+  if (activePlan && activePlan.status === 'active') {
+    return isPaidPlanKey(activePlan.plan);
+  }
+  return isPaidPlanKey(tier);
+}
 
 /**
  * Resolves a user's active purchased or admin-assigned plan for display.
@@ -155,14 +170,11 @@ export function resolveActiveUserPlan(
 
 export function resolvePlanKey(
   tier?: WorkspaceTier | string | null,
-  userEmail?: string | null,
+  _userEmail?: string | null,
   activePlan?: ActivePlanSummary | null
 ): PlanKey {
   if (activePlan && activePlan.status === 'active') {
     return activePlan.plan;
-  }
-  if (userEmail && isFounderEmail(userEmail)) {
-    return 'pro';
   }
   const normalized = String(tier || 'free').trim().toLowerCase();
   if (normalized === 'business') return 'business';

@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { BRAND_NAME, SUPPORT_EMAIL } from '@/lib/site';
 import { PLAN_CATALOG, type PlanKey } from '@/lib/plans';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { clearClientAuthCache } from '@/lib/auth/client-cache';
 
 declare global {
   interface Window {
@@ -18,6 +19,7 @@ function PaymentCheckoutContent() {
   const searchParams = useSearchParams();
   const initialPlan = searchParams.get('plan')?.toLowerCase();
   const initialCurrency = searchParams.get('currency')?.toUpperCase() === 'USD' ? 'USD' : 'INR';
+  const isPlanRequired = searchParams.get('required') === '1';
 
   const [selectedPlanId, setSelectedPlanId] = useState<'starter' | 'pro'>(
     initialPlan === 'starter' ? 'starter' : 'pro'
@@ -28,6 +30,8 @@ function PaymentCheckoutContent() {
   const [customerPhone, setCustomerPhone] = useState('');
   const [workspaceName, setWorkspaceName] = useState('');
   const [workspaceId, setWorkspaceId] = useState('');
+  const [isSignedIn, setIsSignedIn] = useState(false);
+  const [hasPaidAccess, setHasPaidAccess] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -57,6 +61,8 @@ function PaymentCheckoutContent() {
       .then((data) => {
         const u = data?.data?.user || data?.user;
         if (u) {
+          setIsSignedIn(true);
+          setHasPaidAccess(Boolean(u.hasPaidAccess || (u.activePlan && u.activePlan.status === 'active')));
           setCustomerName((prev) => prev || u.displayName || u.name || '');
           setCustomerEmail((prev) => prev || u.email || '');
           if (u.workspaceId && u.workspaceId !== 'ws_default' && u.workspaceId !== 'ws_public') {
@@ -119,6 +125,8 @@ function PaymentCheckoutContent() {
         paidAt: verifyData.paidAt || new Date().toISOString(),
         isDemo: typeof verifyData.isDemo === 'boolean' ? verifyData.isDemo : isDemo,
       });
+      clearClientAuthCache();
+      setHasPaidAccess(true);
       setPaymentSuccess(true);
       setIsLoading(false);
     } catch (err: any) {
@@ -478,11 +486,44 @@ function PaymentCheckoutContent() {
               <Link href="/pricing" className="btn btn-secondary btn-sm" style={{ fontWeight: 600 }}>
                 All Plans
               </Link>
-              <Link href="/dashboard" className="btn btn-secondary btn-sm" style={{ fontWeight: 600 }}>
-                Dashboard
-              </Link>
+              {hasPaidAccess && (
+                <Link href="/dashboard" className="btn btn-secondary btn-sm" style={{ fontWeight: 600 }}>
+                  Dashboard
+                </Link>
+              )}
+              {isSignedIn && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  style={{ fontWeight: 600 }}
+                  onClick={async () => {
+                    const { signOutUser } = await import('@/lib/auth/firebase');
+                    await signOutUser('/login');
+                  }}
+                >
+                  Sign Out
+                </button>
+              )}
             </div>
           </div>
+
+          {isPlanRequired && !hasPaidAccess && (
+            <div
+              style={{
+                maxWidth: '680px',
+                margin: '0 auto 20px',
+                padding: '12px 16px',
+                borderRadius: '10px',
+                border: '1px solid var(--border-color, #E5E7EB)',
+                background: 'var(--surface-card, #FFFFFF)',
+                fontSize: '13px',
+                color: 'var(--text-secondary)',
+                textAlign: 'center',
+              }}
+            >
+              A paid Starter or Pro plan is required to open a Cursis workspace. Complete checkout below for instant access.
+            </div>
+          )}
 
           <div style={{ textAlign: 'center', marginBottom: '26px' }}>
             <h1 style={{ fontSize: '30px', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--text-primary)', margin: '0 0 8px' }}>

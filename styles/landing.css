@@ -4947,505 +4947,397 @@ html[data-theme='dark'] .marketing-faq details p {
 }
 
 /* ==========================================================================
-   AUTHENTIC CURSIS NEO-BRUTALIST COMPACT PRICING SECTION (/ & /pricing)
+   MINIMAL PRICING SECTION (/ & /pricing)
    ========================================================================== */
 .lp-pricing-section {
-  max-width: 1120px;
-  padding-block: 56px;
+  max-width: 1020px;
+  padding-block: 72px;
 }
 
 .marketing-main .lp-pricing-section {
-  padding: 0 0 12px !important;
+  padding: 0 0 16px !important;
   max-width: none;
 }
 
 .lp-pricing-header {
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
-.lp-pricing-controls {
+.lp-min-controls {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 22px;
+  justify-content: center;
+  margin-bottom: 32px;
 }
 
-.lp-currency-toggle {
+.lp-min-currency {
   display: inline-flex;
-  padding: 4px;
-  background: #FFFFFF;
-  border: 2.5px solid #0A0A0A;
-  border-radius: 12px;
-  box-shadow: 3px 3px 0 #0A0A0A;
-  gap: 4px;
+  padding: 3px;
+  background: rgba(10, 10, 10, 0.05);
+  border: 1px solid rgba(10, 10, 10, 0.10);
+  border-radius: 10px;
+  gap: 2px;
 }
 
-.lp-currency-btn {
-  border: 2px solid transparent;
+.lp-min-currency-btn {
+  border: none;
   background: transparent;
-  color: #0A0A0A;
-  font-size: 12.5px;
-  font-weight: 800;
-  padding: 6px 14px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.lp-currency-btn:hover {
-  background: #FAF6EE;
-}
-
-.lp-currency-btn.active {
-  background: #FFCC00;
-  color: #0A0A0A;
-  border-color: #0A0A0A;
-}
-
-.lp-pricing-pill-note {
-  font-size: 13px;
-  font-weight: 700;
   color: #57534E;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
-.lp-pricing-groups {
+.lp-min-currency-btn:hover {
+  color: #0A0A0A;
+}
+
+.lp-min-currency-btn.active {
+  background: #FFFFFF;
+  color: #0A0A0A;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.lp-min-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
   align-items: stretch;
 }
 
-.lp-pricing-group {
-  border: 3px solid #0A0A0A;
-  border-radius: 22px;
-  box-shadow: 8px 8px 0 #0A0A0A;
-  padding: 26px;
+.lp-min-card {
+  background: #FFFFFF;
+  border: 1px solid rgba(10, 10, 10, 0.12);
+  border-radius: 16px;
+  padding: 28px 24px;
   display: flex;
   flex-direction: column;
   text-align: left;
   color: #0A0A0A;
+  transition: border-color 0.18s ease;
 }
 
-.lp-pricing-group-essentials {
-  background: #FFFFFF;
+.lp-min-card:hover {
+  border-color: rgba(10, 10, 10, 0.28);
 }
 
-.lp-pricing-group-ai {
-  background: #FFCC00;
+.lp-min-card-featured {
+  border: 1.5px solid #FF5500;
 }
 
-.lp-pricing-group-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
-  min-height: 48px;
-  margin-bottom: 20px;
+.lp-min-card-featured:hover {
+  border-color: #FF5500;
 }
 
-.lp-pricing-group-title {
-  font-size: 21px;
-  font-weight: 900;
-  letter-spacing: -0.03em;
-  line-height: 1.18;
-  color: #0A0A0A;
-  margin: 0;
-  max-width: 290px;
-}
-
-.lp-pricing-doodle {
-  flex-shrink: 0;
-}
-
-.lp-doodle-stroke { stroke: #0A0A0A; }
-.lp-doodle-ink { fill: #0A0A0A; }
-.lp-doodle-face { fill: #FFFFFF; }
-.lp-doodle-chip-warm { fill: #b9edcc; }
-.lp-doodle-chip-brand { fill: #FF5500; }
-
-.lp-pricing-cols {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-  flex: 1;
-}
-
-.lp-tier-col {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.lp-pricing-group-essentials .lp-tier-col + .lp-tier-col {
-  border-left: 2px dashed rgba(10, 10, 10, 0.16);
-  padding-left: 18px;
-}
-
-.lp-pricing-group-ai .lp-tier-col:first-child {
-  background: #FFFFFF;
-  border: 2.5px solid #0A0A0A;
-  border-radius: 16px;
-  box-shadow: 5px 5px 0 #0A0A0A;
-  padding: 16px;
-  margin: -6px 0;
-  color: #0A0A0A;
-}
-
-.lp-tier-head {
+.lp-min-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 8px;
   min-height: 26px;
+  margin-bottom: 14px;
 }
 
-.lp-tier-name {
-  font-size: 17px;
-  font-weight: 900;
+.lp-min-name {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
   color: #0A0A0A;
-  letter-spacing: -0.025em;
+  margin: 0;
 }
 
-.lp-tier-recommended {
-  font-size: 10.5px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+.lp-min-badge {
+  font-size: 11px;
+  font-weight: 600;
   padding: 2px 9px;
   border-radius: 999px;
-  background: #FF5500;
-  color: #0A0A0A;
-  border: 1.5px solid #0A0A0A;
-  line-height: 1.45;
+  background: rgba(255, 85, 0, 0.10);
+  color: #D9480F;
 }
 
-.lp-tier-save-chip {
-  font-size: 10.5px;
-  font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #b9edcc;
-  color: #0A0A0A;
-  border: 1.5px solid #0A0A0A;
-}
-
-.lp-tier-price-row {
+.lp-min-price-row {
   display: flex;
   align-items: baseline;
-  flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
-.lp-tier-price {
-  font-size: 32px;
-  font-weight: 900;
+.lp-min-price {
+  font-size: 36px;
+  font-weight: 800;
   line-height: 1.05;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
   color: #0A0A0A;
 }
 
-.lp-tier-price-custom {
-  font-size: 24px;
-  font-weight: 900;
+.lp-min-price-custom {
+  font-size: 30px;
 }
 
-.lp-tier-strike {
-  font-size: 14px;
-  font-weight: 700;
-  color: #78716C;
-  text-decoration: line-through;
-}
-
-.lp-tier-unit {
-  font-size: 11.5px;
-  color: #57534E;
-  font-weight: 700;
-}
-
-.lp-tier-desc {
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: #44403C;
+.lp-min-unit {
+  font-size: 13px;
   font-weight: 500;
-  margin: 0 0 14px;
-  min-height: 36px;
+  color: #78716C;
 }
 
-.lp-tier-btn {
+.lp-min-strike {
+  font-size: 14px;
+  font-weight: 500;
+  color: #A8A29E;
+  text-decoration: line-through;
+  margin-left: 2px;
+}
+
+.lp-min-desc {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #57534E;
+  margin: 0 0 20px;
+  min-height: 40px;
+}
+
+.lp-min-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 38px;
-  border-radius: 11px;
-  font-size: 13px;
-  font-weight: 800;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
   text-decoration: none !important;
-  border: 2.5px solid #0A0A0A;
-  box-shadow: 3.5px 3.5px 0 #0A0A0A;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
-  margin-bottom: 16px;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.lp-tier-btn:hover {
-  transform: translate(-1.5px, -1.5px);
-  box-shadow: 5px 5px 0 #0A0A0A;
-}
-
-.lp-tier-btn:active {
-  transform: translate(1.5px, 1.5px);
-  box-shadow: 2px 2px 0 #0A0A0A;
-}
-
-.lp-tier-btn-subtle {
-  background: #FAF6EE;
+.lp-min-btn-outline {
+  background: transparent;
+  border: 1px solid rgba(10, 10, 10, 0.18);
   color: #0A0A0A !important;
 }
 
-.lp-tier-btn-subtle:hover {
-  background: #FFCC00;
+.lp-min-btn-outline:hover {
+  background: #FAF6EE;
+  border-color: rgba(10, 10, 10, 0.36);
 }
 
-.lp-tier-btn-primary {
+.lp-min-btn-primary {
   background: #FF5500;
-  color: #0A0A0A !important;
+  border: 1px solid #FF5500;
+  color: #FFFFFF !important;
 }
 
-.lp-tier-btn-primary:hover {
-  background: #FF722B;
+.lp-min-btn-primary:hover {
+  background: #E04A00;
+  border-color: #E04A00;
 }
 
-.lp-tier-btn-outline {
-  background: #FFFFFF;
-  color: #0A0A0A !important;
+.lp-min-divider {
+  height: 1px;
+  background: rgba(10, 10, 10, 0.08);
+  margin: 20px 0;
 }
 
-.lp-tier-btn-outline:hover {
-  background: #FAF6EE;
-}
-
-.lp-tier-list-label {
-  font-size: 12px;
-  font-weight: 800;
-  color: #0A0A0A;
-  margin: 0 0 9px;
-}
-
-.lp-tier-list {
+.lp-min-list {
   list-style: none;
   padding: 0 !important;
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: 12.5px;
-  line-height: 1.4;
-  font-weight: 600;
-  color: #1C1917;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #44403C;
 }
 
-.lp-tier-list li {
+.lp-min-list li {
   display: flex;
   align-items: flex-start;
   gap: 8px;
 }
 
-.lp-tier-list li svg {
-  background: #b9edcc;
-  color: #0A0A0A;
-  border: 1.5px solid #0A0A0A;
-  border-radius: 4px;
-  width: 16px;
-  height: 16px;
-  padding: 1px;
-  margin-top: 1px;
+.lp-min-list li svg {
+  color: #78716C;
+  margin-top: 2px;
   flex-shrink: 0;
 }
 
-.lp-tier-stack-item {
-  flex-direction: column;
-  gap: 7px !important;
+.lp-min-card-featured .lp-min-list li svg {
+  color: #FF5500;
 }
 
-.lp-tier-stack-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.lp-tier-hub-strip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-left: 24px;
-  padding: 5px 8px;
-  background: #FAF6EE;
-  border: 2px solid #0A0A0A;
-  border-radius: 9px;
-}
-
-.lp-hub-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  background: #FFFFFF;
-  border: 1.5px solid #0A0A0A;
-  color: #0A0A0A;
-}
-
-.lp-hub-icon svg {
-  background: transparent !important;
-  border: none !important;
-  width: 12px !important;
-  height: 12px !important;
-  padding: 0 !important;
-  margin-top: 0 !important;
-}
-
-.lp-pricing-trust-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-  margin-top: 22px;
-  padding: 14px 18px;
-  border-radius: 14px;
-  background: #FAF6EE;
-  border: 2.5px solid #0A0A0A;
-  box-shadow: 5px 5px 0 #0A0A0A;
+.lp-min-note {
+  text-align: center;
+  margin: 24px 0 0;
   font-size: 13px;
-  color: #0A0A0A;
-  font-weight: 700;
+  color: #78716C;
 }
 
-.lp-pricing-compare-link {
+.lp-min-compare-link {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   color: #0A0A0A !important;
-  font-weight: 850;
+  font-weight: 600;
+  text-decoration: none !important;
+}
+
+.lp-min-compare-link:hover {
   text-decoration: underline !important;
   text-underline-offset: 3px;
 }
 
-.lp-pricing-compare-link:hover {
-  color: #FF5500 !important;
+.lp-min-policies {
+  text-align: center;
+  margin: 12px 0 40px;
+  font-size: 13px;
+  color: #78716C;
+  line-height: 1.6;
 }
 
-@media (max-width: 960px) {
-  .lp-pricing-groups {
-    grid-template-columns: 1fr;
-  }
+.lp-min-policies a {
+  color: #44403C;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-@media (max-width: 560px) {
-  .lp-pricing-cols {
-    grid-template-columns: 1fr;
-    gap: 24px;
-  }
-  .lp-pricing-group-essentials .lp-tier-col + .lp-tier-col {
-    border-left: none;
-    border-top: 2px dashed rgba(10, 10, 10, 0.16);
-    padding-left: 0;
-    padding-top: 18px;
-  }
-  .lp-pricing-group-ai .lp-tier-col:first-child {
-    margin: 0;
-  }
+.lp-min-faq {
+  max-width: 720px;
+  margin: 0 auto 24px;
+  padding-top: 28px;
+  border-top: 1px solid rgba(10, 10, 10, 0.10);
 }
 
-/* Warm Obsidian Dark Mode alignment for Compact Neo-Brutalist Pricing */
-html[data-theme='dark'] .lp-currency-toggle {
-  background: #1B1916;
-  border-color: rgba(245, 240, 230, 0.28);
-  box-shadow: 3px 3px 0 #000000;
-}
-
-html[data-theme='dark'] .lp-currency-btn {
-  color: #F5F0E6;
-}
-
-html[data-theme='dark'] .lp-currency-btn:hover {
-  background: #25221D;
-}
-
-html[data-theme='dark'] .lp-currency-btn.active {
-  background: #FFCC00;
-  color: #0A0A0A;
-  border-color: #0A0A0A;
-}
-
-html[data-theme='dark'] .lp-pricing-pill-note {
-  color: #C8C0B4;
-}
-
-html[data-theme='dark'] .lp-pricing-group-essentials {
-  background: #1B1916;
-  border-color: rgba(245, 240, 230, 0.26);
-  box-shadow: 7px 7px 0 #000000;
-  color: #F5F0E6;
-}
-
-html[data-theme='dark'] .lp-pricing-group-essentials .lp-pricing-group-title,
-html[data-theme='dark'] .lp-pricing-group-essentials .lp-tier-name,
-html[data-theme='dark'] .lp-pricing-group-essentials .lp-tier-price,
-html[data-theme='dark'] .lp-pricing-group-essentials .lp-tier-list-label,
-html[data-theme='dark'] .lp-pricing-group-essentials .lp-tier-list {
-  color: #F5F0E6;
-}
-
-html[data-theme='dark'] .lp-pricing-group-essentials .lp-tier-desc,
-html[data-theme='dark'] .lp-pricing-group-essentials .lp-tier-unit,
-html[data-theme='dark'] .lp-pricing-group-essentials .lp-tier-strike {
-  color: #C8C0B4;
-}
-
-html[data-theme='dark'] .lp-pricing-group-essentials .lp-tier-col + .lp-tier-col {
-  border-color: rgba(245, 240, 230, 0.20);
-}
-
-html[data-theme='dark'] .lp-pricing-group-essentials .lp-tier-btn-subtle {
-  background: #24211D;
-  color: #F5F0E6 !important;
-  border-color: rgba(245, 240, 230, 0.30);
-  box-shadow: 3.5px 3.5px 0 #000000;
-}
-
-html[data-theme='dark'] .lp-pricing-group-essentials .lp-tier-btn-subtle:hover {
-  background: #FFCC00;
-  color: #0A0A0A !important;
-  border-color: #0A0A0A;
-}
-
-html[data-theme='dark'] .lp-pricing-group-ai {
-  background: #FFCC00;
-  border-color: #0A0A0A;
-  box-shadow: 8px 8px 0 #000000;
+.lp-min-faq-heading {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0 0 12px;
   color: #0A0A0A;
 }
 
-html[data-theme='dark'] .lp-body .lp-pricing-group-ai .lp-tier-btn {
-  color: #0A0A0A !important;
-  box-shadow: 4px 4px 0 #0A0A0A;
+.lp-min-faq-list {
+  display: flex;
+  flex-direction: column;
 }
 
-html[data-theme='dark'] .lp-pricing-trust-bar {
-  background: #1B1916;
+.lp-min-faq-item {
+  border-bottom: 1px solid rgba(10, 10, 10, 0.08);
+  padding: 14px 0;
+}
+
+.lp-min-faq-item summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0A0A0A;
+  list-style: none;
+}
+
+.lp-min-faq-item p {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #57534E;
+}
+
+@media (max-width: 860px) {
+  .lp-min-grid {
+    grid-template-columns: 1fr;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+}
+
+/* Warm Obsidian Dark Mode alignment for Minimal Pricing */
+html[data-theme='dark'] .lp-min-currency {
+  background: rgba(245, 240, 230, 0.08);
+  border-color: rgba(245, 240, 230, 0.14);
+}
+
+html[data-theme='dark'] .lp-min-currency-btn {
+  color: #A8A29E;
+}
+
+html[data-theme='dark'] .lp-min-currency-btn:hover {
+  color: #F5F0E6;
+}
+
+html[data-theme='dark'] .lp-min-currency-btn.active {
+  background: #272420;
+  color: #F5F0E6;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme='dark'] .lp-min-card {
+  background: #181613;
+  border-color: rgba(245, 240, 230, 0.12);
+  color: #F5F0E6;
+}
+
+html[data-theme='dark'] .lp-min-card:hover {
   border-color: rgba(245, 240, 230, 0.24);
-  box-shadow: 5px 5px 0 #000000;
+}
+
+html[data-theme='dark'] .lp-min-card-featured {
+  background: #1D1A16;
+  border-color: #FF5500;
+}
+
+html[data-theme='dark'] .lp-min-card-featured:hover {
+  border-color: #FF6B24;
+}
+
+html[data-theme='dark'] .lp-min-name,
+html[data-theme='dark'] .lp-min-price,
+html[data-theme='dark'] .lp-min-faq-heading,
+html[data-theme='dark'] .lp-min-faq-item summary {
   color: #F5F0E6;
 }
 
-html[data-theme='dark'] .lp-body .lp-pricing-compare-link {
-  color: #FFCC00 !important;
+html[data-theme='dark'] .lp-min-badge {
+  background: rgba(255, 85, 0, 0.18);
+  color: #FF8747;
+}
+
+html[data-theme='dark'] .lp-min-desc,
+html[data-theme='dark'] .lp-min-unit,
+html[data-theme='dark'] .lp-min-list,
+html[data-theme='dark'] .lp-min-note,
+html[data-theme='dark'] .lp-min-policies,
+html[data-theme='dark'] .lp-min-faq-item p {
+  color: #C8C0B4;
+}
+
+html[data-theme='dark'] .lp-min-strike {
+  color: #78716C;
+}
+
+html[data-theme='dark'] .lp-min-divider,
+html[data-theme='dark'] .lp-min-faq,
+html[data-theme='dark'] .lp-min-faq-item {
+  border-color: rgba(245, 240, 230, 0.12);
+  background: transparent;
+}
+
+html[data-theme='dark'] .lp-min-divider {
+  background: rgba(245, 240, 230, 0.10);
+  border: none;
+}
+
+html[data-theme='dark'] .lp-min-btn-outline {
+  border-color: rgba(245, 240, 230, 0.22);
+  color: #F5F0E6 !important;
+}
+
+html[data-theme='dark'] .lp-min-btn-outline:hover {
+  background: rgba(245, 240, 230, 0.07);
+  border-color: rgba(245, 240, 230, 0.36);
+}
+
+html[data-theme='dark'] .lp-body .lp-min-compare-link,
+html[data-theme='dark'] .lp-min-policies a {
+  color: #F5F0E6 !important;
 }
 
 #main-content.marketing-main {

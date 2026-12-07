@@ -24,6 +24,7 @@ export interface User {
   workspaceRole?: string;
   platformRole?: 'admin' | 'user';
   activePlan?: ActivePlanSummary | null;
+  hasPaidAccess?: boolean;
   photoURL?: string | null;
   planTier?: 'standard';
 }

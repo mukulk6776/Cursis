@@ -110,9 +110,8 @@ export interface OrdisExecutionResult {
  */
 
 /**
- * Free Plan Ordis Handler:
- * Provides rich text reports, current status, guidance, and answers like ChatGPT.
- * Does not execute mutations or display action card buttons.
+ * Standard Plan Ordis Handler:
+ * Provides rich text reports, current status, guidance, and answers without executing live mutations.
  */
 function handleFreePlanOrdis(
  text: string,
@@ -253,7 +252,7 @@ I've structured the plan for your request:
   3. Notify relevant stakeholders and establish milestone timeline.
 
 ---
-*Free Plan Note: On the Free Plan, I operate in conversational text & reporting mode (like ChatGPT). To execute this live into your workspace with 1-click (automatically adding team members and dispatching tasks to your Kanban board), you can switch to **Ordis Pro** anytime using the toggle button in your dashboard.* `;
+*Note: On Standard text mode, I operate in conversational reporting mode. Upgrade to **Pro** ($20/mo) for full Ordis AI automation.* `;
 
   return {
    responseText: planText,
@@ -286,8 +285,8 @@ export function executeOrdisCommand(
   const crm = state.crm || { deals: [], contacts: [] };
   const activeWorkspace = state.activeWorkspace || { id: 'ws_main', name: "User's Workspace" } as any;
 
- // FREE PLAN: Text-only, conversational mode (reports, status, advice like ChatGPT)
- if (!isPaid) {
+  // Fallback conversational mode when AI automation is disabled
+  if (!isPaid) {
   const freeResult = handleFreePlanOrdis(text, lower, state);
   if (freeResult) return freeResult;
  }

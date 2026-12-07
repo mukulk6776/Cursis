@@ -6,6 +6,7 @@ import { isFounderEmail } from '@/lib/auth/founder';
 import { getCollection } from '@/lib/mongodb';
 import type { UserProfile } from '@/lib/db/types';
 import { resolveActiveUserPlan } from '@/lib/plans';
+import { resolveUserPaidAccess } from '@/lib/plans-server';
 
 export async function GET(request: Request) {
   try {
@@ -42,9 +43,6 @@ export async function GET(request: Request) {
           resolvedTier = 'free';
         }
       }
-      if (isFounderEmail(authUser.email) && resolvedTier === 'free' && !ownerDoc?.subscription) {
-        resolvedTier = 'pro';
-      }
 
       return {
         workspaceRole,
@@ -74,6 +72,18 @@ export async function POST(request: Request) {
     if (auth.errorResponse) return auth.errorResponse;
     const authUser = auth.user;
 
+    const usersCol = await getCollection<UserProfile>('users');
+    const userDoc = usersCol
+      ? await usersCol.findOne({ $or: [{ uid: authUser.uid }, { id: authUser.uid }] }, { projection: { subscription: 1 } })
+      : null;
+    const activePlan = resolveActiveUserPlan(userDoc?.subscription);
+    const paidAccess = activePlan
+      ? { hasPaidAccess: true }
+      : await resolveUserPaidAccess(authUser.uid, authUser.workspaceId, userDoc?.subscription, authUser.email);
+    if (!paidAccess.hasPaidAccess) {
+      return apiError('An active Starter, Pro, or Business plan is required to create a workspace.', 402);
+    }
+
     const body = await request.json().catch(() => ({}));
     if (!body.name || typeof body.name !== 'string' || !body.name.trim()) {
       return apiError('Workspace name is required', 400);
@@ -81,6 +91,7 @@ export async function POST(request: Request) {
 
     const workspaceId = await createWorkspace(authUser.uid, {
       ...body,
+      tier: activePlan?.plan || body.tier || 'starter',
       name: body.name.trim(),
     });
 

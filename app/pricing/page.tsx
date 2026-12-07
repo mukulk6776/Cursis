@@ -6,24 +6,24 @@ import { marketingMetadata } from '@/lib/seo/marketing';
 export const metadata = marketingMetadata(
   '/pricing',
   'Pricing',
-  'Simple flat workspace pricing for Cursis: Free ($0), Starter ($9/mo), Pro ($20/mo Recommended with Ordis AI & My Day), or Custom Business.'
+  'Flat workspace pricing for Cursis: Starter ($9/mo), Pro ($20/mo Recommended with Ordis AI & My Day), or Custom Business.'
 );
 
 const pricingFaqs = [
   {
-    question: 'What is the difference between Cursis Starter and Pro pricing?',
+    question: 'What is the difference between Cursis Starter and Pro?',
     answer:
-      'Starter ($9/mo launch price, regular $19) includes up to 6 team members, 10 projects, and 5 tasks per project. Pro ($20/mo launch price, regular $39) expands capacity to 10 members, unlimited projects and tasks, and unlocks both Ordis AI and the My Day focus planner.',
+      'Starter ($9/mo launch rate, regular $19) includes up to 6 members, 10 projects, and 5 tasks per project. Pro ($20/mo launch rate, regular $39) expands capacity to 10 members, unlimited projects and tasks, and unlocks Ordis AI and My Day.',
   },
   {
     question: 'Does Starter include Ordis AI or My Day?',
     answer:
-      'No. Ordis AI Copilot, My Day daily focus planning, and live Team Pulse are included starting on the Pro tier ($20/mo) and custom Business deployments.',
+      'No. Ordis AI Copilot, My Day daily focus planning, and Team Pulse are included on the Pro tier ($20/mo) and Custom Business deployments.',
   },
   {
     question: 'Who should choose Cursis Business?',
     answer:
-      'Organizations needing custom team setup (100+ seats), bespoke AI agents and workflows, dedicated Ordis AI configuration, custom dashboards, or dedicated onboarding can request a tailored quote via Contact Sales.',
+      'Teams needing 100+ seats, custom AI agents and workflows, dedicated Ordis configuration, custom dashboards, or dedicated onboarding can request a tailored quote via Contact Sales.',
   },
 ];
 
@@ -79,30 +79,28 @@ export default function Pricing() {
   return (
     <MarketingPage
       title="Simple, transparent pricing."
-      intro="Launch rates in USD or INR. Start free or upgrade anytime as your team grows."
-      nextStep="Ready to get started?"
+      intro="Flat workspace rates in USD or INR. Choose a plan for your team."
+      nextStep="Ready to activate your workspace?"
     >
       <PricingSection showHeader={false} />
 
-      <div className="marketing-card" style={{ marginTop: '20px', padding: '18px 22px' }}>
-        <p style={{ margin: 0, fontSize: '13.5px', lineHeight: 1.6 }}>
-          Payments are processed securely via Razorpay. Cancel anytime —{' '}
-          <Link href="/refund-policy">read our Cancellation &amp; Refund Policy</Link>,{' '}
-          <Link href="/shipping-policy">Digital Delivery Policy</Link>, and{' '}
-          <Link href="/terms">Terms of Service</Link>.
-        </p>
+      <div className="lp-min-policies">
+        Payments are processed via Razorpay ·{' '}
+        <Link href="/refund-policy">Refund Policy</Link> ·{' '}
+        <Link href="/shipping-policy">Digital Delivery</Link> ·{' '}
+        <Link href="/terms">Terms</Link>
       </div>
 
-      <section className="marketing-card" aria-labelledby="pricing-faq-heading" style={{ marginTop: '16px', padding: '20px 22px' }}>
-        <h2 id="pricing-faq-heading" style={{ margin: '0 0 12px', fontSize: '17px' }}>
-          Common questions about Cursis pricing
+      <section className="lp-min-faq" aria-labelledby="pricing-faq-heading">
+        <h2 id="pricing-faq-heading" className="lp-min-faq-heading">
+          Frequently asked questions
         </h2>
-        <div style={{ display: 'grid', gap: '12px' }}>
+        <div className="lp-min-faq-list">
           {pricingFaqs.map((item) => (
-            <div key={item.question}>
-              <h3 style={{ margin: '0 0 4px', fontSize: '14.5px' }}>{item.question}</h3>
-              <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--text-secondary, #575652)', lineHeight: 1.55 }}>{item.answer}</p>
-            </div>
+            <details key={item.question} className="lp-min-faq-item">
+              <summary>{item.question}</summary>
+              <p>{item.answer}</p>
+            </details>
           ))}
         </div>
       </section>

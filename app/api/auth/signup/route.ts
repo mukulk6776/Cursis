@@ -150,7 +150,7 @@ export async function POST(request: Request) {
     await clearRateLimit(clientIP);
 
     const platformRole: 'admin' | 'user' = isAdminCandidate && adminEmailVerified ? 'admin' : 'user';
-    const redirectTo = platformRole === 'admin' ? '/admin' : '/dashboard?setup=true';
+    const redirectTo = platformRole === 'admin' ? '/admin' : '/pay?plan=pro&required=1';
 
     const sessionPayload = {
       uid: user.uid,
@@ -184,7 +184,7 @@ export async function POST(request: Request) {
 
     const response = apiSuccess({
       message: 'Workspace account created successfully',
-      user: { ...sessionPayload, emailVerified: adminEmailVerified, activePlan: null },
+      user: { ...sessionPayload, emailVerified: adminEmailVerified, activePlan: null, hasPaidAccess: false },
       redirectTo,
       token,
     }, 201, { 'Cache-Control': 'private, no-store' });

@@ -5,6 +5,9 @@ export const runtime = 'nodejs';
 import { NextResponse } from 'next/server';
 import { apiSuccess, apiError } from '@/lib/api/response';
 import { verifySessionToken, isSessionRevoked } from '@/lib/auth/session';
+import { getCollection } from '@/lib/mongodb';
+import type { UserProfile } from '@/lib/db/types';
+import { resolveUserPaidAccess } from '@/lib/plans-server';
 import {
   createWorkspace,
   getUserWorkspaces,
@@ -29,6 +32,15 @@ export async function GET(request: Request) {
     const session = verifySessionToken(token);
     if (!session || await isSessionRevoked(session)) {
       return apiError('Invalid or expired session', 401);
+    }
+
+    const usersCol = await getCollection<UserProfile>('users');
+    const userDoc = usersCol
+      ? await usersCol.findOne({ $or: [{ uid: session.uid }, { id: session.uid }] }, { projection: { subscription: 1 } })
+      : null;
+    const paidAccess = await resolveUserPaidAccess(session.uid, session.workspaceId, userDoc?.subscription, session.email);
+    if (!paidAccess.hasPaidAccess) {
+      return apiError('An active Starter, Pro, or Business plan is required to create a workspace.', 402);
     }
 
     const workspaces = await getUserWorkspaces(session.uid);
@@ -62,6 +74,15 @@ export async function POST(request: Request) {
     const session = verifySessionToken(token);
     if (!session || await isSessionRevoked(session)) {
       return apiError('Invalid or expired session', 401);
+    }
+
+    const usersCol = await getCollection<UserProfile>('users');
+    const userDoc = usersCol
+      ? await usersCol.findOne({ $or: [{ uid: session.uid }, { id: session.uid }] }, { projection: { subscription: 1 } })
+      : null;
+    const paidAccess = await resolveUserPaidAccess(session.uid, session.workspaceId, userDoc?.subscription, session.email);
+    if (!paidAccess.hasPaidAccess) {
+      return apiError('An active Starter, Pro, or Business plan is required to create a workspace.', 402);
     }
 
     const body = await request.json().catch(() => ({}));

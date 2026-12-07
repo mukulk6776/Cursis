@@ -57,6 +57,9 @@ export default function SignupPage() {
 
   const getRedirectDestination = (serverRedirectTo?: string, platformRole?: 'admin' | 'user') => {
     const isAdmin = platformRole === 'admin' || serverRedirectTo === '/admin';
+    if (!isAdmin && serverRedirectTo && serverRedirectTo.startsWith('/pay')) {
+      return serverRedirectTo;
+    }
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const redirect = params.get('redirect');
@@ -73,7 +76,7 @@ export default function SignupPage() {
         }
       }
     }
-    return isAdmin ? '/admin' : '/dashboard?setup=true';
+    return isAdmin ? '/admin' : '/pay?plan=pro&required=1';
   };
 
   const exchangeTokenAndRedirect = async (authResult: {
@@ -244,8 +247,8 @@ export default function SignupPage() {
       </aside>
       <section className="auth-card auth-signup-card" aria-labelledby="signup-title">
         <Link href="/" className="auth-close" aria-label="Back to Cursis"><X size={16} /></Link>
-        <h1 id="signup-title">{method ? 'Complete your account' : 'Create your workspace'}</h1>
-        {method && <p className="auth-intro">One last step to get started.</p>}
+        <h1 id="signup-title">{method ? 'Complete your account' : 'Create your account'}</h1>
+        {method && <p className="auth-intro">Choose your paid plan right after creating your account.</p>}
 
         {statusMsg && <p className="auth-message auth-success" role="status">{statusMsg}</p>}
         {errorMsg && <p className="auth-message auth-error" role="alert">{errorMsg}</p>}
@@ -340,7 +343,7 @@ export default function SignupPage() {
               <span>I consent to account processing per the <Link href="/privacy" target="_blank">Privacy Notice</Link>.</span>
             </label>
             <button type="submit" className="auth-submit" disabled={loading || googleLoading}>
-              {method === 'google' ? (googleLoading ? 'Connecting…' : 'Continue with Google') : (loading ? 'Creating workspace…' : (verificationStep ? 'Verify & Create Workspace' : 'Create my free workspace'))}
+              {method === 'google' ? (googleLoading ? 'Connecting…' : 'Continue with Google') : (loading ? 'Creating account…' : (verificationStep ? 'Verify & Continue' : 'Continue to choose a plan'))}
               <ArrowRight size={16} aria-hidden="true" />
             </button>
             {method === 'email' && needsGoogleFallback && (

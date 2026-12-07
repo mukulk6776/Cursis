@@ -14,6 +14,7 @@ import { getCollection } from '@/lib/mongodb';
 import { inMemoryStore } from '@/lib/db/store';
 import type { PlatformRole, UserProfile } from '@/lib/db/types';
 import { resolveActiveUserPlan } from '@/lib/plans';
+import { resolveUserPaidAccess } from '@/lib/plans-server';
 import { checkRateLimit, recordAttempt, clearRateLimit, getClientIP } from '@/lib/auth/rateLimit';
 import { PrivacyError, accountBlocked, privacyDb } from '@/lib/privacy/core';
 import { EMAIL_REGEX } from '@/lib/db/team';
@@ -191,17 +192,28 @@ export async function POST(request: Request) {
     }
 
     const activePlan = resolveActiveUserPlan(user.subscription);
+    const paidAccess = await resolveUserPaidAccess(
+      user.uid,
+      user.activeWorkspaceId || `ws_${user.uid}`,
+      user.subscription,
+      user.email
+    );
+    const resolvedWorkspaceId = paidAccess.paidWorkspaceId || user.activeWorkspaceId || `ws_${user.uid}`;
     const sessionPayload = {
       uid: user.uid,
       email: user.email,
       displayName: user.displayName,
       role: user.role,
       platformRole,
-      workspaceId: user.activeWorkspaceId || `ws_${user.uid}`,
+      workspaceId: resolvedWorkspaceId,
       photoURL: user.photoURL,
       createdAt: Date.now(),
     };
-    const redirectTo = platformRole === 'admin' ? '/admin' : '/dashboard';
+    const redirectTo = platformRole === 'admin'
+      ? '/admin'
+      : paidAccess.hasPaidAccess
+        ? '/dashboard'
+        : '/pay?plan=pro&required=1';
 
     const token = createSessionToken(sessionPayload);
     const maxAgeSeconds = 60 * 60 * 24 * 7; // 7 days
@@ -224,7 +236,7 @@ export async function POST(request: Request) {
 
     const response = apiSuccess({
       message: 'Authentication successful',
-      user: { ...sessionPayload, activePlan, emailVerified },
+      user: { ...sessionPayload, activePlan, hasPaidAccess: paidAccess.hasPaidAccess, emailVerified },
       redirectTo,
       token,
     }, 200, { 'Cache-Control': 'private, no-store' });

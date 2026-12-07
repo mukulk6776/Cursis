@@ -12,6 +12,7 @@ import { verifySessionToken } from '@/lib/auth/token';
 import { isFounderEmail, getAuthorizedTitle, getAuthorizedRole, getAuthorizedDepartment } from '@/lib/auth/founder';
 import { isAdminEmail, isVerifiedAdminUser } from '@/lib/auth/admin';
 import { resolveActiveUserPlan } from '@/lib/plans';
+import { resolveUserPaidAccess } from '@/lib/plans-server';
 import { getCollection } from '@/lib/mongodb';
 import type { UserProfile } from '@/lib/db/types';
 import { PrivacyError, accountBlocked, recordAccountConsent } from '@/lib/privacy/core';
@@ -48,9 +49,11 @@ export async function GET(request: Request) {
     }
 
     const resolvedPhoto = profile?.photoURL || user.photoURL;
-    const workspaceId = profile?.activeWorkspaceId || profile?.workspaceIds?.[0] || user.workspaceId || `ws_${user.uid}`;
-    const workspaceRole = await getUserWorkspaceRole(user.uid, workspaceId);
+    const preferredWorkspaceId = profile?.activeWorkspaceId || profile?.workspaceIds?.[0] || user.workspaceId || `ws_${user.uid}`;
     const activePlan = resolveActiveUserPlan(profile?.subscription);
+    const paidAccess = await resolveUserPaidAccess(user.uid, preferredWorkspaceId, profile?.subscription, user.email);
+    const workspaceId = paidAccess.paidWorkspaceId || preferredWorkspaceId;
+    const workspaceRole = await getUserWorkspaceRole(user.uid, workspaceId);
     const platformRole = isVerifiedAdminUser(profile) ? 'admin' : 'user';
     const enrichedUser = {
       ...user,
@@ -59,9 +62,10 @@ export async function GET(request: Request) {
       platformRole,
       emailVerified: Boolean(profile?.emailVerified),
       activePlan,
+      hasPaidAccess: paidAccess.hasPaidAccess,
       photoURL: resolvedPhoto,
       avatar: resolvedPhoto,
-      workspaceId: profile?.activeWorkspaceId || profile?.workspaceIds?.[0] || user.workspaceId,
+      workspaceId,
       title: profile?.title || user.title || 'Team Member',
       department: profile?.department || user.department || 'Engineering',
       skills: profile?.skills || user.skills || ['General'],
@@ -205,9 +209,15 @@ export async function POST(request: Request) {
     }
     const sessionRole = isFounder ? ('owner' as const) : (existing?.role || 'member');
     const platformRole = isAdminAccount ? ('admin' as const) : ('user' as const);
-    const sessionWorkspaceId = existing?.activeWorkspaceId || existing?.workspaceIds?.[0] || `ws_${userUid}`;
+    const preferredWorkspaceId = existing?.activeWorkspaceId || existing?.workspaceIds?.[0] || `ws_${userUid}`;
     const activePlan = resolveActiveUserPlan(existing?.subscription);
-    const redirectTo = platformRole === 'admin' ? '/admin' : '/dashboard?setup=true';
+    const paidAccess = await resolveUserPaidAccess(userUid, preferredWorkspaceId, existing?.subscription, userEmail);
+    const sessionWorkspaceId = paidAccess.paidWorkspaceId || preferredWorkspaceId;
+    const redirectTo = platformRole === 'admin'
+      ? '/admin'
+      : paidAccess.hasPaidAccess
+        ? '/dashboard'
+        : '/pay?plan=pro&required=1';
 
     // If Google verified an email that previously had an unverified password row, drop the unverified password
     const preservePasswordHash = existing?.emailVerified ? existing?.passwordHash : (verifiedByProvider ? undefined : existing?.passwordHash);
@@ -268,7 +278,7 @@ export async function POST(request: Request) {
 
     const response = apiSuccess({
       message: 'Session established successfully',
-      user: { ...sessionPayload, emailVerified, activePlan },
+      user: { ...sessionPayload, emailVerified, activePlan, hasPaidAccess: paidAccess.hasPaidAccess },
       redirectTo,
       token: sessionToken,
     }, 200, { 'Cache-Control': 'private, no-store' });

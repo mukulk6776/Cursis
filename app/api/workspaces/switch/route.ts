@@ -4,6 +4,7 @@ export const runtime = 'nodejs';
 import { cookies } from 'next/headers';
 import { getAuthOrError, apiSuccess, apiError } from '@/lib/api/response';
 import { getUserWorkspaceRole } from '@/lib/auth/rbac';
+import { getWorkspacePlanLimits } from '@/lib/plans-server';
 import { createSessionToken, SessionPayload } from '@/lib/auth/token';
 import { getCollection } from '@/lib/mongodb';
 import { inMemoryStore } from '@/lib/db/store';
@@ -26,6 +27,11 @@ export async function POST(request: Request) {
     const targetRole = await getUserWorkspaceRole(authUser.uid, workspaceId, authUser.email);
     if (!targetRole) {
       return apiError('Forbidden: You are not an active member of the target workspace', 403);
+    }
+
+    const planLimits = await getWorkspacePlanLimits(workspaceId, authUser.email);
+    if (!planLimits.isPaid) {
+      return apiError('An active Starter, Pro, or Business plan is required to access this workspace.', 402);
     }
 
     // Update activeWorkspaceId in MongoDB users collection

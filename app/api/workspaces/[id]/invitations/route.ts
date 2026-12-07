@@ -9,6 +9,7 @@ import {
   isWorkspaceAdminOrOwner,
   EMAIL_REGEX,
 } from '@/lib/db/invitations';
+import { getWorkspacePlanLimits } from '@/lib/plans-server';
 
 export async function GET(
   request: Request,
@@ -35,6 +36,11 @@ export async function GET(
 
     if (!isAuth) {
       return apiError('Forbidden: Only Workspace Owners or Admins can view invitations.', 403);
+    }
+
+    const planLimits = await getWorkspacePlanLimits(workspaceId, authUser.email);
+    if (!planLimits.isPaid) {
+      return apiError('An active paid plan is required to manage workspace invitations.', 402);
     }
 
     const invitations = await getWorkspaceInvitations(workspaceId);
@@ -69,6 +75,11 @@ export async function POST(
 
     if (!isAuth) {
       return apiError('Forbidden: Only Workspace Owners or Admins can send invitations.', 403);
+    }
+
+    const planLimits = await getWorkspacePlanLimits(workspaceId, authUser.email);
+    if (!planLimits.isPaid) {
+      return apiError('An active paid plan is required to invite members.', 402);
     }
 
     const body = await request.json().catch(() => ({}));

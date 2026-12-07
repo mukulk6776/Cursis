@@ -5,9 +5,14 @@ import { fetchSessionShared, readSessionHint } from '@/lib/auth/client-cache';
 
 export default function WorkspaceFooterLink() {
   const [authenticated, setAuthenticated] = useState(false);
+  const [hasPaidAccess, setHasPaidAccess] = useState(false);
 
   useLayoutEffect(() => {
-    if (readSessionHint() || (typeof window !== 'undefined' && localStorage.getItem('cursis_token'))) {
+    const hint = readSessionHint();
+    if (hint) {
+      setAuthenticated(true);
+      setHasPaidAccess(Boolean(hint.hasPaidAccess || hint.activePlan?.status === 'active'));
+    } else if (typeof window !== 'undefined' && localStorage.getItem('cursis_token')) {
       setAuthenticated(true);
     }
   }, []);
@@ -19,13 +24,22 @@ export default function WorkspaceFooterLink() {
         if (!active) return;
         if (res.ok && res.user) {
           setAuthenticated(true);
+          setHasPaidAccess(Boolean(res.user.hasPaidAccess || res.user.activePlan?.status === 'active'));
         } else if (res.status === 401 || res.status === 403) {
           setAuthenticated(false);
+          setHasPaidAccess(false);
         }
       })
       .catch(() => {});
     return () => { active = false; };
   }, []);
 
-  return <Link prefetch={false} href={authenticated ? '/dashboard' : '/login'} className="lp-footer-link">{authenticated ? 'Open Workspace' : 'Sign In'}</Link>;
+  if (!authenticated) {
+    return <Link prefetch={false} href="/login" className="lp-footer-link">Sign In</Link>;
+  }
+  return (
+    <Link prefetch={false} href={hasPaidAccess ? '/dashboard' : '/pay?plan=pro&required=1'} className="lp-footer-link">
+      {hasPaidAccess ? 'Open Workspace' : 'Activate Plan'}
+    </Link>
+  );
 }

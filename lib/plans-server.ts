@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import { getCollection } from '@/lib/mongodb';
-import { getWorkspace } from '@/lib/db/workspaces';
+import { getUserWorkspaces, getWorkspace } from '@/lib/db/workspaces';
 import { getProjects } from '@/lib/db/projects';
 import { getTasks } from '@/lib/db/tasks';
 import { inMemoryStore } from '@/lib/db/store';
-import type { PlanAssignmentSource, UserProfile, Workspace } from '@/lib/db/types';
+import type { PlanAssignmentSource, UserPlanSubscription, UserProfile, Workspace } from '@/lib/db/types';
 import { getPlanLimits, resolveActiveUserPlan, type PlanKey, type PlanLimits } from '@/lib/plans';
 
 /**
@@ -50,6 +50,60 @@ export async function getWorkspacePlanLimits(
   }
 
   return getPlanLimits(effectiveTier, userEmail, ownerActivePlan);
+}
+
+export interface UserPaidAccessResolution {
+  hasPaidAccess: boolean;
+  paidWorkspaceId: string | null;
+}
+
+/**
+ * Checks whether a user has an active paid subscription of their own OR belongs to at least
+ * one workspace covered by an active Starter, Pro, or Business plan.
+ */
+export async function resolveUserPaidAccess(
+  userId: string,
+  preferredWorkspaceId?: string | null,
+  userSubscription?: UserPlanSubscription | null,
+  userEmail?: string | null
+): Promise<UserPaidAccessResolution> {
+  const cleanUid = (userId || '').trim();
+  const preferredWsId = (preferredWorkspaceId || '').trim() || (cleanUid ? `ws_${cleanUid}` : '');
+
+  if (resolveActiveUserPlan(userSubscription)) {
+    return {
+      hasPaidAccess: true,
+      paidWorkspaceId: preferredWsId || null,
+    };
+  }
+
+  if (preferredWsId) {
+    const preferredLimits = await getWorkspacePlanLimits(preferredWsId, userEmail).catch(() => null);
+    if (preferredLimits?.isPaid) {
+      return {
+        hasPaidAccess: true,
+        paidWorkspaceId: preferredWsId,
+      };
+    }
+  }
+
+  if (!cleanUid) {
+    return { hasPaidAccess: false, paidWorkspaceId: null };
+  }
+
+  const workspaces = await getUserWorkspaces(cleanUid).catch(() => []);
+  for (const ws of workspaces) {
+    if (!ws?.id || ws.id === preferredWsId) continue;
+    const limits = await getWorkspacePlanLimits(ws.id, userEmail).catch(() => null);
+    if (limits?.isPaid) {
+      return {
+        hasPaidAccess: true,
+        paidWorkspaceId: ws.id,
+      };
+    }
+  }
+
+  return { hasPaidAccess: false, paidWorkspaceId: null };
 }
 
 /**

@@ -5,6 +5,7 @@ import { getAuthenticatedUser, AuthenticatedUser } from '@/lib/auth/session';
 import { inMemoryMemberships, invitationRole } from '@/lib/db/memberships';
 import { apiError } from '@/lib/api/response';
 import { NextResponse } from 'next/server';
+import { getWorkspacePlanLimits } from '@/lib/plans-server';
 
 /**
  * Resolves the effective workspace-specific role for a user.
@@ -97,6 +98,23 @@ export async function authorizeWorkspaceAccess(
       errorResponse: apiError(
         `Forbidden: Insufficient permissions in this workspace. Required: ${requiredRoles.join(' or ')}.`,
         403
+      ),
+    };
+  }
+
+  const workspacePlanLimits = await getWorkspacePlanLimits(effectiveWsId, authUser.email);
+  if (!workspacePlanLimits.isPaid) {
+    return {
+      user: null,
+      role: null,
+      workspaceId: null,
+      errorResponse: NextResponse.json(
+        {
+          success: false,
+          code: 'PAID_PLAN_REQUIRED',
+          error: 'An active Starter, Pro, or Business plan is required to access Cursis workspaces.',
+        },
+        { status: 402 }
       ),
     };
   }

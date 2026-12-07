@@ -58,6 +58,9 @@ export default function LoginPage() {
 
   const getRedirectDestination = (serverRedirectTo?: string, platformRole?: 'admin' | 'user') => {
     const isAdmin = platformRole === 'admin' || serverRedirectTo === '/admin';
+    if (!isAdmin && serverRedirectTo && serverRedirectTo.startsWith('/pay')) {
+      return serverRedirectTo;
+    }
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const redirect = params.get('redirect');
@@ -74,7 +77,7 @@ export default function LoginPage() {
         }
       }
     }
-    return isAdmin ? '/admin' : '/dashboard?setup=true';
+    return isAdmin ? '/admin' : (serverRedirectTo || '/dashboard');
   };
 
   const exchangeTokenAndRedirect = async (authResult: {
@@ -134,7 +137,7 @@ export default function LoginPage() {
       try {
         localStorage.setItem('cursis_token', token);
         if (sessUser) saveSessionHint(sessUser);
-        if (!dest.startsWith('/admin')) {
+        if (!dest.startsWith('/admin') && !dest.startsWith('/pay')) {
           sessionStorage.setItem('cursis_show_workspace_setup', 'true');
           localStorage.setItem('cursis_show_workspace_setup', 'true');
         }

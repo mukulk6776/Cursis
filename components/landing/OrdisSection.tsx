@@ -59,7 +59,7 @@ export default function OrdisSection() {
         <span className="lp-ordis-demo-prompt-label">Choose a question</span>
         <div className="lp-ordis-demo-prompt-list">{ORDIS_DEMO_PROMPTS.map(prompt => <button key={prompt.id} type="button" className="lp-ordis-demo-prompt" disabled={locked} aria-disabled={locked} onClick={() => selectPrompt(prompt)}>{prompt.question}</button>)}</div>
       </div>
-      <div className="lp-ordis-demo-cta-slot">{locked && <div className="lp-ordis-demo-completion"><p>Now try a question about your own work.</p><button type="button" className="lp-ordis-demo-cta" onClick={() => { trackMarketing('signup_click', '/'); router.push('/signup?source=ordis-demo'); }}>Create your free workspace <span aria-hidden="true">→</span></button></div>}</div>
+      <div className="lp-ordis-demo-cta-slot">{locked && <div className="lp-ordis-demo-completion"><p>Now try a question about your own work.</p><button type="button" className="lp-ordis-demo-cta" onClick={() => { trackMarketing('signup_click', '/'); router.push('/signup?source=ordis-demo'); }}>Get started with Cursis <span aria-hidden="true">→</span></button></div>}</div>
     </div>
   </div>;
 }

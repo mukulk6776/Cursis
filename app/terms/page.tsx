@@ -36,12 +36,9 @@ export default function TermsPage() {
       <section>
         <h2>1. Workspace Plans, Pricing &amp; Billing</h2>
         <p style={{ margin: '0 0 12px 0' }}>
-          {BRAND_NAME} offers a free tier as well as paid subscription tiers for teams of all sizes:
+          {BRAND_NAME} requires an active paid workspace plan and offers three subscription tiers for teams of all sizes:
         </p>
         <ul style={{ paddingLeft: '20px', margin: '0 0 12px 0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <li>
-            <strong>Free Plan ($0 / ₹0 per month):</strong> Up to 4 team members, up to 3 projects, and up to 5 tasks per project for personal workflows and small evaluations.
-          </li>
           <li>
             <strong>Starter Plan ($9 USD / ₹749 per month launch offer; standard rate $19 USD / ₹1,599 per month):</strong> Up to 6 team members, up to 10 projects, and up to 5 tasks per project, excluding Ordis AI and the My Day feature, with access to remaining core workspace tools.
           </li>
