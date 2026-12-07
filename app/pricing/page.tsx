@@ -78,8 +78,8 @@ const pricingSchema = {
 export default function Pricing() {
   return (
     <MarketingPage
-      title="Pricing"
-      intro="Flat workspace rates in USD or INR. Start free or upgrade as your team grows."
+      title="Simple, transparent pricing."
+      intro="Launch rates in USD or INR. Start free or upgrade anytime as your team grows."
       nextStep="Ready to get started?"
     >
       <PricingSection showHeader={false} />

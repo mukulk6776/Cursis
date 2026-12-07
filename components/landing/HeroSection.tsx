@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowUpRight, Check, MessageSquare, Zap } from 'lucide-react';
+import { ArrowUpRight, Check, MessageSquare, Sparkles } from 'lucide-react';
 
 export default function HeroSection() {
   return <section className="lp-section lp-hero" id="hero">
@@ -15,7 +15,7 @@ export default function HeroSection() {
     <div className="lp-work-gallery" role="group" aria-label="Example ways to use Cursis">
       <a href="#ordis" className="lp-work-card lp-work-priorities">
         <div className="lp-work-card-top"><span>Daily priorities</span><ArrowUpRight size={22} aria-hidden="true" /></div>
-        <div className="lp-work-art" aria-hidden="true"><div className="lp-paper lp-priority-paper"><span className="lp-paper-label">THE NEXT THING</span><strong>Review the brief</strong><span className="lp-paper-task"><Check size={14} /> Name a reviewer</span><span className="lp-paper-task"><span className="lp-empty-check" /> Set a deadline</span></div><span className="lp-gallery-sticker"><Zap size={13} aria-hidden="true" /> Start here</span></div>
+        <div className="lp-work-art" aria-hidden="true"><div className="lp-paper lp-priority-paper"><span className="lp-paper-label">THE NEXT THING</span><strong>Review the brief</strong><span className="lp-paper-task"><Check size={14} /> Name a reviewer</span><span className="lp-paper-task"><span className="lp-empty-check" /> Set a deadline</span></div><span className="lp-gallery-sticker"><Sparkles size={15} /> Start here</span></div>
         <h2>Find the next move.</h2><span className="lp-work-card-action">Ask Ordis <span aria-hidden="true">→</span></span>
       </a>
       <a href="#ordis" className="lp-work-card lp-work-capacity">
