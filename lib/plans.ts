@@ -65,11 +65,11 @@ export const PLAN_CATALOG: Record<PlanKey, PlanLimits> = {
       '6 team members',
       '5 tasks per project',
       '10 projects',
-      'Ordis AI (up to 5 prompts / month)',
+      'Ordis in your workspace',
       'Full access to Tasks, Calendar, Meetings, Inbox, Documents, CRM & Analytics',
       'Integrations & Workspace Settings',
     ],
-    excludedFeatures: ['Limited to 5 Ordis AI prompts / month', 'No access to My Day feature'],
+    excludedFeatures: ['No access to My Day feature'],
   },
   pro: {
     id: 'pro',

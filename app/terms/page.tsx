@@ -40,7 +40,7 @@ export default function TermsPage() {
         </p>
         <ul style={{ paddingLeft: '20px', margin: '0 0 12px 0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <li>
-            <strong>Starter Plan ($9 USD / ₹749 per month launch offer; standard rate $19 USD / ₹1,599 per month):</strong> Up to 6 team members, up to 10 projects, up to 5 tasks per project, and up to 5 Ordis AI prompts per month, excluding the My Day feature, with access to remaining core workspace tools.
+            <strong>Starter Plan ($9 USD / ₹749 per month launch offer; standard rate $19 USD / ₹1,599 per month):</strong> Up to 6 team members, up to 10 projects, up to 5 tasks per project, and Ordis in your workspace (subject to starter usage limits), excluding the My Day feature, with access to remaining core workspace tools.
           </li>
           <li>
             <strong>Pro Plan ($20 USD / ₹1,699 per month launch offer; standard rate $39 USD / ₹3,299 per month):</strong> Up to 10 team members, unlimited projects, unlimited tasks per project, unlimited Ordis AI usage, full access to the My Day feature, and all core workspace features.

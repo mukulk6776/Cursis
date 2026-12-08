@@ -13,12 +13,12 @@ const pricingFaqs = [
   {
     question: 'What is the difference between Cursis Starter and Pro?',
     answer:
-      'Starter ($9/mo launch rate, regular $19) includes up to 6 members, 10 projects, 5 tasks per project, and 5 Ordis AI prompts per month. Pro ($20/mo launch rate, regular $39) expands capacity to 10 members, unlimited projects and tasks, unlimited Ordis AI usage, and My Day.',
+      'Starter ($9/mo launch rate, regular $19) includes up to 6 members, 10 projects, 5 tasks per project, and Ordis in your workspace. Pro ($20/mo launch rate, regular $39) expands capacity to 10 members, unlimited projects and tasks, unlimited Ordis AI usage, and My Day.',
   },
   {
     question: 'Does Starter include Ordis AI or My Day?',
     answer:
-      'Starter includes up to 5 Ordis AI prompts per month so your team can try AI workflows, while My Day focus planning is exclusive to Pro. Upgrade to Pro ($20/mo) for unlimited Ordis AI usage and My Day.',
+      'Starter includes Ordis in your workspace with starter AI usage, while My Day focus planning is exclusive to Pro. Upgrade to Pro ($20/mo) for unlimited Ordis AI usage and My Day.',
   },
   {
     question: 'Who should choose Cursis Business?',

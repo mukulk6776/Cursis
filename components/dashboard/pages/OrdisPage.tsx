@@ -1842,7 +1842,7 @@ function ConversationPanel() {
               <p className="ordis-disclaimer">
                 {ordisQuota.limit !== null ? (
                   <>
-                    Starter Plan: <strong>{ordisQuota.remaining}</strong> of {ordisQuota.limit} Ordis prompts remaining this month ·{' '}
+                    Ordis in your workspace ·{' '}
                     <a href="/pay?plan=pro" style={{ color: '#FF5500', fontWeight: 700, textDecoration: 'underline' }}>
                       Buy Pro Plan for unlimited usage →
                     </a>

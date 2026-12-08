@@ -84,7 +84,7 @@ export default function PricingSection({ showHeader = true }: PricingSectionProp
           <ul className="lp-min-list">
             <li><Check size={14} aria-hidden="true" /><span>6 team members</span></li>
             <li><Check size={14} aria-hidden="true" /><span>10 projects · 5 tasks per project</span></li>
-            <li><Check size={14} aria-hidden="true" /><span>Ordis AI (5 prompts / mo)</span></li>
+            <li><Check size={14} aria-hidden="true" /><span>Ordis in your workspace</span></li>
             <li><Check size={14} aria-hidden="true" /><span>Tasks, Calendar &amp; Meetings</span></li>
             <li><Check size={14} aria-hidden="true" /><span>CRM, Analytics &amp; Google Meet</span></li>
           </ul>
