@@ -43,6 +43,8 @@ export interface Workspace {
   color: string;
   ownerId: string;
   createdAt: string;
+  ordisPromptsUsed?: number;
+  ordisPromptsPeriod?: string;
   clientDetails?: {
     industry: string;
     customModules: string[];

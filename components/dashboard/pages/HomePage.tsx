@@ -38,6 +38,7 @@ export default function HomePage() {
     getEmployee,
     sendOrdisMessage,
     planLimits,
+    ordisQuota,
   } = useDashboard();
 
   const [aiInput, setAiInput] = useState('');
@@ -133,28 +134,35 @@ export default function HomePage() {
             </Badge>
           </div>
 
-          {planLimits.hasOrdisAi ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setCurrentPage('ordis')}
-              style={{ fontSize: '12px', color: 'var(--text-secondary)', padding: '2px 8px' }}
-            >
-              Open Full Console <ArrowRight size={13} aria-hidden="true" />
-            </Button>
+          {planLimits.hasOrdisAi && !ordisQuota.limitReached ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              {ordisQuota.limit !== null && (
+                <span style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-secondary)', padding: '3px 9px', borderRadius: '999px', border: '1px solid var(--border-color)' }}>
+                  {ordisQuota.remaining} / {ordisQuota.limit} Starter prompts left
+                </span>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setCurrentPage('ordis')}
+                style={{ fontSize: '12px', color: 'var(--text-secondary)', padding: '2px 8px' }}
+              >
+                Open Full Console <ArrowRight size={13} aria-hidden="true" />
+              </Button>
+            </div>
           ) : (
             <a
               href="/pay?plan=pro"
               className={buttonVariants({ size: 'sm' })}
               style={{ fontSize: '12px', fontWeight: 700, textDecoration: 'none' }}
             >
-              Unlock on Pro ($20/mo) <ArrowRight size={13} aria-hidden="true" />
+              Buy Pro Plan ($20/mo) <ArrowRight size={13} aria-hidden="true" />
             </a>
           )}
         </div>
 
-        {planLimits.hasOrdisAi ? (
+        {planLimits.hasOrdisAi && !ordisQuota.limitReached ? (
           <>
             <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
               <Input
@@ -219,15 +227,26 @@ export default function HomePage() {
         ) : (
           <div style={{ padding: '12px 14px', borderRadius: '8px', background: 'var(--surface-secondary)', border: '1px solid var(--border-color)', fontSize: '13px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
             <span>
-              Ordis AI and My Day focus planner require the <strong>Pro Plan</strong>{user.activePlan ? ` (${user.activePlan.planName} active)` : ''}.
+              {ordisQuota.limitReached
+                ? `Starter limit reached (${ordisQuota.used}/${ordisQuota.limit} Ordis prompts used). Buy the Pro Plan ($20/mo) for much more Ordis AI usage.`
+                : <>Ordis AI &amp; My Day focus planner require an active <strong>Pro Plan</strong>{user.activePlan ? ` (${user.activePlan.planName} active)` : ''}.</>}
             </span>
-            <a
-              href="/pricing"
-              className={buttonVariants({ variant: 'outline', size: 'sm' })}
-              style={{ fontSize: '12px', fontWeight: 600 }}
-            >
-              Compare Plans
-            </a>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <a
+                href="/pay?plan=pro"
+                className={buttonVariants({ size: 'sm' })}
+                style={{ fontSize: '12px', fontWeight: 700, textDecoration: 'none' }}
+              >
+                Buy Pro Plan ($20/mo) →
+              </a>
+              <a
+                href="/pricing"
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                style={{ fontSize: '12px', fontWeight: 600 }}
+              >
+                Compare Plans
+              </a>
+            </div>
           </div>
         )}
       </Card>

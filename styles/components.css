@@ -340,6 +340,9 @@ select.input,
 input.input {
   font-family: var(--font-family);
   font-size: var(--fs-sm);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   color: #0A0A0A;
   background: #FFFFFF;
   border: 1px solid #D1D5DB;
@@ -505,6 +508,7 @@ input.input:focus {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .input-label {

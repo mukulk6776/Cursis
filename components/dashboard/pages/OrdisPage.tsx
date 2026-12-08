@@ -65,6 +65,7 @@ export default function OrdisPage() {
     chatHistoryStatus,
     user,
     planLimits,
+    ordisQuota,
   } = useDashboard();
 
   // Desktop sidebar collapse state & mobile drawer state
@@ -525,7 +526,43 @@ export default function OrdisPage() {
             </div>
           </div>
 
-          <div className="ordis-header-right">
+          <div className="ordis-header-right" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {ordisQuota.limit !== null && (
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  padding: '4px 10px',
+                  borderRadius: '999px',
+                  border: ordisQuota.limitReached
+                    ? '1px solid rgba(255, 85, 0, 0.45)'
+                    : '1px solid var(--border-color, #E5E7EB)',
+                  background: ordisQuota.limitReached
+                    ? 'rgba(255, 85, 0, 0.10)'
+                    : 'var(--surface-card, #FFFFFF)',
+                  color: ordisQuota.limitReached ? '#FF5500' : 'var(--text-secondary)',
+                }}
+              >
+                <span>
+                  {ordisQuota.limitReached
+                    ? `Limit reached (${ordisQuota.used}/${ordisQuota.limit})`
+                    : `${ordisQuota.remaining} of ${ordisQuota.limit} left`}
+                </span>
+                <a
+                  href="/pay?plan=pro"
+                  style={{
+                    color: '#FF5500',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                  }}
+                >
+                  Buy Pro →
+                </a>
+              </div>
+            )}
             <button
               type="button"
               className="ordis-header-btn"
@@ -1505,7 +1542,7 @@ export default function OrdisPage() {
 }
 
 function ConversationPanel() {
-  const { chatHistory, sendOrdisMessage, showToast, chatHistoryReady } = useDashboard();
+  const { chatHistory, sendOrdisMessage, showToast, chatHistoryReady, ordisQuota } = useDashboard();
   const [inputVal, setInputVal] = useState('');
   const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
@@ -1516,7 +1553,8 @@ function ConversationPanel() {
   const speechRef = useRef<SpeechSynthesisUtterance | null>(null);
 
   const busy = chatHistory.some((m) => m.typing);
-  const canSend = chatHistoryReady && !busy;
+  const limitReached = ordisQuota.limitReached;
+  const canSend = chatHistoryReady && !busy && !limitReached;
 
   useEffect(() => {
     chatBottomRef.current?.scrollIntoView({
@@ -1720,52 +1758,101 @@ function ConversationPanel() {
         )}
       </div>
 
-      {/* Floating ChatGPT Composer */}
+      {/* Floating ChatGPT Composer or Starter Limit Upgrade Prompt */}
       <div className="ordis-composer-area">
         <div className="ordis-composer-wrapper">
-          <form
-            className="ordis-composer"
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSend();
-            }}
-          >
-            <textarea
-              ref={inputRef}
-              rows={1}
-              aria-label="Message Ordis"
-              disabled={!canSend}
-              placeholder={
-                !chatHistoryReady
-                  ? 'Loading your chats…'
-                  : busy
-                    ? 'Ordis is responding…'
-                    : 'Message Ordis…'
-              }
-              value={inputVal}
-              onChange={(e) => setInputVal(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+          {limitReached ? (
+            <div
+              style={{
+                background: 'var(--surface-card, #FFFFFF)',
+                border: '1.5px solid #FF5500',
+                borderRadius: '14px',
+                padding: '16px 20px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '16px',
+                flexWrap: 'wrap',
+              }}
+            >
+              <div style={{ minWidth: 0, flex: '1 1 280px' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#FF5500', marginBottom: '4px' }}>
+                  Starter Limit Reached ({ordisQuota.used} / {ordisQuota.limit} prompts used)
+                </div>
+                <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
+                  Buy Pro Plan for much more Ordis AI usage
+                </div>
+                <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                  Unlock unlimited Ordis AI prompts, My Day focus planner, unlimited projects &amp; tasks, and up to 10 team members.
+                </p>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <a href="/pricing" className="btn btn-secondary btn-sm" style={{ fontWeight: 600 }}>
+                  Compare Plans
+                </a>
+                <a href="/pay?plan=pro" className="btn btn-primary btn-sm" style={{ fontWeight: 700 }}>
+                  Buy Pro Plan ($20/mo) →
+                </a>
+              </div>
+            </div>
+          ) : (
+            <>
+              <form
+                className="ordis-composer"
+                onSubmit={(e) => {
                   e.preventDefault();
                   handleSend();
-                }
-              }}
-            />
-            <button
-              type="submit"
-              className="ordis-send-btn"
-              disabled={!canSend || !inputVal.trim()}
-              aria-label="Send message"
-              title="Send message"
-            >
-              {busy ? (
-                <LoaderCircle size={16} className="ordis-spin" />
-              ) : (
-                <ArrowUp size={18} strokeWidth={2.5} />
-              )}
-            </button>
-          </form>
-          <p className="ordis-disclaimer">Ordis can make mistakes. Check important info.</p>
+                }}
+              >
+                <textarea
+                  ref={inputRef}
+                  rows={1}
+                  aria-label="Message Ordis"
+                  disabled={!canSend}
+                  placeholder={
+                    !chatHistoryReady
+                      ? 'Loading your chats…'
+                      : busy
+                        ? 'Ordis is responding…'
+                        : 'Message Ordis…'
+                  }
+                  value={inputVal}
+                  onChange={(e) => setInputVal(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      handleSend();
+                    }
+                  }}
+                />
+                <button
+                  type="submit"
+                  className="ordis-send-btn"
+                  disabled={!canSend || !inputVal.trim()}
+                  aria-label="Send message"
+                  title="Send message"
+                >
+                  {busy ? (
+                    <LoaderCircle size={16} className="ordis-spin" />
+                  ) : (
+                    <ArrowUp size={18} strokeWidth={2.5} />
+                  )}
+                </button>
+              </form>
+              <p className="ordis-disclaimer">
+                {ordisQuota.limit !== null ? (
+                  <>
+                    Starter Plan: <strong>{ordisQuota.remaining}</strong> of {ordisQuota.limit} Ordis prompts remaining this month ·{' '}
+                    <a href="/pay?plan=pro" style={{ color: '#FF5500', fontWeight: 700, textDecoration: 'underline' }}>
+                      Buy Pro Plan for unlimited usage →
+                    </a>
+                  </>
+                ) : (
+                  'Ordis can make mistakes. Check important info.'
+                )}
+              </p>
+            </>
+          )}
         </div>
       </div>
     </>

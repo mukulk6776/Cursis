@@ -3,7 +3,7 @@ import { getAuthenticatedUser } from '@/lib/auth/session';
 import { authorizeWorkspaceAccess } from '@/lib/auth/rbac';
 import { resolveGroqApiKey, GROQ_MODELS } from '@/lib/ordis/groq';
 import { runWorkspaceAssistant } from '@/lib/ordis/assistant';
-import { requirePlanFeature } from '@/lib/plans-server';
+import { consumeOrdisPromptQuota, requirePlanFeature } from '@/lib/plans-server';
 
 export async function POST(request: NextRequest) {
   try {
@@ -21,10 +21,23 @@ export async function POST(request: NextRequest) {
     if (auth.errorResponse) return auth.errorResponse;
     const planBlock = await requirePlanFeature(workspaceId, 'ordis', auth.user.email);
     if (planBlock) return planBlock;
+    const quota = await consumeOrdisPromptQuota(workspaceId, auth.user.email);
+    if (!quota.allowed && quota.response) return quota.response;
     const apiKey = resolveGroqApiKey();
     const model = GROQ_MODELS.some(item => item.id === body.model) ? body.model : 'openai/gpt-oss-20b';
     const result = await runWorkspaceAssistant({ request, workspaceId, message: message.trim(), history: Array.isArray(body.history) ? body.history : [], apiKey, model });
-    return NextResponse.json({ success: true, data: result, source: apiKey ? 'groq' : 'local_fallback', model });
+    return NextResponse.json({
+      success: true,
+      data: result,
+      source: apiKey ? 'groq' : 'local_fallback',
+      model,
+      ordisUsage: {
+        used: quota.used,
+        limit: quota.limit,
+        remaining: quota.remaining,
+        period: quota.period,
+      },
+    });
   } catch {
     return NextResponse.json({ success: false, error: 'Ordis could not complete this request.' }, { status: 500 });
   }

@@ -6,7 +6,7 @@ import { isFounderEmail } from '@/lib/auth/founder';
 import { getCollection } from '@/lib/mongodb';
 import type { UserProfile } from '@/lib/db/types';
 import { resolveActiveUserPlan } from '@/lib/plans';
-import { resolveUserPaidAccess } from '@/lib/plans-server';
+import { getCurrentOrdisPeriod, resolveUserPaidAccess } from '@/lib/plans-server';
 
 export async function GET(request: Request) {
   try {
@@ -44,12 +44,19 @@ export async function GET(request: Request) {
         }
       }
 
+      const currentPeriod = getCurrentOrdisPeriod();
+      const ordisPromptsUsed = w.ordisUsage?.period === currentPeriod
+        ? Math.max(0, Number(w.ordisUsage.promptsUsed) || 0)
+        : 0;
+
       return {
         workspaceRole,
         id: w.id,
         name: w.name || 'Workspace',
         shortName: (w as any).shortName || generateWorkspaceAbbreviation(w.name || 'Workspace'),
         tier: resolvedTier,
+        ordisPromptsUsed,
+        ordisPromptsPeriod: currentPeriod,
         tagline: (w as any).tagline || 'Manage your team, not your templates',
         isCustomClient: Boolean((w as any).isCustomClient),
         badge: workspaceRole ? workspaceRole.charAt(0).toUpperCase() + workspaceRole.slice(1) : 'No access',

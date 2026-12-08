@@ -47,12 +47,12 @@ export const marketingFaqs = [
   {
     question: 'What is included in Starter, Pro, and Business plans?',
     answer:
-      'Starter ($9/mo launch price, regular $19) includes up to 6 members, 10 projects, and 5 tasks per project without Ordis AI or My Day. Pro ($20/mo launch price, regular $39) unlocks 10 members, unlimited projects and tasks, Ordis AI, and My Day. Business offers custom solutions via Contact Us.',
+      'Starter ($9/mo launch price, regular $19) includes up to 6 members, 10 projects, 5 tasks per project, and 5 Ordis AI prompts per month without My Day. Pro ($20/mo launch price, regular $39) unlocks 10 members, unlimited projects and tasks, unlimited Ordis AI usage, and My Day. Business offers custom solutions via Contact Us.',
   },
   {
     question: 'How does Ordis AI catch delayed tasks?',
     answer:
-      'Available on Pro and Business workspaces, Ordis AI monitors due dates, unassigned deliverables, blocked work, and teammate capacity across projects. You can ask Ordis which tasks need attention today or who has free bandwidth before a deadline slips.',
+      'Ordis AI (5 prompts/month on Starter, unlimited on Pro and Business) monitors due dates, unassigned deliverables, blocked work, and teammate capacity across projects so you can spot risks before deadlines slip.',
   },
   {
     question: 'What is the My Day feature in Cursis?',

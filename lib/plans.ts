@@ -21,6 +21,7 @@ export interface PlanLimits {
   maxProjects: number | null; // null = unlimited
   maxTasksPerProject: number | null; // null = unlimited
   hasOrdisAi: boolean;
+  ordisPromptLimit: number | null; // null = unlimited, number = monthly workspace limit
   hasMyDay: boolean;
   features: string[];
   excludedFeatures?: string[];
@@ -40,6 +41,7 @@ export const PLAN_CATALOG: Record<PlanKey, PlanLimits> = {
     maxProjects: 0,
     maxTasksPerProject: 0,
     hasOrdisAi: false,
+    ordisPromptLimit: 0,
     hasMyDay: false,
     features: [],
     excludedFeatures: ['Active paid plan required to access workspaces'],
@@ -56,16 +58,18 @@ export const PLAN_CATALOG: Record<PlanKey, PlanLimits> = {
     maxMembers: 6,
     maxProjects: 10,
     maxTasksPerProject: 5,
-    hasOrdisAi: false,
+    hasOrdisAi: true,
+    ordisPromptLimit: 5,
     hasMyDay: false,
     features: [
       '6 team members',
       '5 tasks per project',
       '10 projects',
+      'Ordis AI (up to 5 prompts / month)',
       'Full access to Tasks, Calendar, Meetings, Inbox, Documents, CRM & Analytics',
       'Integrations & Workspace Settings',
     ],
-    excludedFeatures: ['No access to Ordis AI', 'No access to My Day feature'],
+    excludedFeatures: ['Limited to 5 Ordis AI prompts / month', 'No access to My Day feature'],
   },
   pro: {
     id: 'pro',
@@ -81,12 +85,13 @@ export const PLAN_CATALOG: Record<PlanKey, PlanLimits> = {
     maxProjects: null,
     maxTasksPerProject: null,
     hasOrdisAi: true,
+    ordisPromptLimit: null,
     hasMyDay: true,
     features: [
       '10 team members',
       'Unlimited tasks',
       'Unlimited projects',
-      'Access to Ordis AI',
+      'Unlimited Ordis AI usage',
       'Access to My Day feature & all workspace tools',
     ],
   },
@@ -101,6 +106,7 @@ export const PLAN_CATALOG: Record<PlanKey, PlanLimits> = {
     maxProjects: null,
     maxTasksPerProject: null,
     hasOrdisAi: true,
+    ordisPromptLimit: null,
     hasMyDay: true,
     features: [
       'Custom team management solutions',

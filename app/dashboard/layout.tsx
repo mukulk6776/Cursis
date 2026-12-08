@@ -158,7 +158,7 @@ export default function DashboardLayout({
                 ${PLAN_CATALOG.starter.priceUsd}<span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-secondary)' }}> / mo</span>
               </div>
               <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', margin: '0 0 14px' }}>
-                Up to 6 members, 10 projects, tasks, calendar, meetings &amp; CRM.
+                Up to 6 members, 10 projects, 5 Ordis AI prompts/mo, tasks, calendar &amp; CRM.
               </p>
               <Link href="/pay?plan=starter&required=1" className="btn btn-secondary btn-sm" style={{ width: '100%', justifyContent: 'center' }}>
                 Choose Starter →
@@ -174,7 +174,7 @@ export default function DashboardLayout({
                 ${PLAN_CATALOG.pro.priceUsd}<span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-secondary)' }}> / mo</span>
               </div>
               <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', margin: '0 0 14px' }}>
-                Up to 10 members, unlimited projects &amp; tasks, Ordis AI &amp; My Day.
+                Up to 10 members, unlimited projects &amp; tasks, unlimited Ordis AI &amp; My Day.
               </p>
               <Link href="/pay?plan=pro&required=1" className="btn btn-primary btn-sm" style={{ width: '100%', justifyContent: 'center' }}>
                 Choose Pro →

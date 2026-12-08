@@ -249,6 +249,188 @@ export async function requirePlanFeature(
   );
 }
 
+export function getCurrentOrdisPeriod(now = new Date()): string {
+  return now.toISOString().slice(0, 7);
+}
+
+export interface OrdisQuotaResult {
+  allowed: boolean;
+  used: number;
+  limit: number | null;
+  remaining: number | null;
+  period: string;
+  response?: NextResponse;
+}
+
+/**
+ * Atomically checks and consumes 1 Ordis AI prompt from the workspace's plan quota.
+ * Starter Plan allows 5 prompts/month; Pro and Business plans have unlimited usage.
+ */
+export async function consumeOrdisPromptQuota(
+  workspaceId: string,
+  userEmail?: string | null
+): Promise<OrdisQuotaResult> {
+  const cleanId = (workspaceId || '').trim();
+  const period = getCurrentOrdisPeriod();
+  const limits = await getWorkspacePlanLimits(cleanId, userEmail);
+
+  if (!limits.hasOrdisAi) {
+    return {
+      allowed: false,
+      used: 0,
+      limit: 0,
+      remaining: 0,
+      period,
+      response: NextResponse.json(
+        {
+          success: false,
+          error: 'Ordis AI requires an active Starter or Pro plan. Upgrade to unlock Ordis AI.',
+          code: 'PLAN_UPGRADE_REQUIRED',
+          requiredPlan: 'pro',
+        },
+        { status: 403 }
+      ),
+    };
+  }
+
+  if (limits.ordisPromptLimit === null) {
+    return {
+      allowed: true,
+      used: 0,
+      limit: null,
+      remaining: null,
+      period,
+    };
+  }
+
+  const limit = limits.ordisPromptLimit;
+  const nowIso = new Date().toISOString();
+
+  try {
+    const col = await getCollection<Workspace>('workspaces');
+    if (col && cleanId) {
+      const incDoc = await col.findOneAndUpdate(
+        {
+          id: cleanId,
+          'ordisUsage.period': period,
+          'ordisUsage.promptsUsed': { $lt: limit },
+        },
+        {
+          $inc: { 'ordisUsage.promptsUsed': 1 },
+          $set: { 'ordisUsage.updatedAt': nowIso },
+        },
+        { returnDocument: 'after' }
+      );
+
+      if (incDoc) {
+        inMemoryStore.workspaces.set(cleanId, incDoc);
+        const used = Math.max(1, Number(incDoc.ordisUsage?.promptsUsed) || 1);
+        return {
+          allowed: true,
+          used,
+          limit,
+          remaining: Math.max(0, limit - used),
+          period,
+        };
+      }
+
+      const initDoc = await col.findOneAndUpdate(
+        {
+          id: cleanId,
+          $or: [
+            { ordisUsage: { $exists: false } },
+            { ordisUsage: null },
+            { 'ordisUsage.period': { $ne: period } },
+          ],
+        },
+        {
+          $set: {
+            ordisUsage: { period, promptsUsed: 1, updatedAt: nowIso },
+          },
+        },
+        { returnDocument: 'after' }
+      );
+
+      if (initDoc) {
+        inMemoryStore.workspaces.set(cleanId, initDoc);
+        return {
+          allowed: true,
+          used: 1,
+          limit,
+          remaining: Math.max(0, limit - 1),
+          period,
+        };
+      }
+
+      const existing = await col.findOne({ id: cleanId });
+      const used = existing?.ordisUsage?.period === period
+        ? Math.max(limit, Number(existing.ordisUsage.promptsUsed) || limit)
+        : limit;
+      return {
+        allowed: false,
+        used,
+        limit,
+        remaining: 0,
+        period,
+        response: NextResponse.json(
+          {
+            success: false,
+            error: `You have reached your ${limit}-prompt Ordis AI limit on Starter. Buy the Pro Plan ($20/mo) for unlimited usage.`,
+            code: 'ORDIS_PROMPT_LIMIT_REACHED',
+            requiredPlan: 'pro',
+            limit,
+            used,
+            remaining: 0,
+            period,
+          },
+          { status: 403 }
+        ),
+      };
+    }
+  } catch (err) {
+    console.warn('[Plans] Ordis quota DB update notice:', err);
+  }
+
+  // In-memory store fallback when DB is absent
+  const memWs = cleanId ? inMemoryStore.workspaces.get(cleanId) : undefined;
+  const prevUsed = memWs?.ordisUsage?.period === period ? (Number(memWs.ordisUsage.promptsUsed) || 0) : 0;
+  if (prevUsed >= limit) {
+    return {
+      allowed: false,
+      used: prevUsed,
+      limit,
+      remaining: 0,
+      period,
+      response: NextResponse.json(
+        {
+          success: false,
+          error: `You have reached your ${limit}-prompt Ordis AI limit on Starter. Buy the Pro Plan ($20/mo) for unlimited usage.`,
+          code: 'ORDIS_PROMPT_LIMIT_REACHED',
+          requiredPlan: 'pro',
+          limit,
+          used: prevUsed,
+          remaining: 0,
+          period,
+        },
+        { status: 403 }
+      ),
+    };
+  }
+
+  const nextUsed = prevUsed + 1;
+  if (memWs) {
+    memWs.ordisUsage = { period, promptsUsed: nextUsed, updatedAt: nowIso };
+    inMemoryStore.workspaces.set(cleanId, memWs);
+  }
+  return {
+    allowed: true,
+    used: nextUsed,
+    limit,
+    remaining: Math.max(0, limit - nextUsed),
+    period,
+  };
+}
+
 /**
  * Checks whether creating another project exceeds the workspace plan cap.
  */

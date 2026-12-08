@@ -34,6 +34,11 @@ export interface Workspace {
   planSource?: PlanAssignmentSource;
   planStartedAt?: string;
   planExpiresAt?: string | null;
+  ordisUsage?: {
+    period: string;
+    promptsUsed: number;
+    updatedAt: string;
+  };
   industry: string;
   teamSize: string;
   features: string[]; // Active module IDs

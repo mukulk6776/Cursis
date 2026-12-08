@@ -369,20 +369,20 @@ function PaymentCheckoutContent() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px', fontSize: '13px' }}>
-                <div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', marginBottom: '14px', fontSize: '13px' }}>
+                <div style={{ minWidth: 0 }}>
                   <span style={{ color: 'var(--text-secondary)' }}>Razorpay Payment ID:</span>
-                  <div style={{ fontWeight: 600, fontFamily: 'monospace' }}>{paymentDetails.paymentId}</div>
+                  <div style={{ fontWeight: 600, fontFamily: 'monospace', overflowWrap: 'anywhere' }}>{paymentDetails.paymentId}</div>
                 </div>
-                <div>
+                <div style={{ minWidth: 0 }}>
                   <span style={{ color: 'var(--text-secondary)' }}>Order ID:</span>
-                  <div style={{ fontWeight: 600, fontFamily: 'monospace' }}>{paymentDetails.orderId}</div>
+                  <div style={{ fontWeight: 600, fontFamily: 'monospace', overflowWrap: 'anywhere' }}>{paymentDetails.orderId}</div>
                 </div>
-                <div>
+                <div style={{ minWidth: 0 }}>
                   <span style={{ color: 'var(--text-secondary)' }}>Customer:</span>
-                  <div style={{ fontWeight: 600 }}>{paymentDetails.customerName}</div>
+                  <div style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{paymentDetails.customerName}</div>
                 </div>
-                <div>
+                <div style={{ minWidth: 0 }}>
                   <span style={{ color: 'var(--text-secondary)' }}>Plan:</span>
                   <div style={{ fontWeight: 700, color: '#FF5500' }}>{paymentDetails.planName}</div>
                 </div>
@@ -577,8 +577,8 @@ function PaymentCheckoutContent() {
           </div>
 
           {/* Checkout Details + Order Summary */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px', alignItems: 'start' }}>
-            <div className="card" style={{ background: 'var(--surface-card, #FFFFFF)', border: '1px solid var(--border-color, #E5E7EB)', borderRadius: '14px', padding: '24px', boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px', alignItems: 'start' }}>
+            <div className="card" style={{ minWidth: 0, background: 'var(--surface-card, #FFFFFF)', border: '1px solid var(--border-color, #E5E7EB)', borderRadius: '14px', padding: '24px', boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)' }}>
               <h3 style={{ fontSize: '17px', fontWeight: 800, margin: '0 0 4px' }}>Billing Details</h3>
               <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0 0 18px' }}>
                 Enter the account email for the workspace you are upgrading.
@@ -590,25 +590,55 @@ function PaymentCheckoutContent() {
                 </div>
               )}
 
-              <form onSubmit={handleCheckout} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <div className="input-group">
+              <form onSubmit={handleCheckout} style={{ display: 'flex', flexDirection: 'column', gap: '14px', minWidth: 0 }}>
+                <div className="input-group" style={{ minWidth: 0 }}>
                   <label className="input-label">Full Name *</label>
-                  <input type="text" className="input" placeholder="Your full name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} required />
+                  <input
+                    type="text"
+                    className="input"
+                    style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }}
+                    placeholder="Your full name"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    required
+                  />
                 </div>
 
-                <div className="input-group">
+                <div className="input-group" style={{ minWidth: 0 }}>
                   <label className="input-label">Account Email *</label>
-                  <input type="email" className="input" placeholder="you@company.com" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} required />
+                  <input
+                    type="email"
+                    className="input"
+                    style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }}
+                    placeholder="you@company.com"
+                    value={customerEmail}
+                    onChange={(e) => setCustomerEmail(e.target.value)}
+                    required
+                  />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                  <div className="input-group">
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '12px', minWidth: 0 }}>
+                  <div className="input-group" style={{ minWidth: 0 }}>
                     <label className="input-label">Phone (Optional)</label>
-                    <input type="tel" className="input" placeholder="+91 / +1 ..." value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
+                    <input
+                      type="tel"
+                      className="input"
+                      style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }}
+                      placeholder="+91 / +1 ..."
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                    />
                   </div>
-                  <div className="input-group">
+                  <div className="input-group" style={{ minWidth: 0 }}>
                     <label className="input-label">Workspace Name</label>
-                    <input type="text" className="input" placeholder="e.g. Core Team" value={workspaceName} onChange={(e) => setWorkspaceName(e.target.value)} />
+                    <input
+                      type="text"
+                      className="input"
+                      style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }}
+                      placeholder="e.g. Core Team"
+                      value={workspaceName}
+                      onChange={(e) => setWorkspaceName(e.target.value)}
+                    />
                   </div>
                 </div>
 
@@ -633,7 +663,7 @@ function PaymentCheckoutContent() {
               </form>
             </div>
 
-            <div className="card" style={{ background: 'var(--surface-card, #FFFFFF)', border: '1px solid var(--border-color, #E5E7EB)', borderRadius: '14px', padding: '24px', boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)' }}>
+            <div className="card" style={{ minWidth: 0, background: 'var(--surface-card, #FFFFFF)', border: '1px solid var(--border-color, #E5E7EB)', borderRadius: '14px', padding: '24px', boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px' }}>
                 <h3 style={{ fontSize: '16px', fontWeight: 800, margin: 0 }}>Order Summary</h3>
                 <span style={{ fontSize: '11px', fontWeight: 700, color: '#FF5500', background: 'rgba(255, 85, 0, 0.1)', padding: '3px 9px', borderRadius: '999px' }}>

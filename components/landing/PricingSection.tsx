@@ -84,9 +84,9 @@ export default function PricingSection({ showHeader = true }: PricingSectionProp
           <ul className="lp-min-list">
             <li><Check size={14} aria-hidden="true" /><span>6 team members</span></li>
             <li><Check size={14} aria-hidden="true" /><span>10 projects · 5 tasks per project</span></li>
+            <li><Check size={14} aria-hidden="true" /><span>Ordis AI (5 prompts / mo)</span></li>
             <li><Check size={14} aria-hidden="true" /><span>Tasks, Calendar &amp; Meetings</span></li>
-            <li><Check size={14} aria-hidden="true" /><span>CRM, Analytics &amp; Automations</span></li>
-            <li><Check size={14} aria-hidden="true" /><span>Google Meet &amp; Integrations</span></li>
+            <li><Check size={14} aria-hidden="true" /><span>CRM, Analytics &amp; Google Meet</span></li>
           </ul>
         </article>
 
@@ -115,7 +115,7 @@ export default function PricingSection({ showHeader = true }: PricingSectionProp
           <ul className="lp-min-list">
             <li><Check size={14} aria-hidden="true" /><span>10 team members</span></li>
             <li><Check size={14} aria-hidden="true" /><span>Unlimited projects &amp; tasks</span></li>
-            <li><Check size={14} aria-hidden="true" /><span>Ordis AI delay &amp; risk alerts</span></li>
+            <li><Check size={14} aria-hidden="true" /><span>Unlimited Ordis AI usage</span></li>
             <li><Check size={14} aria-hidden="true" /><span>My Day focus planner &amp; Team Pulse</span></li>
             <li><Check size={14} aria-hidden="true" /><span>Full export &amp; progress reports</span></li>
           </ul>

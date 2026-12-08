@@ -252,6 +252,12 @@ interface DashboardContextType {
   acceptInvitation: (invitationIdOrToken: string) => void;
   declineInvitation: (invitationId: string) => void;
   sendOrdisMessage: (text: string) => void;
+  ordisQuota: {
+    used: number;
+    limit: number | null;
+    remaining: number | null;
+    limitReached: boolean;
+  };
   markNotificationsRead: () => void;
 
   // Dynamic Features
@@ -455,6 +461,19 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
           });
 
           setWorkspaces(mergedWs);
+          setOrdisUsageByWs((prev) => {
+            const next = { ...prev };
+            const currentPeriod = new Date().toISOString().slice(0, 7);
+            for (const w of mergedWs as Workspace[]) {
+              if (w?.id && typeof w.ordisPromptsUsed === 'number') {
+                next[w.id] = {
+                  period: w.ordisPromptsPeriod || currentPeriod,
+                  used: w.ordisPromptsUsed,
+                };
+              }
+            }
+            return next;
+          });
           setActiveWorkspaceId((prev) => {
             if (!prev || prev === 'ws_public' || prev === 'ws_default' || !mergedWs.some((w: Workspace) => w.id === prev)) {
               return mergedWs[0].id;
@@ -514,6 +533,33 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     () => getPlanLimits(activeWorkspace?.tier, user?.email, user?.activePlan),
     [activeWorkspace?.tier, user?.email, user?.activePlan]
   );
+  const [ordisUsageByWs, setOrdisUsageByWs] = useState<Record<string, { period: string; used: number }>>({});
+  const ordisQuota = useMemo(() => {
+    const currentPeriod = new Date().toISOString().slice(0, 7);
+    const limit = planLimits.ordisPromptLimit;
+    const wsKey = activeWorkspace?.id || activeWorkspaceId;
+    const localEntry = wsKey ? ordisUsageByWs[wsKey] : undefined;
+    const serverUsed = activeWorkspace?.ordisPromptsPeriod === currentPeriod
+      ? (activeWorkspace.ordisPromptsUsed ?? 0)
+      : 0;
+    const used = limit === null
+      ? 0
+      : (localEntry?.period === currentPeriod ? localEntry.used : serverUsed);
+    const remaining = limit === null ? null : Math.max(0, limit - used);
+    return {
+      used,
+      limit,
+      remaining,
+      limitReached: limit !== null && used >= limit,
+    };
+  }, [
+    planLimits.ordisPromptLimit,
+    ordisUsageByWs,
+    activeWorkspace?.id,
+    activeWorkspace?.ordisPromptsPeriod,
+    activeWorkspace?.ordisPromptsUsed,
+    activeWorkspaceId,
+  ]);
   const [employees, setEmployees] = useState<Employee[]>(INITIAL_EMPLOYEES);
   const [memberLimit, setMemberLimit] = useState<number>(MAX_TEAM_MEMBERS);
   useEffect(() => {
@@ -3065,7 +3111,11 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const sendOrdisMessage = async (text: string) => {
     if (!text.trim()) return;
     if (!planLimits.hasOrdisAi) {
-      showToast('Ordis AI is available on the Pro Plan ($20/mo). Upgrade your workspace to unlock Ordis AI.');
+      showToast('Ordis AI requires an active Starter or Pro plan.');
+      return;
+    }
+    if (ordisQuota.limitReached) {
+      showToast(`Starter limit reached (${ordisQuota.limit}/${ordisQuota.limit} prompts used). Buy the Pro Plan for unlimited usage.`);
       return;
     }
     const chatSession = beginOrdisChat();
@@ -3079,7 +3129,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     const ordisState: OrdisContextState = {
       plan: 'paid',
       user,
-      workspace: { name: activeWorkspace.name, plan: 'Cursis Enterprise Pro' },
+      workspace: { name: activeWorkspace.name, plan: user.activePlan?.planName || planLimits.name },
       activeWorkspace,
       employees,
       projects,
@@ -3292,6 +3342,18 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
       if (response.ok) {
         const payload = await response.json();
+        if (payload.ordisUsage && typeof payload.ordisUsage.used === 'number' && payload.ordisUsage.limit !== null) {
+          const wsKey = activeWorkspace?.id || activeWorkspaceId;
+          if (wsKey) {
+            setOrdisUsageByWs((prev) => ({
+              ...prev,
+              [wsKey]: {
+                period: payload.ordisUsage.period || new Date().toISOString().slice(0, 7),
+                used: payload.ordisUsage.used,
+              },
+            }));
+          }
+        }
         if (payload.success && payload.data) {
           await applyResult(payload.data, payload.source === 'groq' ? 'groq' : 'local_fallback');
           return;
@@ -3300,6 +3362,21 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
       // If API route returned a non-ok response, show the error
       const errPayload = await response.json().catch(() => null);
+      if (response.status === 403 && errPayload?.code === 'ORDIS_PROMPT_LIMIT_REACHED') {
+        const wsKey = activeWorkspace?.id || activeWorkspaceId;
+        if (wsKey) {
+          setOrdisUsageByWs((prev) => ({
+            ...prev,
+            [wsKey]: {
+              period: errPayload.period || new Date().toISOString().slice(0, 7),
+              used: typeof errPayload.used === 'number' ? errPayload.used : (planLimits.ordisPromptLimit ?? 5),
+            },
+          }));
+        }
+        setChatHistory((prev) => prev.filter((m) => !m.typing && m !== userMsg));
+        showToast(errPayload.error || 'Starter prompt limit reached. Buy the Pro Plan for unlimited usage.');
+        return;
+      }
       const errText = errPayload?.error || `Server returned ${response.status}`;
       setChatHistory((prev) => prev.filter((m) => !m.typing));
       const errTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -3949,6 +4026,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         acceptInvitation,
         declineInvitation,
         sendOrdisMessage,
+        ordisQuota,
         markNotificationsRead,
         groqApiKey,
         setGroqApiKey,

@@ -15,6 +15,7 @@ export default function Sidebar() {
     meetings,
     employees,
     planLimits,
+    ordisQuota,
     user,
   } = useDashboard();
 
@@ -141,7 +142,9 @@ export default function Sidebar() {
           <span className="sidebar-item-text">Ordis</span>
           {!sidebarCollapsed && (
             <span className="sidebar-item-badge">
-              {planLimits.hasOrdisAi ? 'AI' : 'PRO'}
+              {planLimits.hasOrdisAi
+                ? (ordisQuota.limit !== null ? `${ordisQuota.remaining ?? 0}/${ordisQuota.limit}` : 'AI')
+                : 'PRO'}
             </span>
           )}
         </button>
