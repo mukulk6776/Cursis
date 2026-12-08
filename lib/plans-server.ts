@@ -337,11 +337,7 @@ export async function consumeOrdisPromptQuota(
       const initDoc = await col.findOneAndUpdate(
         {
           id: cleanId,
-          $or: [
-            { ordisUsage: { $exists: false } },
-            { ordisUsage: null },
-            { 'ordisUsage.period': { $ne: period } },
-          ],
+          'ordisUsage.period': { $ne: period },
         },
         {
           $set: {
