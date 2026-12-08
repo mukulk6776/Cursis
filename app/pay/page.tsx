@@ -21,9 +21,7 @@ function PaymentCheckoutContent() {
   const initialCurrency = searchParams.get('currency')?.toUpperCase() === 'USD' ? 'USD' : 'INR';
   const isPlanRequired = searchParams.get('required') === '1';
 
-  const [selectedPlanId, setSelectedPlanId] = useState<'starter' | 'pro'>(
-    initialPlan === 'starter' ? 'starter' : 'pro'
-  );
+  const selectedPlanId: 'starter' | 'pro' = initialPlan === 'starter' ? 'starter' : 'pro';
   const [billingCurrency, setBillingCurrency] = useState<'INR' | 'USD'>(initialCurrency);
   const [customerName, setCustomerName] = useState(searchParams.get('name') || '');
   const [customerEmail, setCustomerEmail] = useState(searchParams.get('email') || '');
@@ -75,7 +73,6 @@ function PaymentCheckoutContent() {
 
   const starter = PLAN_CATALOG.starter;
   const pro = PLAN_CATALOG.pro;
-  const business = PLAN_CATALOG.business;
   const activePlan = selectedPlanId === 'starter' ? starter : pro;
   const isInr = billingCurrency === 'INR';
   const currencySymbol = isInr ? '₹' : '$';
@@ -430,7 +427,7 @@ function PaymentCheckoutContent() {
       />
 
       <div style={{ minHeight: '100vh', background: 'var(--c-bg, #FAF6EE)', padding: '28px 16px 72px' }}>
-        <div style={{ maxWidth: '1080px', margin: '0 auto' }}>
+        <div style={{ maxWidth: '920px', margin: '0 auto' }}>
           {/* Top Brand Bar */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '28px', paddingBottom: '16px', borderBottom: '1px solid var(--border-color, #E5E7EB)', flexWrap: 'wrap', gap: '12px' }}>
             <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', textDecoration: 'none', color: 'inherit' }}>
@@ -483,9 +480,6 @@ function PaymentCheckoutContent() {
               <span style={{ fontSize: '12px', fontWeight: 600, color: '#059669', background: 'rgba(16, 185, 129, 0.1)', padding: '4px 10px', borderRadius: '20px', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
                 Razorpay Encrypted Checkout
               </span>
-              <Link href="/pricing" className="btn btn-secondary btn-sm" style={{ fontWeight: 600 }}>
-                All Plans
-              </Link>
               {hasPaidAccess && (
                 <Link href="/dashboard" className="btn btn-secondary btn-sm" style={{ fontWeight: 600 }}>
                   Dashboard
@@ -521,13 +515,13 @@ function PaymentCheckoutContent() {
                 textAlign: 'center',
               }}
             >
-              A paid Starter or Pro plan is required to open a Cursis workspace. Complete checkout below for instant access.
+              A paid plan is required to open a Cursis workspace. Complete payment below for instant activation.
             </div>
           )}
 
           <div style={{ textAlign: 'center', marginBottom: '26px' }}>
             <h1 style={{ fontSize: '30px', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--text-primary)', margin: '0 0 8px' }}>
-              Choose Your {BRAND_NAME} Plan
+              {activePlan.name} Checkout
             </h1>
             <p style={{ fontSize: '14px', color: 'var(--text-secondary)', margin: '0 0 16px' }}>
               {isInr
@@ -579,112 +573,6 @@ function PaymentCheckoutContent() {
               >
                 $ USD (International Cards)
               </button>
-            </div>
-          </div>
-
-          {/* 3-Plan Selection Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '16px', marginBottom: '32px' }}>
-            {/* Starter Plan */}
-            <div
-              onClick={() => setSelectedPlanId('starter')}
-              className="card"
-              style={{
-                background: 'var(--surface-card, #FFFFFF)',
-                border: selectedPlanId === 'starter' ? '2px solid #FF5500' : '1px solid var(--border-color, #E5E7EB)',
-                borderRadius: '14px',
-                padding: '24px 20px',
-                cursor: 'pointer',
-                boxShadow: selectedPlanId === 'starter' ? '0 8px 20px -4px rgba(255, 85, 0, 0.14)' : '0 1px 3px rgba(0, 0, 0, 0.04)',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                <h2 style={{ fontSize: '18px', fontWeight: 800, margin: 0 }}>{starter.name}</h2>
-                <div style={{ width: '18px', height: '18px', borderRadius: '50%', border: selectedPlanId === 'starter' ? '5px solid #FF5500' : '2px solid var(--border-dark, #D1D5DB)', background: 'var(--surface-card, #FFFFFF)' }} />
-              </div>
-              <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0 0 14px' }}>{starter.subtitle}</p>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '15px', lineHeight: 1, color: 'var(--text-tertiary)', textDecoration: 'line-through', fontWeight: 600 }}>
-                  {formatMoney(planOriginalPrice(starter))}
-                </span>
-                <span style={{ fontSize: '36px', lineHeight: 1, fontWeight: 900 }}>{formatMoney(planPrice(starter))}</span>
-                <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{billingCurrency} / mo</span>
-              </div>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '7px', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                <li>✓ <strong>6 team members</strong></li>
-                <li>✓ <strong>5 tasks per project</strong></li>
-                <li>✓ <strong>10 projects</strong></li>
-                <li style={{ color: 'var(--text-tertiary)' }}>✕ No Ordis AI access</li>
-                <li style={{ color: 'var(--text-tertiary)' }}>✕ No My Day feature</li>
-                <li>✓ All other workspace features</li>
-              </ul>
-            </div>
-
-            {/* Pro Plan (RECOMMENDED) */}
-            <div
-              onClick={() => setSelectedPlanId('pro')}
-              className="card"
-              style={{
-                background: 'var(--surface-card, #FFFFFF)',
-                border: selectedPlanId === 'pro' ? '2px solid #FF5500' : '1px solid var(--border-color, #E5E7EB)',
-                borderRadius: '14px',
-                padding: '24px 20px',
-                cursor: 'pointer',
-                position: 'relative',
-                boxShadow: selectedPlanId === 'pro' ? '0 8px 20px -4px rgba(255, 85, 0, 0.18)' : '0 1px 3px rgba(0, 0, 0, 0.04)',
-              }}
-            >
-              <span style={{ position: 'absolute', top: '-10px', right: '16px', background: '#FF5500', color: '#FFFFFF', fontSize: '10px', fontWeight: 800, padding: '3px 10px', borderRadius: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Recommended
-              </span>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                <h2 style={{ fontSize: '18px', fontWeight: 800, margin: 0 }}>{pro.name}</h2>
-                <div style={{ width: '18px', height: '18px', borderRadius: '50%', border: selectedPlanId === 'pro' ? '5px solid #FF5500' : '2px solid var(--border-dark, #D1D5DB)', background: 'var(--surface-card, #FFFFFF)' }} />
-              </div>
-              <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0 0 14px' }}>{pro.subtitle}</p>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '15px', lineHeight: 1, color: 'var(--text-tertiary)', textDecoration: 'line-through', fontWeight: 600 }}>
-                  {formatMoney(planOriginalPrice(pro))}
-                </span>
-                <span style={{ fontSize: '36px', lineHeight: 1, fontWeight: 900, color: '#FF5500' }}>{formatMoney(planPrice(pro))}</span>
-                <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{billingCurrency} / mo</span>
-              </div>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '7px', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                <li>✓ <strong>10 team members</strong></li>
-                <li>✓ <strong>Unlimited tasks</strong></li>
-                <li>✓ <strong>Unlimited projects</strong></li>
-                <li>✓ <strong>Full access to Ordis AI</strong></li>
-                <li>✓ <strong>Full access to My Day feature</strong> &amp; rest</li>
-              </ul>
-            </div>
-
-            {/* Business Plan */}
-            <div
-              className="card"
-              style={{
-                background: 'var(--surface-card, #FFFFFF)',
-                border: '1px solid var(--border-color, #E5E7EB)',
-                borderRadius: '14px',
-                padding: '24px 20px',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
-              }}
-            >
-              <div>
-                <h2 style={{ fontSize: '18px', fontWeight: 800, margin: '0 0 6px' }}>{business.name}</h2>
-                <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0 0 12px' }}>{business.subtitle}</p>
-                <div style={{ fontSize: '20px', fontWeight: 800, marginBottom: '12px' }}>Custom Solutions</div>
-                <p style={{ fontSize: '12px', fontWeight: 700, margin: '0 0 8px' }}>Everything in Pro, plus:</p>
-                <ul style={{ paddingLeft: '16px', margin: '0 0 16px', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '11.5px', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  {business.features.map((feat) => (
-                    <li key={feat}>{feat}</li>
-                  ))}
-                </ul>
-              </div>
-              <Link href="/contact?plan=business" className="btn btn-secondary btn-sm" style={{ width: '100%', justifyContent: 'center', fontWeight: 700, textDecoration: 'none' }}>
-                Contact Us →
-              </Link>
             </div>
           </div>
 
@@ -746,7 +634,20 @@ function PaymentCheckoutContent() {
             </div>
 
             <div className="card" style={{ background: 'var(--surface-card, #FFFFFF)', border: '1px solid var(--border-color, #E5E7EB)', borderRadius: '14px', padding: '24px', boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '0 0 16px' }}>Order Summary</h3>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px' }}>
+                <h3 style={{ fontSize: '16px', fontWeight: 800, margin: 0 }}>Order Summary</h3>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#FF5500', background: 'rgba(255, 85, 0, 0.1)', padding: '3px 9px', borderRadius: '999px' }}>
+                  {activePlan.name}
+                </span>
+              </div>
+              <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', margin: '0 0 14px' }}>
+                {activePlan.subtitle}
+              </p>
+              <ul style={{ listStyle: 'none', padding: '0 0 14px', margin: '0 0 14px', borderBottom: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                {activePlan.features.map((feat) => (
+                  <li key={feat}>✓ {feat}</li>
+                ))}
+              </ul>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: 'var(--text-secondary)' }}>{activePlan.name} (Monthly)</span>
