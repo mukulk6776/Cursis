@@ -100,8 +100,22 @@ const GA_MEASUREMENT_ID = /^G-[A-Z0-9]+$/i.test(RAW_GA_ID) ? RAW_GA_ID : 'G-NE34
 
 const GA_BOOTSTRAP = `window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
+var _gaGranted = false;
+try {
+  var _dnt = navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true;
+  if (!_dnt) {
+    var _raw = localStorage.getItem('cursis_cookie_consent');
+    if (_raw) {
+      var _c = JSON.parse(_raw);
+      var _at = _c && typeof _c.timestamp === 'string' ? Date.parse(_c.timestamp) : NaN;
+      if (_c && _c.essential === true && _c.analytics === true && isFinite(_at) && _at <= Date.now() && (Date.now() - _at) < 15552000000) {
+        _gaGranted = true;
+      }
+    }
+  }
+} catch (e) {}
 gtag('consent', 'default', {
-  analytics_storage: 'denied',
+  analytics_storage: _gaGranted ? 'granted' : 'denied',
   ad_storage: 'denied',
   ad_user_data: 'denied',
   ad_personalization: 'denied'

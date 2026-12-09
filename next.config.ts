@@ -22,11 +22,11 @@ const nextConfig: NextConfig = {
   async headers() {
     const cspDirectives = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://apis.google.com https://*.firebaseapp.com https://checkout.razorpay.com https://*.razorpay.com",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://*.googletagmanager.com https://apis.google.com https://*.firebaseapp.com https://checkout.razorpay.com https://*.razorpay.com",
       "style-src 'self' 'unsafe-inline' https://*.razorpay.com",
-      "img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://images.unsplash.com https://*.googleusercontent.com https://*.gstatic.com https://*.firebaseapp.com https://*.razorpay.com",
+      "img-src 'self' data: blob: https://www.googletagmanager.com https://*.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://stats.g.doubleclick.net https://images.unsplash.com https://*.googleusercontent.com https://*.gstatic.com https://*.firebaseapp.com https://*.razorpay.com",
       "font-src 'self' data:",
-      "connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.razorpay.com",
+      "connect-src 'self' https://www.googletagmanager.com https://*.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://stats.g.doubleclick.net https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.razorpay.com",
       "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://*.razorpay.com",
       "object-src 'none'",
       "base-uri 'self'",
