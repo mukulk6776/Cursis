@@ -74,7 +74,7 @@ export default function CookiePolicyPage() {
           3. Advertising and optional analytics
         </h2>
         <p style={{ margin: 0 }}>
-          Cursis does not use third-party behavioral tracking cookies, ad retargeting pixels, or surveillance scripts. Your workspace content and usage patterns are never shared with advertising brokers or data aggregators.
+          Cursis does not use third-party behavioral advertising cookies, ad retargeting pixels, or surveillance scripts. Optional aggregate site measurement via Google Analytics (GA4) operates under Google Consent Mode with analytics cookie storage denied by default unless you accept analytics preferences (and always respects Do Not Track and Global Privacy Control). Your workspace content is never shared with advertising brokers or data aggregators.
         </p>
       </section>
 

@@ -18,6 +18,7 @@ export const providers = [
   ['Deployment / CDN operator (unconfirmed)', 'IP address, URL, headers, session cookie at the application, application responses and operational logs.', 'Vercel-compatible configuration is present; actual host and log settings need confirmation.'],
   ['Customer-configured integrations & Google Calendar OAuth', 'When authorized by the user: Google account email, AES-256-GCM encrypted OAuth access/refresh tokens, and the specific meeting title, time, and Meet link event written to primary Google Calendar on explicit user request; plus customer-configured QuickBooks, Salesforce, DocuSign or webhooks.', 'Google Calendar API (`calendar.events`, `userinfo.email`) and MongoDB `google_calendar_connections` when the user clicks Connect & Generate Meet Link; revocable anytime.'],
   ['Linked websites / image hosts', 'Preview URL and server IP for link previews; viewer IP and browser headers for remote images.', 'User-selected URLs, Google avatar and Unsplash image hosts.'],
+  ['Google Analytics (GA4)', 'Aggregate page views, traffic source, and device metadata when optional analytics are accepted.', 'Google tag (gtag.js) loaded under Consent Mode; analytics_storage defaults to denied until user opt-in and respects DNT/GPC.'],
 ] as const;
 
 export const collectionMatrix = [
@@ -32,7 +33,7 @@ export const collectionMatrix = [
   ['Integration credentials, endpoints and payloads', 'Carry out explicitly configured external actions.', 'Integration settings/API; MongoDB and the selected destination.'],
   ['Inquiry name/company, email, service, budget, requirements and generated proposal', 'Respond to a custom-build request.', 'Agency contact form/API; MongoDB.'],
   ['Consent choices, version, age attestation, nominee name/email, grievance and erasure requests', 'Record choices and handle privacy rights.', 'Signup and privacy centre; MongoDB.'],
-  ['Cookie choices and local application preferences', 'Remember choices; optional analytics only after opt-in.', 'Browser localStorage/cookies. No analytics SDK was identified in this audit.'],
+  ['Cookie choices and local application preferences', 'Remember choices; optional analytics only after opt-in.', 'Browser localStorage/cookies and Google Analytics (gtag.js) under Consent Mode (analytics storage defaults to denied until opt-in).'],
   ['Contact name/email/message and newsletter email/consent', 'Reply to inquiries; send product updates only after separate newsletter opt-in.', 'Contact form and footer; MongoDB marketing_contacts and marketing_subscribers. See the retention schedule in this notice.'],
   ['Anonymous daily event totals', 'Measure public-page engagement after analytics opt-in; no visitor identifiers or form values.', 'MongoDB marketing_event_totals; operational request logs are controlled separately by the host.'],
   ['Google Calendar OAuth tokens & Meet event metadata', 'Connect your Google Calendar once when you click Connect & Generate Meet Link, display the connected Google email, and provision a real Google Meet room for the meeting you request — without reading unrelated events, selling data, advertising, or training AI models.', 'AES-256-GCM encrypted in MongoDB `google_calendar_connections`; deleted and revoked with Google immediately when you click Disconnect or revoke access in Google Account Permissions.'],

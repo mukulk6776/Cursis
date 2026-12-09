@@ -95,6 +95,20 @@ export const metadata: Metadata = {
   } : undefined,
 };
 
+const RAW_GA_ID = (process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-NE34P5S3QL').trim();
+const GA_MEASUREMENT_ID = /^G-[A-Z0-9]+$/i.test(RAW_GA_ID) ? RAW_GA_ID : 'G-NE34P5S3QL';
+
+const GA_BOOTSTRAP = `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent', 'default', {
+  analytics_storage: 'denied',
+  ad_storage: 'denied',
+  ad_user_data: 'denied',
+  ad_personalization: 'denied'
+});
+gtag('js', new Date());
+gtag('config', '${GA_MEASUREMENT_ID}');`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -103,6 +117,15 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <head>
+        <script
+          async
+          src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: GA_BOOTSTRAP,
+          }}
+        />
         <link rel="author" href="/humans.txt" />
         {/* Fonts are fully self-hosted locally via next/font with zero external requests to Google */}
         {/* Firebase domains - only preconnect, don't prefetch (loaded on-demand) */}
