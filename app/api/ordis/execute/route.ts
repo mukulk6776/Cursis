@@ -4,6 +4,7 @@ import { getTasks, createTask } from '@/lib/db/tasks';
 import { createProject } from '@/lib/db/projects';
 import { logAuditEvent } from '@/lib/db/audit';
 import { consumeOrdisPromptQuota, requirePlanFeature } from '@/lib/plans-server';
+import { identityResponse } from '@/lib/ordis/identity';
 
 export async function POST(request: Request) {
  try {
@@ -32,8 +33,13 @@ export async function POST(request: Request) {
  let responseText = '';
  let resultPayload: any = null;
 
+ const identity = identityResponse(text);
+ if (identity) {
+ actionExecuted = 'ordis.identity';
+ responseText = identity;
+ }
  // 1. Task Creation
- if (lower.includes('create task') || lower.includes('add task') || lower.includes('task for')) {
+ else if (lower.includes('create task') || lower.includes('add task') || lower.includes('task for')) {
  if (!['owner', 'admin'].includes(wsAuth.role)) {
  return apiError('Forbidden: Only Workspace Owners and Admins can create or assign tasks.', 403);
  }

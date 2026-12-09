@@ -1,4 +1,5 @@
 import { distressResponse } from './safety';
+import { ORDIS_IDENTITY_RULE, identityResponse, sanitizeIdentityLeak } from './identity';
 import { Groq } from 'groq-sdk';
 import { OrdisContextState, OrdisExecutionResult, executeOrdisCommand } from './engine';
 import { normalizeSafeIsoDate } from '@/lib/db/tasks';
@@ -75,7 +76,9 @@ export function buildOrdisSystemPrompt(state: OrdisContextState, tone: string = 
   const memberNames = state.employees?.map((e) => `${e.name} (${e.role})`).join(', ') || 'No team members registered';
   const openTasks = state.tasks?.slice(0, 8).map((t) => `"${t.name}" [${t.priority}]`).join(', ') || 'None';
 
-  return `You are ORDIS, the intelligent, articulate, and autonomous AI Workspace Copilot embedded inside Cursis.
+  return `You are ORDIS by Cursis Inc., the intelligent, articulate, and autonomous AI Workspace Copilot embedded inside Cursis.
+
+${ORDIS_IDENTITY_RULE}
 
 Your Personality & Conversational Style:
 - You are witty, smart, articulate, and naturally conversational.
@@ -752,6 +755,8 @@ export async function executeGroqOrdisChat(
 ): Promise<OrdisExecutionResult> {
   const safety = distressResponse(message);
   if (safety) return { responseText: safety };
+  const identity = identityResponse(message);
+  if (identity) return { responseText: identity };
   const candidateKey = options?.apiKey?.trim();
   const serverFallbackKey = resolveGroqApiKey();
   const activeApiKey = candidateKey && candidateKey !== 'PLACEHOLDER' ? candidateKey : serverFallbackKey;
@@ -851,7 +856,7 @@ export async function executeGroqOrdisChat(
     }
 
     return {
-      responseText: responseText.trim() || 'I am right here and ready to help. How can I assist you with your workspace today?',
+      responseText: sanitizeIdentityLeak(responseText.trim()) || 'I am right here and ready to help. How can I assist you with your workspace today?',
       suggestedFollowUps: [
         'Create a high priority task',
         'Schedule a team catch-up',

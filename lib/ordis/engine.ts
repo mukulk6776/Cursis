@@ -1,4 +1,5 @@
 import { distressResponse } from './safety';
+import { identityResponse } from './identity';
 import {
  User,
  Workspace,
@@ -273,6 +274,8 @@ export function executeOrdisCommand(
 ): OrdisExecutionResult {
  const safety = distressResponse(text);
  if (safety) return { responseText: safety };
+ const identity = identityResponse(text);
+ if (identity) return { responseText: identity };
  const lower = text.toLowerCase().trim();
   const isPaid = state.plan === 'paid' || !state.plan;
   const user = state.user || { id: 'usr_me', name: 'Commander', email: 'user@cursis.io', role: 'Owner' };
@@ -1296,7 +1299,7 @@ export function executeOrdisCommand(
  lower.includes('who made you')
  ) {
  return {
- responseText: ` **About Ordis — Autonomous AI Workspace Copilot**\n\nI am the intelligent core of **Cursis**, built to converse naturally and autonomously operate your workspace.\n\n### What I can do for you:\n1. **Tasks & Sprints**: Create tasks with smart assignees & deadlines, complete items, rebalance workload, and scan bottlenecks.\n2. **Projects & Milestones**: Initialize initiatives, track milestone progress, and generate executive summaries.\n3. **Meetings & Scheduling**: Book video syncs with auto-generated Google Meet rooms, invite attendees, and produce meeting agendas.\n4. **Team & Workload**: Inspect team bandwidth, list online engineers, and send instant member onboarding invites.\n5. **CRM & Revenue**: Track deal stages, calculate total pipeline value, and add prospective client contacts.\n6. **Docs & Knowledge**: Author full-length technical design specs, contracts, and knowledge base guides.\n7. **Automations**: Build proactive trigger rules (e.g. *"when urgent task created, send alert"*).\n8. **Customization & Themes**: Change accent colors, switch dark/light modes, and adjust UI layout density.\n9. **Developer Hub**: Generate production API keys and configure webhooks.\n10. **Generative Assistant**: Draft client follow-up emails, write user stories, format daily standups, and compare tech architectures.\n\nJust tell me what you'd like to do in plain English!`,
+ responseText: ` **About Ordis by Cursis Inc. — Autonomous AI Workspace Copilot**\n\nI am Ordis by Cursis Inc., built to converse naturally and autonomously operate your workspace.\n\n### What I can do for you:\n1. **Tasks & Sprints**: Create tasks with smart assignees & deadlines, complete items, rebalance workload, and scan bottlenecks.\n2. **Projects & Milestones**: Initialize initiatives, track milestone progress, and generate executive summaries.\n3. **Meetings & Scheduling**: Book video syncs with auto-generated Google Meet rooms, invite attendees, and produce meeting agendas.\n4. **Team & Workload**: Inspect team bandwidth, list online engineers, and send instant member onboarding invites.\n5. **CRM & Revenue**: Track deal stages, calculate total pipeline value, and add prospective client contacts.\n6. **Docs & Knowledge**: Author full-length technical design specs, contracts, and knowledge base guides.\n7. **Automations**: Build proactive trigger rules (e.g. *"when urgent task created, send alert"*).\n8. **Customization & Themes**: Change accent colors, switch dark/light modes, and adjust UI layout density.\n9. **Developer Hub**: Generate production API keys and configure webhooks.\n10. **Generative Assistant**: Draft client follow-up emails, write user stories, format daily standups, and compare tech architectures.\n\nJust tell me what you'd like to do in plain English!`,
  suggestedFollowUps: [
  'What should I focus on today?',
  'Create task: Review checkout UI due Friday',

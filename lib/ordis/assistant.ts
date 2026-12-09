@@ -3,6 +3,7 @@ import type { ChatCompletionMessageParam, ChatCompletionTool } from 'groq-sdk/re
 import type { DashboardPageType } from '@/lib/dashboard/types';
 import { capabilities, pages, parseDirectAction } from './capabilities';
 import { distressResponse } from './safety';
+import { ORDIS_IDENTITY_RULE, identityResponse, sanitizeIdentityLeak } from './identity';
 import { presentTaskList, sanitizeTaskTable } from './task-presentation';
 import { executeWorkspaceAction, type ActionResult } from './workspace-actions';
 
@@ -45,6 +46,8 @@ export async function runWorkspaceAssistant(options: {
 }): Promise<AssistantResult> {
   const safety = distressResponse(options.message);
   if (safety) return { responseText: safety };
+  const identity = identityResponse(options.message);
+  if (identity) return { responseText: identity };
   const run = options.runAction || ((operation, input) => executeWorkspaceAction(options.request, options.workspaceId, operation, input));
   const direct = parseDirectAction(options.message);
   if (direct) {
@@ -58,7 +61,8 @@ export async function runWorkspaceAssistant(options: {
     const completion = await client!.chat.completions.create({ model: options.model || 'openai/gpt-oss-20b', messages, tools: toolDeclarations, tool_choice: 'auto', parallel_tool_calls: false, temperature: 0.5, max_completion_tokens: 2048 });
     return completion.choices[0].message;
   });
-  const messages: ChatCompletionMessageParam[] = [{ role: 'system', content: `You are Ordis, the Cursis workspace assistant. Current UTC time: ${new Date().toISOString()}.
+  const messages: ChatCompletionMessageParam[] = [{ role: 'system', content: `You are Ordis by Cursis Inc., the Cursis workspace assistant. Current UTC time: ${new Date().toISOString()}.
+${ORDIS_IDENTITY_RULE}
 Be a warm, thoughtful colleague: speak naturally, use contractions, and respond to what the user actually said. Match their language and tone. Ground your answer in the current conversation instead of repeating introductions or your capabilities. Be specific and useful, with a little personality when it fits; avoid forced jokes, exaggerated praise, and robotic phrases such as "I have executed".
 Lead with the answer or outcome. Default to one to three short paragraphs; go deeper when the user asks or the task needs it. Use bold sparingly for useful names or key points, bullets for real lists, and tables only for comparisons that are easier to read that way. Do not turn every reply into a report. Avoid generic closing offers, repeated "How can I help?", and unrelated suggestions. Ask one focused follow-up only when it moves the conversation forward.
 For ordinary conversation, answer directly without using workspace tools. For personal distress or self-harm, be gentle and serious: briefly acknowledge the pain, ask about immediate safety, and encourage real human support. If there may be immediate danger, urge local emergency help and someone trusted nearby. Keep the first response short and easy to read, not a lecture or a hotline table. Never invent crisis numbers or assume the user's country; ask their location if local resources are needed. Do not call workspace tools or create documents in response to distress.
@@ -89,7 +93,7 @@ For task-list requests, use a short introduction and one bullet per task: bold t
         // API failures take precedence over model prose, including hallucinated success.
         responseText: actions.some(action => !action.ok)
           ? receipts(actions)
-          : presentTaskList(options.message, actions) || sanitizeTaskTable(answer.content?.trim(), actions) || answer.content?.trim() || receipts(actions) || 'What would you like to do in your workspace?',
+          : presentTaskList(options.message, actions) || sanitizeIdentityLeak(sanitizeTaskTable(answer.content?.trim(), actions) || answer.content?.trim()) || receipts(actions) || 'What would you like to do in your workspace?',
         navigateToPage, refreshWorkspace: actions.some(action => action.ok && action.changed), actions,
       };
       messages.push({ role: 'assistant', content: answer.content || null, tool_calls: answer.tool_calls });

@@ -1,4 +1,5 @@
 import { distressResponse } from './safety';
+import { ORDIS_IDENTITY_RULE, identityResponse, sanitizeIdentityLeak } from './identity';
 import { GoogleGenAI, FunctionDeclaration, Type } from '@google/genai';
 import { OrdisContextState, OrdisExecutionResult, executeOrdisCommand } from './engine';
 import { normalizeSafeIsoDate } from '@/lib/db/tasks';
@@ -310,10 +311,12 @@ export function buildOrdisSystemPrompt(state: OrdisContextState, tone: string = 
   const memberNames = state.employees?.map((e) => `${e.name} (${e.role})`).join(', ') || 'No team members registered';
   const openTasks = state.tasks?.slice(0, 8).map((t) => `"${t.name}" [${t.priority}]`).join(', ') || 'None';
 
-  return `You are ORDIS, the intelligent, articulate, and autonomous AI Workspace Copilot embedded inside Cursis.
+  return `You are ORDIS by Cursis Inc., the intelligent, articulate, and autonomous AI Workspace Copilot embedded inside Cursis.
+
+${ORDIS_IDENTITY_RULE}
 
 Your Personality & Conversational Style:
-- You are witty, smart, articulate, and naturally conversational—like ChatGPT or Gemini at their best.
+- You are witty, smart, articulate, and naturally conversational.
 - Talk like a real human intelligence! When greeted, asked questions, or engaged in discussion, converse naturally, brainstorm, offer insights, and provide genuine assistance.
 - NEVER sound like a rigid rule-based chatbot or repeat robotic templates (avoid rigid "Operational Context / Strategic Advice / Next Steps" boilerplate unless explicitly asked for a structured briefing).
 
@@ -697,6 +700,8 @@ export async function executeGeminiOrdisChat(
 ): Promise<OrdisExecutionResult> {
   const safety = distressResponse(message);
   if (safety) return { responseText: safety };
+  const identity = identityResponse(message);
+  if (identity) return { responseText: identity };
   const candidateKey = options?.apiKey?.trim();
   const serverFallbackKey = resolveGeminiApiKey(); // resolves from process.env / .env.local
   const keysToTry: string[] = [];
@@ -793,7 +798,7 @@ export async function executeGeminiOrdisChat(
 
         // Regular conversational answer from Gemini
         return {
-          responseText: responseText.trim() || 'I am right here and ready to help. How can I assist you with your workspace today?',
+          responseText: sanitizeIdentityLeak(responseText.trim()) || 'I am right here and ready to help. How can I assist you with your workspace today?',
           suggestedFollowUps: [
             'Assign a high priority task',
             'Schedule a team catch-up',
