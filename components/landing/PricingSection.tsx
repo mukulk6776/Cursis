@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
 import { PLAN_CATALOG } from '@/lib/plans';
+import FreeWaitlistCard from '@/components/pricing/FreeWaitlistCard';
 
 type BillingCurrency = 'USD' | 'INR';
 
@@ -150,6 +151,9 @@ export default function PricingSection({ showHeader = true }: PricingSectionProp
           </ul>
         </article>
       </div>
+
+      {/* Free Plan Waitlist (300 spots) */}
+      <FreeWaitlistCard source="pricing_section" />
 
       {/* Subtle Single-Line Footnote */}
       <p className="lp-min-note">

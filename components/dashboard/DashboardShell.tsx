@@ -61,8 +61,45 @@ export default function DashboardShell({ children }: DashboardShellProps) {
     return target instanceof Element && Boolean(target.closest('[data-allow-unpaid="true"]'));
   };
 
+  const INTERACTIVE_SELECTOR = [
+    'button',
+    'a[href]',
+    'input',
+    'textarea',
+    'select',
+    'label',
+    '[contenteditable="true"]',
+    '[role="button"]',
+    '[role="link"]',
+    '[role="tab"]',
+    '[role="menuitem"]',
+    '[role="checkbox"]',
+    '[role="switch"]',
+    '[role="option"]',
+    '.stat-card',
+    '.sidebar-item',
+    '.sidebar-workspace-btn',
+    '.topbar-action-btn',
+    '.topbar-search-btn',
+    '[tabindex]:not([tabindex="-1"])',
+  ].join(', ');
+
+  const isInteractiveTarget = (target: EventTarget | null, boundary: EventTarget | null): boolean => {
+    if (!(target instanceof Element)) return false;
+    if (target.closest(INTERACTIVE_SELECTOR)) return true;
+    let el: Element | null = target;
+    while (el && el !== boundary) {
+      if (window.getComputedStyle(el).cursor === 'pointer') {
+        return true;
+      }
+      el = el.parentElement;
+    }
+    return false;
+  };
+
   const handleUnpaidClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
     if (hasPaidAccess || isAllowedForUnpaid(e.target)) return;
+    if (!isInteractiveTarget(e.target, e.currentTarget)) return;
     e.preventDefault();
     e.stopPropagation();
     if (e.target instanceof HTMLElement) {
@@ -80,6 +117,8 @@ export default function DashboardShell({ children }: DashboardShellProps) {
 
   const handleUnpaidKeyDownCapture = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (hasPaidAccess || isAllowedForUnpaid(e.target)) return;
+    const isShortcut = (e.metaKey || e.ctrlKey) && ['k', 'j'].includes(e.key.toLowerCase());
+    if (!isShortcut && !isInteractiveTarget(e.target, e.currentTarget)) return;
     const ignoredKeys = new Set([
       'Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta',
       'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',

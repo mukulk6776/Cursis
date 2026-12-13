@@ -200,41 +200,45 @@ export default function Topbar() {
         <div
           className="topbar-user"
           ref={userDropdownRef}
-          role="button"
-          tabIndex={0}
-          aria-haspopup="menu"
-          aria-expanded={userDropdownOpen}
-          aria-label={`${user.name} - Account Options`}
-          onClick={(e) => {
-            e.stopPropagation();
-            setUserDropdownOpen((prev) => !prev);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              setUserDropdownOpen((prev) => !prev);
-            }
-          }}
-          style={{ cursor: 'pointer', position: 'relative' }}
-          title={`${user.name} - Account Options`}
+          style={{ position: 'relative' }}
         >
-          {user.photoURL || user.avatar ? (
-            <img
-              data-allow-unpaid="true"
-              src={(user.photoURL || user.avatar)!}
-              alt={user.name}
-              style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '50%',
-                objectFit: 'cover',
-                border: '1.5px solid var(--border-color)',
-                display: 'block',
-              }}
-            />
-          ) : (
-            <div className="topbar-avatar" data-allow-unpaid="true">{user.initials}</div>
-          )}
+          <button
+            type="button"
+            data-allow-unpaid="true"
+            aria-haspopup="menu"
+            aria-expanded={userDropdownOpen}
+            aria-label={`${user.name} - Account Options`}
+            title={`${user.name} - Account Options`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setUserDropdownOpen((prev) => !prev);
+            }}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              padding: 0,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+            }}
+          >
+            {user.photoURL || user.avatar ? (
+              <img
+                src={(user.photoURL || user.avatar)!}
+                alt={user.name}
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  objectFit: 'cover',
+                  border: '1.5px solid var(--border-color)',
+                  display: 'block',
+                }}
+              />
+            ) : (
+              <div className="topbar-avatar">{user.initials}</div>
+            )}
+          </button>
 
           {userDropdownOpen && (
             <div

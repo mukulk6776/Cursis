@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Check, X } from 'lucide-react';
 import { useDashboard } from '@/lib/dashboard/DashboardContext';
 import { PLAN_CATALOG } from '@/lib/plans';
+import FreeWaitlistCard from '@/components/pricing/FreeWaitlistCard';
 
 type BillingCurrency = 'USD' | 'INR';
 
@@ -301,6 +302,13 @@ export default function PricingPopupModal() {
             </ul>
           </article>
         </div>
+
+        {/* Free Plan Waitlist (300 spots) */}
+        <FreeWaitlistCard
+          compact
+          source="dashboard_popup"
+          defaultEmail={user?.email && user.email !== 'user@cursis.io' ? user.email : ''}
+        />
 
         {/* Footer */}
         <div
