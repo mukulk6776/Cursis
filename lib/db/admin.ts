@@ -16,7 +16,7 @@ import type {
 } from './types';
 import type { ActivePlanSummary } from '@/lib/dashboard/types';
 import { PLAN_CATALOG, getPlanLimits, resolveActiveUserPlan, type PaidPlanKey } from '@/lib/plans';
-import { isAdminEmail } from '@/lib/auth/admin';
+import { isAdminEmail, isVerifiedAdminUser } from '@/lib/auth/admin';
 import { eventBus } from '@/lib/realtime/event-bus';
 import type { PaymentRecord } from './payments';
 
@@ -117,7 +117,7 @@ function toSafeUserRow(u: Partial<UserProfile>): AdminUserRow {
     email: String(u.email || '').toLowerCase(),
     photoURL: u.photoURL || null,
     accountStatus: u.accountStatus === 'suspended' ? 'suspended' : 'active',
-    platformRole: u.platformRole === 'admin' && u.emailVerified === true && isAdminEmail(u.email) ? 'admin' : 'user',
+    platformRole: isVerifiedAdminUser(u) ? 'admin' : 'user',
     emailVerified: Boolean(u.emailVerified),
     activePlan,
     subscription: u.subscription ?? null,
@@ -941,8 +941,8 @@ export async function adminSetUserStatus(params: {
       throw new Error('Target user not found.');
     }
 
-    if (nextStatus === 'suspended' && (existing.uid === params.adminUser.uid || isAdminEmail(existing.email))) {
-      throw new Error('Cannot suspend the platform administrator account.');
+    if (nextStatus === 'suspended' && (existing.uid === params.adminUser.uid || isAdminEmail(existing.email) || existing.platformRole === 'admin')) {
+      throw new Error('Cannot suspend a platform administrator account.');
     }
 
     const oldStatus: AccountStatus = existing.accountStatus === 'suspended' ? 'suspended' : 'active';
@@ -983,8 +983,8 @@ export async function adminSetUserStatus(params: {
 
   const memUser = inMemoryStore.users.get(cleanTargetUid);
   if (!memUser) throw new Error('Target user not found.');
-  if (nextStatus === 'suspended' && (memUser.uid === params.adminUser.uid || isAdminEmail(memUser.email))) {
-    throw new Error('Cannot suspend the platform administrator account.');
+  if (nextStatus === 'suspended' && (memUser.uid === params.adminUser.uid || isAdminEmail(memUser.email) || memUser.platformRole === 'admin')) {
+    throw new Error('Cannot suspend a platform administrator account.');
   }
 
   const oldStatus: AccountStatus = memUser.accountStatus === 'suspended' ? 'suspended' : 'active';
@@ -1005,6 +1005,112 @@ export async function adminSetUserStatus(params: {
     oldValue: { accountStatus: oldStatus },
     newValue: { accountStatus: nextStatus, reason: memUser.suspendedReason },
     details: params.reason?.trim() || (nextStatus === 'suspended' ? 'Account suspended' : 'Account re-activated'),
+    ipAddress: params.ipAddress,
+  });
+
+  return toSafeUserRow(memUser);
+}
+
+/**
+ * Grants or revokes Cursis platform administrator privileges for a target user.
+ * Protected built-in admins and the caller's own admin role cannot be removed.
+ */
+export async function adminSetUserPlatformRole(params: {
+  adminUser: { uid: string; email: string; displayName?: string };
+  targetUid: string;
+  platformRole: 'admin' | 'user';
+  reason?: string;
+  ipAddress?: string;
+}): Promise<AdminUserRow> {
+  const cleanTargetUid = (params.targetUid || '').trim();
+  const nextRole: 'admin' | 'user' = params.platformRole === 'admin' ? 'admin' : 'user';
+  const now = new Date().toISOString();
+
+  const validateTransition = (existing: UserProfile) => {
+    if (nextRole === 'user') {
+      if (existing.uid === params.adminUser.uid) {
+        throw new Error('Cannot remove admin privileges from your own account.');
+      }
+      if (isAdminEmail(existing.email)) {
+        throw new Error('Cannot remove admin privileges from a protected built-in administrator account.');
+      }
+    }
+    if (nextRole === 'admin' && existing.accountStatus === 'suspended') {
+      throw new Error('Cannot promote a suspended user to admin. Activate the account first.');
+    }
+  };
+
+  const db = await getDb();
+  if (db) {
+    const usersCol = db.collection<UserProfile>('users');
+    const existing = await usersCol.findOne({ $or: [{ uid: cleanTargetUid }, { id: cleanTargetUid }] });
+    if (!existing) {
+      throw new Error('Target user not found.');
+    }
+    validateTransition(existing);
+
+    const oldRole: 'admin' | 'user' = isVerifiedAdminUser(existing) ? 'admin' : 'user';
+    const setFields: Record<string, any> = {
+      platformRole: nextRole,
+      updatedAt: now,
+    };
+    if (nextRole === 'admin') {
+      setFields.emailVerified = true;
+      setFields.emailVerifiedAt = existing.emailVerifiedAt || now;
+    } else {
+      setFields.passwordChangedAt = Date.now();
+    }
+
+    const updated = await usersCol.findOneAndUpdate(
+      { uid: existing.uid },
+      { $set: setFields },
+      { returnDocument: 'after' }
+    );
+
+    await recordAdminAuditLog({
+      adminId: params.adminUser.uid,
+      adminEmail: params.adminUser.email,
+      adminName: params.adminUser.displayName,
+      targetUserId: existing.uid,
+      targetUserEmail: existing.email,
+      targetUserName: existing.displayName,
+      action: nextRole === 'admin' ? 'role.admin_granted' : 'role.admin_revoked',
+      oldValue: { platformRole: oldRole },
+      newValue: { platformRole: nextRole },
+      details: params.reason?.trim() || (nextRole === 'admin' ? 'Assigned as Cursis platform admin' : 'Removed Cursis platform admin role'),
+      ipAddress: params.ipAddress,
+    });
+
+    if (!updated) throw new Error('Failed to update user platform role.');
+    inMemoryStore.users.set(updated.uid, updated);
+    return toSafeUserRow(updated);
+  }
+
+  const memUser = inMemoryStore.users.get(cleanTargetUid);
+  if (!memUser) throw new Error('Target user not found.');
+  validateTransition(memUser);
+
+  const oldRole: 'admin' | 'user' = isVerifiedAdminUser(memUser) ? 'admin' : 'user';
+  memUser.platformRole = nextRole;
+  if (nextRole === 'admin') {
+    memUser.emailVerified = true;
+    memUser.emailVerifiedAt = memUser.emailVerifiedAt || now;
+  } else {
+    memUser.passwordChangedAt = Date.now();
+  }
+  inMemoryStore.users.set(memUser.uid, memUser);
+
+  await recordAdminAuditLog({
+    adminId: params.adminUser.uid,
+    adminEmail: params.adminUser.email,
+    adminName: params.adminUser.displayName,
+    targetUserId: memUser.uid,
+    targetUserEmail: memUser.email,
+    targetUserName: memUser.displayName,
+    action: nextRole === 'admin' ? 'role.admin_granted' : 'role.admin_revoked',
+    oldValue: { platformRole: oldRole },
+    newValue: { platformRole: nextRole },
+    details: params.reason?.trim() || (nextRole === 'admin' ? 'Assigned as Cursis platform admin' : 'Removed Cursis platform admin role'),
     ipAddress: params.ipAddress,
   });
 

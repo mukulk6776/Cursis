@@ -9,8 +9,8 @@ export type ChatHistoryStatus = 'loading' | 'saving' | 'saved' | 'local' | 'erro
 type MessagesUpdate = ChatMessage[] | ((previous: ChatMessage[]) => ChatMessage[]);
 type ScopedCache = ConversationCache & { userId: string; workspaceId: string; localSaved: boolean; status: ChatHistoryStatus };
 
-export function useOrdisConversations(userId: string, workspaceId: string) {
-  const validScope = Boolean(userId && userId !== 'u_member' && workspaceId && !['ws_default', 'ws_public'].includes(workspaceId));
+export function useOrdisConversations(userId: string, workspaceId: string, enabled = true) {
+  const validScope = Boolean(enabled && userId && userId !== 'u_member' && workspaceId && !['ws_default', 'ws_public'].includes(workspaceId));
   const storageKey = validScope ? conversationStorageKey(userId, workspaceId) : '';
   const stores = useRef(new Map<string, ScopedCache>());
   const removed = useRef(new Map<string, Set<string>>());

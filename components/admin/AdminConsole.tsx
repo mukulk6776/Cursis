@@ -100,6 +100,10 @@ export default function AdminConsole({ currentAdmin }: AdminConsoleProps) {
   const [inlinePlan, setInlinePlan] = useState<PaidPlanKey>('pro');
   const [inlineSaving, setInlineSaving] = useState<boolean>(false);
 
+  // Quick Inline Admin Role Modal
+  const [inlineAdminUser, setInlineAdminUser] = useState<AdminUserRow | null>(null);
+  const [inlineAdminSaving, setInlineAdminSaving] = useState<boolean>(false);
+
   // Global Audit Logs
   const [auditLogs, setAuditLogs] = useState<AdminAuditLogEntry[]>([]);
   const [auditLoading, setAuditLoading] = useState<boolean>(false);
@@ -292,6 +296,48 @@ export default function AdminConsole({ currentAdmin }: AdminConsoleProps) {
       pushToast(err?.message || 'Failed to assign plan', 'error');
     } finally {
       setInlineSaving(false);
+    }
+  };
+
+  const handleInlineAdminSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inlineAdminUser) return;
+    setInlineAdminSaving(true);
+    const nextRole: 'admin' | 'user' = inlineAdminUser.platformRole === 'admin' ? 'user' : 'admin';
+    try {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(inlineAdminUser.uid)}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders(),
+        },
+        body: JSON.stringify({
+          action: 'set_platform_role',
+          platformRole: nextRole,
+          reason: nextRole === 'admin' ? 'Assigned as Cursis Admin from User Directory' : 'Removed Cursis Admin role from User Directory',
+        }),
+      });
+      if (handleUnauthorizedResponse(res.status)) return;
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || 'Failed to update admin role');
+      pushToast(
+        nextRole === 'admin'
+          ? `Assigned ${inlineAdminUser.displayName} as Cursis Admin`
+          : `Removed admin role from ${inlineAdminUser.displayName}`,
+        'success'
+      );
+      if (selectedUid === inlineAdminUser.uid && data?.detail) {
+        setSelectedDetail(data.detail);
+      }
+      setInlineAdminUser(null);
+      void fetchOverview();
+      void fetchUsers();
+      if (activeTab === 'audit') void fetchAuditLogs();
+    } catch (err: any) {
+      pushToast(err?.message || 'Failed to update admin role', 'error');
+    } finally {
+      setInlineAdminSaving(false);
     }
   };
 
@@ -613,6 +659,26 @@ export default function AdminConsole({ currentAdmin }: AdminConsoleProps) {
                       <TableCell style={{ color: 'var(--text-secondary, #525252)' }}>{formatShortDate(u.createdAt)}</TableCell>
                       <TableCell style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                         <div style={{ display: 'inline-flex', gap: '6px' }}>
+                          {u.platformRole !== 'admin' && u.accountStatus !== 'suspended' && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setInlineAdminUser(u)}
+                            >
+                              Make Admin
+                            </Button>
+                          )}
+                          {u.platformRole === 'admin' && u.uid !== currentAdmin.uid && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setInlineAdminUser(u)}
+                            >
+                              Remove Admin
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             variant="outline"
@@ -783,6 +849,57 @@ export default function AdminConsole({ currentAdmin }: AdminConsoleProps) {
                 </Button>
                 <Button type="submit" disabled={inlineSaving}>
                   {inlineSaving ? 'Applying…' : 'Assign Plan'}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        )}
+      </Dialog>
+
+      {/* Quick Inline Admin Role Modal */}
+      <Dialog
+        open={!!inlineAdminUser}
+        onOpenChange={(open) => {
+          if (!open && !inlineAdminSaving) setInlineAdminUser(null);
+        }}
+      >
+        {inlineAdminUser && (
+          <DialogContent style={{ maxWidth: '430px' }}>
+            <form onSubmit={handleInlineAdminSubmit}>
+              <DialogHeader>
+                <DialogTitle style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <ShieldCheck size={18} color="#FF5500" aria-hidden="true" />
+                  <span>
+                    {inlineAdminUser.platformRole === 'admin'
+                      ? `Remove Admin Role — ${inlineAdminUser.displayName}`
+                      : `Assign as Cursis Admin — ${inlineAdminUser.displayName}`}
+                  </span>
+                </DialogTitle>
+                <DialogDescription>
+                  {inlineAdminUser.platformRole === 'admin'
+                    ? `Removing admin privileges from ${inlineAdminUser.email} revokes their access to the Cursis Admin Console.`
+                    : `Promoting ${inlineAdminUser.email} grants full access to the Cursis Admin Console, plan management, user controls, and audit logs.`}
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter style={{ marginTop: '14px' }}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={inlineAdminSaving}
+                  onClick={() => setInlineAdminUser(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant={inlineAdminUser.platformRole === 'admin' ? 'destructive' : 'default'}
+                  disabled={inlineAdminSaving}
+                >
+                  {inlineAdminSaving
+                    ? 'Saving…'
+                    : inlineAdminUser.platformRole === 'admin'
+                      ? 'Remove Admin'
+                      : 'Assign as Admin'}
                 </Button>
               </DialogFooter>
             </form>

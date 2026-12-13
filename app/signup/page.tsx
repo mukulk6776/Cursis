@@ -76,7 +76,7 @@ export default function SignupPage() {
         }
       }
     }
-    return isAdmin ? '/admin' : '/pay?plan=pro&required=1';
+    return isAdmin ? '/admin' : '/dashboard';
   };
 
   const exchangeTokenAndRedirect = async (authResult: {

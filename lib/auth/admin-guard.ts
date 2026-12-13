@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getAuthenticatedUser, AuthenticatedUser } from './session';
 import { verifySessionToken } from './token';
-import { isAdminEmail, isVerifiedAdminUser } from './admin';
+import { isVerifiedAdminUser } from './admin';
 import { getCollection } from '@/lib/mongodb';
 import { inMemoryStore } from '@/lib/db/store';
 import type { UserProfile } from '@/lib/db/types';
@@ -104,7 +104,7 @@ export async function getServerAdminContext(): Promise<
       return { status: 'unauthenticated' };
     }
 
-    if (!isAdminEmail(dbUser.email) || dbUser.platformRole !== 'admin' || dbUser.emailVerified !== true) {
+    if (!isVerifiedAdminUser(dbUser)) {
       return { status: 'forbidden' };
     }
 

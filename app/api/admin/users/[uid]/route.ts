@@ -6,6 +6,7 @@ import { requireAdmin } from '@/lib/auth/admin-guard';
 import {
   adminAssignUserPlan,
   adminRevokeUserPlan,
+  adminSetUserPlatformRole,
   adminSetUserStatus,
   getAdminUserDetail,
 } from '@/lib/db/admin';
@@ -29,6 +30,11 @@ const patchSchema = z.discriminatedUnion('action', [
   }),
   z.object({
     action: z.literal('activate'),
+    reason: z.string().max(300).optional(),
+  }),
+  z.object({
+    action: z.literal('set_platform_role'),
+    platformRole: z.enum(['admin', 'user']),
     reason: z.string().max(300).optional(),
   }),
 ]);
@@ -109,6 +115,14 @@ export async function PATCH(
         reason: payload.reason,
         ipAddress,
       });
+    } else if (payload.action === 'set_platform_role') {
+      await adminSetUserPlatformRole({
+        adminUser,
+        targetUid: uid,
+        platformRole: payload.platformRole,
+        reason: payload.reason,
+        ipAddress,
+      });
     }
 
     const updatedDetail = await getAdminUserDetail(uid);
@@ -123,7 +137,7 @@ export async function PATCH(
     const msg = error?.message || 'Admin update failed.';
     const status = /not found/i.test(msg)
       ? 404
-      : /Invalid|Cannot suspend|must be/i.test(msg)
+      : /Invalid|Cannot suspend|Cannot remove|Cannot promote|must be/i.test(msg)
       ? 400
       : 500;
     return apiError(msg, status);

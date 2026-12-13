@@ -68,7 +68,7 @@ export default function AdminUserDetailPanel({
   const [expiresAtDate, setExpiresAtDate] = useState<string>('');
   const [reason, setReason] = useState<string>('');
   const [mutating, setMutating] = useState<boolean>(false);
-  const [confirmAction, setConfirmAction] = useState<'revoke_plan' | 'suspend' | null>(null);
+  const [confirmAction, setConfirmAction] = useState<'revoke_plan' | 'suspend' | 'grant_admin' | 'revoke_admin' | null>(null);
 
   useEffect(() => {
     if (detail?.user) {
@@ -86,7 +86,8 @@ export default function AdminUserDetailPanel({
       | { action: 'assign_plan'; plan: PaidPlanKey; expiresAt?: string | null; reason?: string }
       | { action: 'revoke_plan'; reason?: string }
       | { action: 'suspend'; reason?: string }
-      | { action: 'activate'; reason?: string },
+      | { action: 'activate'; reason?: string }
+      | { action: 'set_platform_role'; platformRole: 'admin' | 'user'; reason?: string },
     successMessage: string
   ) => {
     if (!detail?.user?.uid) return;
@@ -441,6 +442,30 @@ export default function AdminUserDetailPanel({
             </Button>
           )}
 
+          {user.platformRole !== 'admin' && user.accountStatus !== 'suspended' && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={mutating}
+              onClick={() => setConfirmAction('grant_admin')}
+            >
+              <ShieldCheck size={14} aria-hidden="true" />
+              Assign as Admin
+            </Button>
+          )}
+
+          {user.platformRole === 'admin' && user.uid !== currentAdminUid && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={mutating}
+              onClick={() => setConfirmAction('revoke_admin')}
+            >
+              <ShieldCheck size={14} aria-hidden="true" />
+              Remove Admin
+            </Button>
+          )}
+
           {!isSelfAdmin && (
             user.accountStatus === 'suspended' ? (
               <Button
@@ -646,15 +671,29 @@ export default function AdminUserDetailPanel({
           <DialogContent role="alertdialog" style={{ maxWidth: '420px' }}>
             <DialogHeader>
               <DialogTitle style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <AlertTriangle size={18} color="#DC2626" aria-hidden="true" />
+                {confirmAction === 'grant_admin' ? (
+                  <ShieldCheck size={18} color="#FF5500" aria-hidden="true" />
+                ) : (
+                  <AlertTriangle size={18} color="#DC2626" aria-hidden="true" />
+                )}
                 <span>
-                  {confirmAction === 'revoke_plan' ? 'Confirm Plan Revocation' : 'Confirm Account Suspension'}
+                  {confirmAction === 'revoke_plan'
+                    ? 'Confirm Plan Revocation'
+                    : confirmAction === 'grant_admin'
+                      ? 'Assign as Cursis Admin'
+                      : confirmAction === 'revoke_admin'
+                        ? 'Remove Cursis Admin Role'
+                        : 'Confirm Account Suspension'}
                 </span>
               </DialogTitle>
               <DialogDescription>
                 {confirmAction === 'revoke_plan'
                   ? `Revoking ${user.displayName}'s active plan immediately removes their plan badge and resets owned workspaces to default quotas.`
-                  : `Suspending ${user.displayName} (${user.email}) immediately terminates active sessions and blocks them from signing in.`}
+                  : confirmAction === 'grant_admin'
+                    ? `Promoting ${user.displayName} (${user.email}) grants full access to the Cursis Admin Console, including plan assignments, admin management, and audit logs.`
+                    : confirmAction === 'revoke_admin'
+                      ? `Removing admin privileges from ${user.displayName} (${user.email}) immediately revokes access to the Cursis Admin Console.`
+                      : `Suspending ${user.displayName} (${user.email}) immediately terminates active sessions and blocks them from signing in.`}
               </DialogDescription>
             </DialogHeader>
             <Input
@@ -671,13 +710,23 @@ export default function AdminUserDetailPanel({
               </Button>
               <Button
                 type="button"
-                variant="destructive"
+                variant={confirmAction === 'grant_admin' ? 'default' : 'destructive'}
                 disabled={mutating}
                 onClick={() => {
                   if (confirmAction === 'revoke_plan') {
                     void executeAdminAction(
                       { action: 'revoke_plan', reason: reason.trim() || undefined },
                       `Revoked plan from ${user.displayName}`
+                    );
+                  } else if (confirmAction === 'grant_admin') {
+                    void executeAdminAction(
+                      { action: 'set_platform_role', platformRole: 'admin', reason: reason.trim() || undefined },
+                      `Assigned ${user.displayName} as Cursis Admin`
+                    );
+                  } else if (confirmAction === 'revoke_admin') {
+                    void executeAdminAction(
+                      { action: 'set_platform_role', platformRole: 'user', reason: reason.trim() || undefined },
+                      `Removed admin role from ${user.displayName}`
                     );
                   } else {
                     void executeAdminAction(
@@ -687,7 +736,15 @@ export default function AdminUserDetailPanel({
                   }
                 }}
               >
-                {mutating ? 'Processing…' : confirmAction === 'revoke_plan' ? 'Yes, Revoke Plan' : 'Yes, Suspend User'}
+                {mutating
+                  ? 'Processing…'
+                  : confirmAction === 'revoke_plan'
+                    ? 'Yes, Revoke Plan'
+                    : confirmAction === 'grant_admin'
+                      ? 'Yes, Assign as Admin'
+                      : confirmAction === 'revoke_admin'
+                        ? 'Yes, Remove Admin'
+                        : 'Yes, Suspend User'}
               </Button>
             </DialogFooter>
           </DialogContent>

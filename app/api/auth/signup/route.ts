@@ -150,7 +150,7 @@ export async function POST(request: Request) {
     await clearRateLimit(clientIP);
 
     const platformRole: 'admin' | 'user' = isAdminCandidate && adminEmailVerified ? 'admin' : 'user';
-    const redirectTo = platformRole === 'admin' ? '/admin' : '/pay?plan=pro&required=1';
+    const redirectTo = platformRole === 'admin' ? '/admin' : '/dashboard';
 
     const sessionPayload = {
       uid: user.uid,

@@ -106,7 +106,7 @@ export async function POST(request: Request) {
     }
 
     const nowIso = new Date().toISOString();
-    const isDesignatedAdmin = isAdminEmail(user.email);
+    const isDesignatedAdmin = isAdminEmail(user.email) || user.platformRole === 'admin';
     let emailVerified = Boolean(user.emailVerified);
     let platformRole: PlatformRole = isDesignatedAdmin && emailVerified ? 'admin' : 'user';
 
@@ -209,11 +209,7 @@ export async function POST(request: Request) {
       photoURL: user.photoURL,
       createdAt: Date.now(),
     };
-    const redirectTo = platformRole === 'admin'
-      ? '/admin'
-      : paidAccess.hasPaidAccess
-        ? '/dashboard'
-        : '/pay?plan=pro&required=1';
+    const redirectTo = platformRole === 'admin' ? '/admin' : '/dashboard';
 
     const token = createSessionToken(sessionPayload);
     const maxAgeSeconds = 60 * 60 * 24 * 7; // 7 days

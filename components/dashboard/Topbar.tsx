@@ -20,6 +20,7 @@ export default function Topbar() {
     setCurrentPage,
     signOut,
     updateWorkspaceSettings,
+    pricingModalOpen,
   } = useDashboard();
 
   const [workspaceDropdownOpen, setWorkspaceDropdownOpen] = useState(false);
@@ -42,6 +43,13 @@ export default function Topbar() {
     document.addEventListener('click', handleClickOutside);
     return () => document.removeEventListener('click', handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (pricingModalOpen) {
+      setUserDropdownOpen(false);
+      setWorkspaceDropdownOpen(false);
+    }
+  }, [pricingModalOpen]);
 
   return (
     <header className="topbar">
@@ -212,6 +220,7 @@ export default function Topbar() {
         >
           {user.photoURL || user.avatar ? (
             <img
+              data-allow-unpaid="true"
               src={(user.photoURL || user.avatar)!}
               alt={user.name}
               style={{
@@ -224,7 +233,7 @@ export default function Topbar() {
               }}
             />
           ) : (
-            <div className="topbar-avatar">{user.initials}</div>
+            <div className="topbar-avatar" data-allow-unpaid="true">{user.initials}</div>
           )}
 
           {userDropdownOpen && (
@@ -295,6 +304,7 @@ export default function Topbar() {
 
               {user.platformRole === 'admin' && (
                 <Link
+                  data-allow-unpaid="true"
                   href="/admin"
                   role="menuitem"
                   className="btn btn-ghost btn-sm"
@@ -311,6 +321,7 @@ export default function Topbar() {
               <div style={{ height: '1px', background: 'var(--border-color)', margin: '4px 0' }} />
 
               <button
+                data-allow-unpaid="true"
                 type="button"
                 role="menuitem"
                 id="topbar-sign-out-btn"

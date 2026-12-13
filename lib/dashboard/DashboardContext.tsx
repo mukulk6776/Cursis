@@ -88,7 +88,7 @@ import { isFounderEmail } from '@/lib/auth/founder';
 import { useOrdisConversations, type ChatHistoryStatus } from '@/lib/ordis/use-ordis-conversations';
 import type { OrdisConversation } from '@/lib/ordis/conversation-types';
 import { MAX_TEAM_MEMBERS } from '@/lib/db/types';
-import { getPlanLimits, type PlanLimits } from '@/lib/plans';
+import { getPlanLimits, isPaidPlanKey, type PlanLimits } from '@/lib/plans';
 import { useRealtime } from '@/lib/realtime/use-realtime';
 
 interface ToastItem {
@@ -126,6 +126,10 @@ interface DashboardContextType {
   activeModal: string | null;
   openModal: (modalId: string) => void;
   closeModal: () => void;
+  pricingModalOpen: boolean;
+  openPricingModal: () => void;
+  closePricingModal: () => void;
+  hasPaidAccess: boolean;
   commandPaletteOpen: boolean;
   openCommandPalette: () => void;
   closeCommandPalette: () => void;
@@ -312,7 +316,16 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
   const currentPage = getPageFromPathname(pathname);
 
+  const hasPaidAccessRef = useRef<boolean>(false);
+  const [pricingModalOpen, setPricingModalOpen] = useState<boolean>(false);
+  const openPricingModal = () => setPricingModalOpen(true);
+  const closePricingModal = () => setPricingModalOpen(false);
+
   const setCurrentPage = (page: DashboardPageType) => {
+    if (!hasPaidAccessRef.current) {
+      setPricingModalOpen(true);
+      return;
+    }
     const target = page === 'home' ? '/dashboard' : `/dashboard/${page}`;
     router.push(target);
   };
@@ -396,14 +409,30 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const [profilePanelEmployeeId, setProfilePanelEmployeeId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
-  const toggleOrdisFloating = () => setOrdisFloatingOpen((prev) => !prev);
-  const toggleVoiceMode = () => setVoiceMode((prev) => !prev);
+  const toggleOrdisFloating = () => {
+    if (!hasPaidAccessRef.current) {
+      setPricingModalOpen(true);
+      return;
+    }
+    setOrdisFloatingOpen((prev) => !prev);
+  };
+  const toggleVoiceMode = () => {
+    if (!hasPaidAccessRef.current) {
+      setPricingModalOpen(true);
+      return;
+    }
+    setVoiceMode((prev) => !prev);
+  };
 
   // Global Ctrl+J / Cmd+J shortcut for Ordis floating assistant
   useEffect(() => {
     const handleGlobalShortcuts = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
         e.preventDefault();
+        if (!hasPaidAccessRef.current) {
+          setPricingModalOpen(true);
+          return;
+        }
         setOrdisFloatingOpen((prev) => !prev);
       }
     };
@@ -488,6 +517,10 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const switchWorkspace = async (workspaceId: string) => {
+    if (!hasPaidAccessRef.current) {
+      setPricingModalOpen(true);
+      return;
+    }
     if (workspaces.some((w) => w.id === workspaceId)) {
       setActiveWorkspaceId(workspaceId);
       // Persist active workspace to localStorage for page refresh persistence
@@ -529,6 +562,14 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const [userProfile, setUser] = useState<User>(INITIAL_USER);
   // Derive permissions on every render so a workspace switch cannot retain the previous role.
   const user = userForWorkspace(userProfile, workspaces, activeWorkspaceId);
+  const hasPaidAccess = Boolean(
+    userProfile.hasPaidAccess ||
+      (userProfile.activePlan && userProfile.activePlan.status === 'active') ||
+      (activeWorkspace?.id !== 'ws_default' &&
+        activeWorkspace?.id !== 'ws_public' &&
+        isPaidPlanKey(activeWorkspace?.tier))
+  );
+  hasPaidAccessRef.current = hasPaidAccess;
   const planLimits = useMemo(
     () => getPlanLimits(activeWorkspace?.tier, user?.email, user?.activePlan),
     [activeWorkspace?.tier, user?.email, user?.activePlan]
@@ -652,6 +693,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         planTier: hint.planTier || 'standard',
         platformRole: hint.platformRole === 'admin' ? 'admin' : 'user',
         activePlan: hint.activePlan ?? null,
+        hasPaidAccess: Boolean(hint.hasPaidAccess || (hint.activePlan && hint.activePlan.status === 'active')),
         workspaceRole: hint.workspaceRole || 'member',
       }));
     }
@@ -679,6 +721,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       workspaceRole: userProfile.workspaceRole,
       platformRole: userProfile.platformRole,
       activePlan: userProfile.activePlan ?? null,
+      hasPaidAccess: userProfile.hasPaidAccess,
       planTier: userProfile.planTier,
     });
     saveDashboardBootstrap({
@@ -700,7 +743,10 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       const saved = localStorage.getItem('cursis_redeemed_codes');
       if (saved) setRedeemedCodes(JSON.parse(saved));
     } catch { }
+  }, []);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || !hasPaidAccess) return;
     fetch('/api/redeem')
       .then((res) => res.json())
       .then((data) => {
@@ -709,12 +755,12 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         }
       })
       .catch(() => { });
-  }, []);
+  }, [hasPaidAccess]);
 
   const {
     chatHistory, chatConversations, activeChatId, chatHistoryReady, chatHistoryStatus,
     newOrdisChat, selectOrdisChat, renameOrdisChat, deleteOrdisChat, beginOrdisChat,
-  } = useOrdisConversations(user.id, activeWorkspaceId);
+  } = useOrdisConversations(user.id, activeWorkspaceId, hasPaidAccess);
 
   // Dynamically keep default workspace name in sync with user's name
   useEffect(() => {
@@ -1140,9 +1186,6 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
             const hasPaid = Boolean(
               sessUser.hasPaidAccess || (sessUser.activePlan && sessUser.activePlan.status === 'active')
             );
-            if (!hasPaid && typeof window !== 'undefined') {
-              window.dispatchEvent(new CustomEvent('cursis:paid-access-revoked'));
-            }
             const displayName = sessUser.displayName || sessUser.email.split('@')[0];
           const initials = displayName
             .split(' ')
@@ -1271,7 +1314,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
             // Resolve primary workspace without stalling behind another serial fetch
             const primaryWsId = sessUser.workspaceId || 'ws_' + sessUser.uid;
             setActiveWorkspaceId((prev) => (prev && prev !== 'ws_default' && prev !== 'ws_public' ? prev : primaryWsId));
-            if (initialSyncedWsRef.current !== primaryWsId) {
+            if (hasPaid && initialSyncedWsRef.current !== primaryWsId) {
               initialSyncedWsRef.current = primaryWsId;
               void syncTeamAndNotifications(primaryWsId);
             }
@@ -1312,17 +1355,27 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     const validSavedWs = savedWs && savedWs !== 'ws_default' && savedWs !== 'ws_public' ? savedWs : null;
 
     void refreshSessionProfile({ initial: true });
+  }, []);
+
+  useEffect(() => {
+    if (!hasPaidAccess) return;
+    const hint = readSessionHint();
+    const savedWs =
+      (typeof window !== 'undefined' ? localStorage.getItem('cursis_active_workspace_id') : null) ||
+      hint?.workspaceId;
+    const validSavedWs = savedWs && savedWs !== 'ws_default' && savedWs !== 'ws_public' ? savedWs : null;
+
     void fetchWorkspaces();
-    if (validSavedWs) {
+    if (validSavedWs && initialSyncedWsRef.current !== validSavedWs) {
       initialSyncedWsRef.current = validSavedWs;
       void syncTeamAndNotifications(validSavedWs);
     }
-  }, []);
+  }, [hasPaidAccess]);
 
   // Real-time SSE listener for live plan & workspace changes
   useRealtime({
     workspaceId: activeWorkspaceId,
-    enabled: Boolean(activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'),
+    enabled: Boolean(hasPaidAccess && activeWorkspaceId && activeWorkspaceId !== 'ws_default' && activeWorkspaceId !== 'ws_public'),
     onEvent: {
       'workspace.updated': () => {
         void refreshSessionProfile();
@@ -1334,6 +1387,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   // Real-time polling & window focus synchronization for multi-user dashboard updates
   useEffect(() => {
     const interval = setInterval(() => {
+      if (!hasPaidAccessRef.current) return;
       syncTeamAndNotifications(activeWorkspaceId);
       void refreshSessionProfile();
       void fetchWorkspaces();
@@ -1343,8 +1397,9 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     const handleFocus = () => {
       if (focusTimer) clearTimeout(focusTimer);
       focusTimer = setTimeout(() => {
-        syncTeamAndNotifications(activeWorkspaceId);
         void refreshSessionProfile();
+        if (!hasPaidAccessRef.current) return;
+        syncTeamAndNotifications(activeWorkspaceId);
         void fetchWorkspaces();
       }, 1000);
     };
@@ -1355,7 +1410,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       if (focusTimer) clearTimeout(focusTimer);
       window.removeEventListener('focus', handleFocus);
     };
-  }, [activeWorkspaceId]);
+  }, [activeWorkspaceId, hasPaidAccess]);
 
   const updateUserPhoto = async (photoURL: string): Promise<boolean> => {
     try {
@@ -1438,19 +1493,53 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
-  const openModal = (modalId: string) => setActiveModal(modalId);
+  const openModal = (modalId: string) => {
+    if (!hasPaidAccessRef.current) {
+      setPricingModalOpen(true);
+      return;
+    }
+    setActiveModal(modalId);
+  };
   const closeModal = () => setActiveModal(null);
-  const openCommandPalette = () => setCommandPaletteOpen(true);
+  const openCommandPalette = () => {
+    if (!hasPaidAccessRef.current) {
+      setPricingModalOpen(true);
+      return;
+    }
+    setCommandPaletteOpen(true);
+  };
   const closeCommandPalette = () => setCommandPaletteOpen(false);
-  const toggleNotifications = () => setNotificationsOpen((prev) => !prev);
+  const toggleNotifications = () => {
+    if (!hasPaidAccessRef.current) {
+      setPricingModalOpen(true);
+      return;
+    }
+    setNotificationsOpen((prev) => !prev);
+  };
   const closeNotifications = () => setNotificationsOpen(false);
-  const openProfilePanel = (employeeId: string) => setProfilePanelEmployeeId(employeeId);
+  const openProfilePanel = (employeeId: string) => {
+    if (!hasPaidAccessRef.current) {
+      setPricingModalOpen(true);
+      return;
+    }
+    setProfilePanelEmployeeId(employeeId);
+  };
   const closeProfilePanel = () => setProfilePanelEmployeeId(null);
   const openMeetingNotes = (m: Meeting) => {
+    if (!hasPaidAccessRef.current) {
+      setPricingModalOpen(true);
+      return;
+    }
     setSelectedMeetingNotes(m);
     setActiveModal('meeting-notes-modal');
   };
-  const openGenericModal = (title: string, body: ReactNode) => setGenericModal({ title, body });
+  const openGenericModal = (title: string, body: ReactNode) => {
+    if (!hasPaidAccessRef.current) {
+      setPricingModalOpen(true);
+      return;
+    }
+    setGenericModal({ title, body });
+  };
   const closeGenericModal = () => setGenericModal(null);
   const clearChatHistory = newOrdisChat;
 
@@ -1536,7 +1625,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
   // Real-time online/offline presence tracking and 45s heartbeat
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !hasPaidAccess) return;
 
     const sendHeartbeat = (statusPresence: 'online' | 'offline' | 'away' = 'online') => {
       const token = localStorage.getItem('cursis_token');
@@ -1631,7 +1720,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('beforeunload', handleUnload);
       clearInterval(interval);
     };
-  }, [user.id, user.email, activeWorkspaceId, workspaces]);
+  }, [hasPaidAccess, user.id, user.email, activeWorkspaceId, workspaces]);
 
   // Fetch audit logs from backend on mount
   useEffect(() => {
@@ -2329,6 +2418,10 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const toggleTaskComplete = (taskId: string) => {
+    if (!hasPaidAccessRef.current) {
+      setPricingModalOpen(true);
+      return;
+    }
     const target = tasks.find((t) => t.id === taskId);
     if (!target) return;
     const nextStatus: TaskStatus = target.status === 'completed' ? 'in-progress' : 'completed';
@@ -3109,9 +3202,13 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
   // ---- Ordis Natural Language Commander & Conversational AI Chatbot ----
   const sendOrdisMessage = async (text: string) => {
+    if (!hasPaidAccessRef.current) {
+      setPricingModalOpen(true);
+      return;
+    }
     if (!text.trim()) return;
     if (!planLimits.hasOrdisAi) {
-      showToast('Ordis AI requires an active Starter or Pro plan.');
+      setPricingModalOpen(true);
       return;
     }
     if (ordisQuota.limitReached) {
@@ -3924,6 +4021,10 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         activeModal,
         openModal,
         closeModal,
+        pricingModalOpen,
+        openPricingModal,
+        closePricingModal,
+        hasPaidAccess,
         commandPaletteOpen,
         openCommandPalette,
         closeCommandPalette,

@@ -25,19 +25,20 @@ import InviteModal from './modals/InviteModal';
 import GenericModal from './modals/GenericModal';
 import RedeemCodeModal from './modals/RedeemCodeModal';
 import WorkspaceSetupModal from './modals/WorkspaceSetupModal';
+import PricingPopupModal from './modals/PricingPopupModal';
 
 interface DashboardShellProps {
   children?: React.ReactNode;
 }
 
 export default function DashboardShell({ children }: DashboardShellProps) {
-  const { mobileSidebarOpen, setMobileSidebarOpen, openModal, planLimits } = useDashboard();
+  const { mobileSidebarOpen, setMobileSidebarOpen, openModal, planLimits, hasPaidAccess, openPricingModal } = useDashboard();
   const pathname = usePathname();
   const isOrdisPage = pathname === '/dashboard/ordis' || pathname?.startsWith('/dashboard/ordis');
 
-  // Trigger workspace setup options screen when user logs in or hasn't completed onboarding
+  // Trigger workspace setup options screen when a paid user logs in or hasn't completed onboarding
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !hasPaidAccess) return;
     try {
       const urlParams = new URLSearchParams(window.location.search);
       const isSetupParam = urlParams.get('setup') === 'true' || urlParams.get('onboarding') === 'true';
@@ -54,12 +55,51 @@ export default function DashboardShell({ children }: DashboardShellProps) {
         return () => clearTimeout(timer);
       }
     } catch { }
-  }, [openModal]);
+  }, [hasPaidAccess, openModal]);
+
+  const isAllowedForUnpaid = (target: EventTarget | null): boolean => {
+    return target instanceof Element && Boolean(target.closest('[data-allow-unpaid="true"]'));
+  };
+
+  const handleUnpaidClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (hasPaidAccess || isAllowedForUnpaid(e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.target instanceof HTMLElement) {
+      e.target.blur();
+    }
+    openPricingModal();
+  };
+
+  const handleUnpaidSubmitCapture = (e: React.FormEvent<HTMLDivElement>) => {
+    if (hasPaidAccess || isAllowedForUnpaid(e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openPricingModal();
+  };
+
+  const handleUnpaidKeyDownCapture = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (hasPaidAccess || isAllowedForUnpaid(e.target)) return;
+    const ignoredKeys = new Set([
+      'Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta',
+      'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+      'Home', 'End', 'PageUp', 'PageDown',
+    ]);
+    if (ignoredKeys.has(e.key)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openPricingModal();
+  };
 
   return (
     <div className="cursis-dashboard-root">
       <RecordSignupSource />
-      <div className="app">
+      <div
+        className="app"
+        onClickCapture={handleUnpaidClickCapture}
+        onSubmitCapture={handleUnpaidSubmitCapture}
+        onKeyDownCapture={handleUnpaidKeyDownCapture}
+      >
         {/* Sidebar */}
         <Sidebar />
 
@@ -110,6 +150,7 @@ export default function DashboardShell({ children }: DashboardShellProps) {
       <GenericModal />
       <RedeemCodeModal />
       <WorkspaceSetupModal />
+      <PricingPopupModal />
 
       {/* Toast Notifications */}
       <ToastContainer />

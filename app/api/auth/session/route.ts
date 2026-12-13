@@ -198,7 +198,7 @@ export async function POST(request: Request) {
     }
 
     const emailVerified = verifiedByProvider || Boolean(existing?.emailVerified);
-    const isAdminAccount = isAdminEmail(userEmail) && emailVerified;
+    const isAdminAccount = (isAdminEmail(userEmail) || existing?.platformRole === 'admin') && emailVerified;
     const isFounder = isFounderEmail(userEmail) && emailVerified;
     if (await accountBlocked(userUid, userEmail)) return apiError('This account is closed or pending erasure.', 403);
     if (!existing) {
@@ -213,11 +213,7 @@ export async function POST(request: Request) {
     const activePlan = resolveActiveUserPlan(existing?.subscription);
     const paidAccess = await resolveUserPaidAccess(userUid, preferredWorkspaceId, existing?.subscription, userEmail);
     const sessionWorkspaceId = paidAccess.paidWorkspaceId || preferredWorkspaceId;
-    const redirectTo = platformRole === 'admin'
-      ? '/admin'
-      : paidAccess.hasPaidAccess
-        ? '/dashboard'
-        : '/pay?plan=pro&required=1';
+    const redirectTo = platformRole === 'admin' ? '/admin' : '/dashboard';
 
     // If Google verified an email that previously had an unverified password row, drop the unverified password
     const preservePasswordHash = existing?.emailVerified ? existing?.passwordHash : (verifiedByProvider ? undefined : existing?.passwordHash);

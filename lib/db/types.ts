@@ -726,7 +726,7 @@ export interface AdminAuditLogEntry {
   targetUserId: string;
   targetUserEmail?: string;
   targetUserName?: string;
-  action: 'plan.assigned' | 'plan.changed' | 'plan.revoked' | 'user.suspended' | 'user.activated';
+  action: 'plan.assigned' | 'plan.changed' | 'plan.revoked' | 'user.suspended' | 'user.activated' | 'role.admin_granted' | 'role.admin_revoked';
   oldValue: Record<string, any> | string | null;
   newValue: Record<string, any> | string | null;
   details?: string;

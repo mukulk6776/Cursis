@@ -4,22 +4,22 @@ import { useEffect, useState } from 'react';
 import { useDashboard } from '@/lib/dashboard/DashboardContext';
 
 export default function ActivationChecklist() {
-  const { activeWorkspace, projects, invitations, chatHistory, openModal, setCurrentPage } = useDashboard();
+  const { activeWorkspace, projects, invitations, chatHistory, openModal, setCurrentPage, hasPaidAccess } = useDashboard();
   const [state, setState] = useState<{ workspaceId: string; visible: boolean; steps: boolean[] } | null>(null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [saving, setSaving] = useState(false);
   const workspaceId = activeWorkspace?.id;
   useEffect(() => {
-    if (!workspaceId) return;
+    if (!hasPaidAccess || !workspaceId) return;
     const controller = new AbortController();
     fetch(`/api/activation?workspaceId=${encodeURIComponent(workspaceId)}`, { signal: controller.signal })
       .then(async response => { if (!response.ok) throw new Error(); return response.json(); })
       .then(data => { setState({ workspaceId, visible: data.visible, steps: data.steps || [] }); setError(''); })
       .catch(error => { if (error.name !== 'AbortError') setError('Checklist unavailable.'); });
     return () => controller.abort();
-  }, [workspaceId, projects.length, invitations.length, chatHistory.length, retry]);
-  if (!workspaceId) return null;
+  }, [hasPaidAccess, workspaceId, projects.length, invitations.length, chatHistory.length, retry]);
+  if (!hasPaidAccess || !workspaceId) return null;
   if (error) return <p role="status">{error} <button className="btn btn-sm" onClick={() => setRetry(value => value + 1)}>Retry</button></p>;
   if (!state?.visible || state.workspaceId !== workspaceId) return null;
   const completed = state.steps.filter(Boolean).length;

@@ -14,7 +14,6 @@ export default function LandingNav() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [hasPaidAccess, setHasPaidAccess] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);
 
@@ -32,7 +31,6 @@ export default function LandingNav() {
     const hint = readSessionHint();
     if (hint) {
       setIsAuthenticated(true);
-      setHasPaidAccess(Boolean(hint.hasPaidAccess || hint.activePlan?.status === 'active'));
       setUserEmail(hint.email || null);
     } else if (typeof window !== 'undefined' && localStorage.getItem('cursis_token')) {
       setIsAuthenticated(true);
@@ -66,11 +64,9 @@ export default function LandingNav() {
         if (!active) return;
         if (res.ok && res.user) {
           setIsAuthenticated(true);
-          setHasPaidAccess(Boolean(res.user.hasPaidAccess || res.user.activePlan?.status === 'active'));
           setUserEmail(res.user.email || null);
         } else if (res.status === 401 || res.status === 403) {
           setIsAuthenticated(false);
-          setHasPaidAccess(false);
           setUserEmail(null);
         }
       })
@@ -189,8 +185,8 @@ export default function LandingNav() {
               >
                 {isAuthenticated ? (
                   <>
-                    <Link prefetch={false} href={hasPaidAccess ? '/dashboard' : '/pay?plan=pro&required=1'} className="lp-nav-cta-primary" style={{ width: '100%', justifyContent: 'center' }} onClick={() => setMobileOpen(false)}>
-                      {hasPaidAccess ? 'Open Workspace →' : 'Activate Plan →'}
+                    <Link prefetch={false} href="/dashboard" className="lp-nav-cta-primary" style={{ width: '100%', justifyContent: 'center' }} onClick={() => setMobileOpen(false)}>
+                      Open Workspace →
                     </Link>
                     <button
                       type="button"
@@ -224,11 +220,11 @@ export default function LandingNav() {
           {isAuthenticated ? (
             <>
               <Link prefetch={false}
-                href={hasPaidAccess ? '/dashboard' : '/pay?plan=pro&required=1'}
+                href="/dashboard"
                 className="lp-nav-cta-primary lp-hide-mobile"
-                title={userEmail ? `Signed in as ${userEmail}` : (hasPaidAccess ? 'Open Workspace' : 'Activate Plan')}
+                title={userEmail ? `Signed in as ${userEmail}` : 'Open Workspace'}
               >
-                {hasPaidAccess ? 'Open Workspace →' : 'Activate Plan →'}
+                Open Workspace →
               </Link>
               <button
                 type="button"

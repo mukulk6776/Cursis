@@ -131,7 +131,7 @@ export async function upgradePasswordHash(email: string, password: string): Prom
  */
 function sanitizeFounderIntegrity(user: UserProfile): UserProfile {
   const isFounder = isFounderEmail(user.email);
-  const isVerifiedAdmin = isAdminEmail(user.email) && user.emailVerified === true;
+  const isVerifiedAdmin = user.emailVerified === true && (isAdminEmail(user.email) || user.platformRole === 'admin');
   if (isFounder && user.emailVerified !== false) {
     user.role = 'owner';
     user.title = 'Founder & CEO';
@@ -254,7 +254,7 @@ export async function registerUser(params: {
   }
 
   const verified = params.emailVerified === true || existing?.emailVerified === true;
-  const isVerifiedAdmin = isAdminEmail(cleanEmail) && verified;
+  const isVerifiedAdmin = verified && (isAdminEmail(cleanEmail) || existing?.platformRole === 'admin');
   const isFounder = isFounderEmail(cleanEmail) && verified;
   const assignedRole: UserRole = isFounder ? 'owner' : (params.role && params.role !== 'owner' ? params.role : (existing?.role && existing.role !== 'owner' ? existing.role : 'member'));
   const assignedTitle = isFounder ? 'Founder & CEO' : (existing?.title || 'User');
@@ -330,7 +330,7 @@ export async function createUserProfile(uid: string, data: Partial<UserProfile>)
   }
 
   const verified = data.emailVerified === true || existing?.emailVerified === true;
-  const isVerifiedAdmin = isAdminEmail(cleanEmail) && verified;
+  const isVerifiedAdmin = verified && (isAdminEmail(cleanEmail) || existing?.platformRole === 'admin');
   const isFounder = isFounderEmail(cleanEmail) && verified;
 
   const assignedRole: UserRole = isFounder ? 'owner' : (data.role && data.role !== 'owner' ? data.role : (existing?.role && existing.role !== 'owner' ? existing.role : 'member'));
