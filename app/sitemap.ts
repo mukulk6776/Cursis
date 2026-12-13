@@ -5,6 +5,7 @@ import { SITE_URL } from '@/lib/site';
 const HIGH_PRIORITY_ROUTES = new Set([
   '',
   'pricing',
+  'waitlist',
   'faq',
   'compare',
   'compare/slack-and-asana',
@@ -18,6 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticPaths = [
     '',
     'pricing',
+    'waitlist',
     'faq',
     'compare',
     'compare/slack-and-asana',

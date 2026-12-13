@@ -13,6 +13,9 @@ export interface FreeWaitlistEntry {
   plan: 'free';
   position: number;
   source?: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
   createdAt: string;
 }
 
@@ -61,6 +64,9 @@ export async function joinFreeWaitlist(params: {
   email: string;
   name?: string;
   source?: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
 }): Promise<JoinFreeWaitlistResult> {
   const cleanEmail = String(params.email || '').trim().toLowerCase();
   if (!cleanEmail || !EMAIL_REGEX.test(cleanEmail)) {
@@ -68,7 +74,10 @@ export async function joinFreeWaitlist(params: {
   }
 
   const cleanName = params.name ? String(params.name).trim().slice(0, 80) : undefined;
-  const cleanSource = params.source ? String(params.source).trim().slice(0, 40) : 'pricing';
+  const cleanSource = params.source ? String(params.source).trim().slice(0, 40) : 'waitlist_page';
+  const cleanUtmSource = params.utmSource ? String(params.utmSource).trim().slice(0, 80) : undefined;
+  const cleanUtmMedium = params.utmMedium ? String(params.utmMedium).trim().slice(0, 80) : undefined;
+  const cleanUtmCampaign = params.utmCampaign ? String(params.utmCampaign).trim().slice(0, 80) : undefined;
   const nowIso = new Date().toISOString();
 
   try {
@@ -128,6 +137,9 @@ export async function joinFreeWaitlist(params: {
         plan: 'free',
         position,
         source: cleanSource,
+        ...(cleanUtmSource ? { utmSource: cleanUtmSource } : {}),
+        ...(cleanUtmMedium ? { utmMedium: cleanUtmMedium } : {}),
+        ...(cleanUtmCampaign ? { utmCampaign: cleanUtmCampaign } : {}),
         createdAt: nowIso,
       };
 
@@ -193,6 +205,9 @@ export async function joinFreeWaitlist(params: {
     plan: 'free',
     position,
     source: cleanSource,
+    ...(cleanUtmSource ? { utmSource: cleanUtmSource } : {}),
+    ...(cleanUtmMedium ? { utmMedium: cleanUtmMedium } : {}),
+    ...(cleanUtmCampaign ? { utmCampaign: cleanUtmCampaign } : {}),
     createdAt: nowIso,
   });
 

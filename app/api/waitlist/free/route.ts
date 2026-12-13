@@ -10,6 +10,9 @@ const joinSchema = z.object({
   email: z.string().trim().min(3).max(160),
   name: z.string().trim().max(80).optional(),
   source: z.string().trim().max(40).optional(),
+  utmSource: z.string().trim().max(80).optional(),
+  utmMedium: z.string().trim().max(80).optional(),
+  utmCampaign: z.string().trim().max(80).optional(),
 });
 
 export async function GET() {
@@ -42,6 +45,9 @@ export async function POST(request: Request) {
       email: parsed.data.email,
       name: parsed.data.name,
       source: parsed.data.source,
+      utmSource: parsed.data.utmSource,
+      utmMedium: parsed.data.utmMedium,
+      utmCampaign: parsed.data.utmCampaign,
     });
 
     if (result.full && !result.joined && !result.alreadyJoined) {
