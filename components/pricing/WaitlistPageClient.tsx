@@ -3,13 +3,21 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowRight, Calendar, Check, Loader2 } from 'lucide-react';
+import { ArrowRight, Calendar, Check, CheckCircle2, Loader2 } from 'lucide-react';
+import {
+  getOrCreateWaitlistDeviceId,
+  readAndPersistUtmParams,
+  readLocalWaitlistJoined,
+  saveLocalWaitlistJoined,
+} from '@/lib/waitlist-client';
 
 interface WaitlistStatusState {
   count: number;
   remaining: number;
   limit: number;
   full: boolean;
+  alreadyReserved: boolean;
+  reservedPosition?: number;
 }
 
 const LAUNCH_DATE_LABEL = process.env.NEXT_PUBLIC_WAITLIST_LAUNCH_DATE || 'January 2027';
@@ -18,11 +26,16 @@ export default function WaitlistPageClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [status, setStatus] = useState<WaitlistStatusState>({
-    count: 0,
-    remaining: 300,
-    limit: 300,
-    full: false,
+  const [status, setStatus] = useState<WaitlistStatusState>(() => {
+    const localJoined = readLocalWaitlistJoined();
+    return {
+      count: 0,
+      remaining: 300,
+      limit: 300,
+      full: false,
+      alreadyReserved: Boolean(localJoined),
+      reservedPosition: localJoined?.position,
+    };
   });
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -33,33 +46,31 @@ export default function WaitlistPageClient() {
     if (prefillEmail && prefillEmail !== 'user@cursis.io') {
       setEmail(prefillEmail);
     }
-    try {
-      const utmSource = searchParams.get('utm_source');
-      if (utmSource) {
-        sessionStorage.setItem('cursis_waitlist_utm_source', utmSource);
-      }
-      const utmMedium = searchParams.get('utm_medium');
-      if (utmMedium) {
-        sessionStorage.setItem('cursis_waitlist_utm_medium', utmMedium);
-      }
-      const utmCampaign = searchParams.get('utm_campaign');
-      if (utmCampaign) {
-        sessionStorage.setItem('cursis_waitlist_utm_campaign', utmCampaign);
-      }
-    } catch {}
+    readAndPersistUtmParams();
   }, [searchParams]);
 
   useEffect(() => {
     let active = true;
-    fetch('/api/waitlist/free', { cache: 'no-store' })
+    const deviceId = getOrCreateWaitlistDeviceId();
+    const url = deviceId ? `/api/waitlist/free?deviceId=${encodeURIComponent(deviceId)}` : '/api/waitlist/free';
+
+    fetch(url, { cache: 'no-store', credentials: 'include' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data || typeof data.limit !== 'number') return;
+        const localJoined = readLocalWaitlistJoined();
+        const serverReserved = Boolean(data.alreadyReserved);
+        const pos = typeof data.reservedPosition === 'number' ? data.reservedPosition : localJoined?.position;
+        if (serverReserved) {
+          saveLocalWaitlistJoined(pos);
+        }
         setStatus({
           count: Number(data.count || 0),
           remaining: Number(data.remaining ?? Math.max(0, data.limit - (data.count || 0))),
           limit: Number(data.limit || 300),
           full: Boolean(data.full),
+          alreadyReserved: serverReserved || Boolean(localJoined),
+          reservedPosition: pos,
         });
       })
       .catch(() => {});
@@ -70,6 +81,8 @@ export default function WaitlistPageClient() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (status.alreadyReserved) return;
+
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes('@')) {
       setErrorMsg('Please enter a valid email address.');
@@ -79,24 +92,23 @@ export default function WaitlistPageClient() {
     setSubmitting(true);
     setErrorMsg('');
 
-    let utmSource = searchParams.get('utm_source') || '';
-    let utmMedium = searchParams.get('utm_medium') || '';
-    let utmCampaign = searchParams.get('utm_campaign') || '';
-    try {
-      utmSource = utmSource || sessionStorage.getItem('cursis_waitlist_utm_source') || '';
-      utmMedium = utmMedium || sessionStorage.getItem('cursis_waitlist_utm_medium') || '';
-      utmCampaign = utmCampaign || sessionStorage.getItem('cursis_waitlist_utm_campaign') || '';
-    } catch {}
+    const utm = readAndPersistUtmParams();
+    const utmSource = utm.utm_source || '';
+    const utmMedium = utm.utm_medium || '';
+    const utmCampaign = utm.utm_campaign || '';
 
     const fromSource = searchParams.get('from') || 'waitlist_page';
+    const deviceId = getOrCreateWaitlistDeviceId();
 
     try {
       const res = await fetch('/api/waitlist/free', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: cleanEmail,
           source: fromSource,
+          ...(deviceId ? { deviceId } : {}),
           ...(utmSource ? { utmSource } : {}),
           ...(utmMedium ? { utmMedium } : {}),
           ...(utmCampaign ? { utmCampaign } : {}),
@@ -105,21 +117,34 @@ export default function WaitlistPageClient() {
       const data = await res.json().catch(() => ({}));
 
       if (typeof data.limit === 'number') {
+        const pos = typeof data.position === 'number' ? data.position : undefined;
         setStatus({
           count: Number(data.count || 0),
           remaining: Number(data.remaining ?? Math.max(0, data.limit - (data.count || 0))),
           limit: Number(data.limit || 300),
           full: Boolean(data.full),
+          alreadyReserved: Boolean(data.alreadyReserved || data.blockedByDeviceOrIp || data.alreadyJoined || data.joined),
+          reservedPosition: pos,
         });
+      }
+
+      if (res.status === 409 && data?.blockedByDeviceOrIp) {
+        const pos = typeof data.position === 'number' ? data.position : undefined;
+        saveLocalWaitlistJoined(pos);
+        setErrorMsg(data.error || 'A waitlist spot has already been reserved from this device or IP address.');
+        return;
       }
 
       if (!res.ok) {
         throw new Error(data?.error || 'Could not reserve your waitlist spot.');
       }
 
+      const pos = typeof data.position === 'number' ? data.position : undefined;
+      saveLocalWaitlistJoined(pos);
+
       const nextParams = new URLSearchParams();
-      if (typeof data.position === 'number') {
-        nextParams.set('pos', String(data.position));
+      if (typeof pos === 'number') {
+        nextParams.set('pos', String(pos));
       }
       if (data.alreadyJoined) {
         nextParams.set('already', '1');
@@ -135,6 +160,15 @@ export default function WaitlistPageClient() {
       setSubmitting(false);
     }
   };
+
+  const joinedHref = (() => {
+    const p = new URLSearchParams();
+    if (typeof status.reservedPosition === 'number') p.set('pos', String(status.reservedPosition));
+    p.set('already', '1');
+    const utm = searchParams.get('utm_source');
+    if (utm) p.set('utm_source', utm);
+    return `/waitlist/joined?${p.toString()}`;
+  })();
 
   return (
     <section
@@ -154,14 +188,20 @@ export default function WaitlistPageClient() {
             fontWeight: 600,
             padding: '4px 12px',
             borderRadius: '999px',
-            background: status.full ? 'rgba(220, 38, 38, 0.10)' : 'rgba(255, 85, 0, 0.10)',
-            color: status.full ? '#DC2626' : '#D9480F',
+            background: status.alreadyReserved
+              ? 'rgba(21, 128, 61, 0.12)'
+              : status.full
+                ? 'rgba(220, 38, 38, 0.10)'
+                : 'rgba(255, 85, 0, 0.10)',
+            color: status.alreadyReserved ? '#15803D' : status.full ? '#DC2626' : '#D9480F',
             marginBottom: '16px',
           }}
         >
-          {status.full
-            ? `Free Plan Waitlist Full · ${status.limit}/${status.limit} claimed`
-            : `Free Plan Waitlist · ${status.remaining} of ${status.limit} spots left`}
+          {status.alreadyReserved
+            ? `Spot${typeof status.reservedPosition === 'number' ? ` #${status.reservedPosition} of ${status.limit}` : ''} already reserved on this device`
+            : status.full
+              ? `Free Plan Waitlist Full · ${status.limit}/${status.limit} claimed`
+              : `Free Plan Waitlist · ${status.remaining} of ${status.limit} spots left`}
         </span>
 
         <h1
@@ -214,74 +254,119 @@ export default function WaitlistPageClient() {
           </li>
           <li style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
             <Check size={16} style={{ marginTop: '3px', color: '#FF5500', flexShrink: 0 }} aria-hidden="true" />
-            <span>Capped at {status.limit} waitlist spots—your invite goes out in order of signup.</span>
+            <span>Capped at {status.limit} waitlist spots (one spot per device/IP)—invites go out in signup order.</span>
           </li>
         </ul>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <label
-            htmlFor="waitlist-email-input"
-            style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary, #0A0A0A)' }}
+        {status.alreadyReserved ? (
+          <div
+            role="status"
+            style={{
+              padding: '16px',
+              borderRadius: '12px',
+              border: '1px solid rgba(21, 128, 61, 0.28)',
+              background: 'rgba(21, 128, 61, 0.06)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+            }}
           >
-            Work or personal email
-          </label>
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <input
-              id="waitlist-email-input"
-              type="email"
-              required
-              disabled={submitting || status.full}
-              placeholder="you@gmail.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              style={{
-                flex: '1 1 240px',
-                minWidth: 0,
-                height: '44px',
-                padding: '0 14px',
-                borderRadius: '10px',
-                border: '1px solid var(--border-color, rgba(10, 10, 10, 0.22))',
-                background: 'var(--c-bg, #FAF6EE)',
-                color: 'var(--text-primary, #0A0A0A)',
-                fontSize: '14.5px',
-              }}
-            />
-            <button
-              type="submit"
-              disabled={submitting || status.full}
-              style={{
-                height: '44px',
-                padding: '0 22px',
-                borderRadius: '10px',
-                border: 'none',
-                background: status.full ? '#78716C' : '#FF5500',
-                color: '#FFFFFF',
-                fontSize: '14px',
-                fontWeight: 700,
-                cursor: status.full ? 'not-allowed' : submitting ? 'wait' : 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {submitting && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}
-              {status.full
-                ? 'Waitlist Full (300/300)'
-                : submitting
-                  ? 'Reserving…'
-                  : 'Join Free Waitlist'}
-              {!status.full && !submitting && <ArrowRight size={15} aria-hidden="true" />}
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 700, color: '#15803D' }}>
+              <CheckCircle2 size={17} aria-hidden="true" />
+              <span>
+                A spot{typeof status.reservedPosition === 'number' ? ` (#${status.reservedPosition} of ${status.limit})` : ''} has already been reserved from this device or IP address.
+              </span>
+            </div>
+            {errorMsg && (
+              <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary, #57534E)' }}>{errorMsg}</p>
+            )}
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <Link
+                href={joinedHref}
+                style={{
+                  height: '38px',
+                  padding: '0 16px',
+                  borderRadius: '8px',
+                  background: '#FF5500',
+                  color: '#FFFFFF',
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                View confirmation &amp; share <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
+        ) : (
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <label
+              htmlFor="waitlist-email-input"
+              style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary, #0A0A0A)' }}
+            >
+              Work or personal email
+            </label>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <input
+                id="waitlist-email-input"
+                type="email"
+                required
+                disabled={submitting || status.full}
+                placeholder="you@gmail.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                style={{
+                  flex: '1 1 240px',
+                  minWidth: 0,
+                  height: '44px',
+                  padding: '0 14px',
+                  borderRadius: '10px',
+                  border: '1px solid var(--border-color, rgba(10, 10, 10, 0.22))',
+                  background: 'var(--c-bg, #FAF6EE)',
+                  color: 'var(--text-primary, #0A0A0A)',
+                  fontSize: '14.5px',
+                }}
+              />
+              <button
+                type="submit"
+                disabled={submitting || status.full}
+                style={{
+                  height: '44px',
+                  padding: '0 22px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: status.full ? '#78716C' : '#FF5500',
+                  color: '#FFFFFF',
+                  fontSize: '14px',
+                  fontWeight: 700,
+                  cursor: status.full ? 'not-allowed' : submitting ? 'wait' : 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {submitting && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}
+                {status.full
+                  ? 'Waitlist Full (300/300)'
+                  : submitting
+                    ? 'Reserving…'
+                    : 'Join Free Waitlist'}
+                {!status.full && !submitting && <ArrowRight size={15} aria-hidden="true" />}
+              </button>
+            </div>
 
-          {errorMsg && (
-            <p role="alert" style={{ margin: '4px 0 0', fontSize: '13px', fontWeight: 600, color: '#DC2626' }}>
-              {errorMsg}
-            </p>
-          )}
-        </form>
+            {errorMsg && (
+              <p role="alert" style={{ margin: '4px 0 0', fontSize: '13px', fontWeight: 600, color: '#DC2626' }}>
+                {errorMsg}
+              </p>
+            )}
+          </form>
+        )}
 
         <div
           style={{

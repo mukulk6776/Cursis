@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { buildWaitlistHref, getOrCreateWaitlistDeviceId, readLocalWaitlistJoined } from '@/lib/waitlist-client';
 
 interface FreeWaitlistCardProps {
   defaultEmail?: string;
@@ -15,6 +16,8 @@ interface WaitlistStatusState {
   remaining: number;
   limit: number;
   full: boolean;
+  alreadyReserved: boolean;
+  reservedPosition?: number;
 }
 
 export default function FreeWaitlistCard({
@@ -22,43 +25,49 @@ export default function FreeWaitlistCard({
   source = 'pricing_section',
   compact = false,
 }: FreeWaitlistCardProps) {
-  const [status, setStatus] = useState<WaitlistStatusState>({
-    count: 0,
-    remaining: 300,
-    limit: 300,
-    full: false,
+  const [status, setStatus] = useState<WaitlistStatusState>(() => {
+    const localJoined = readLocalWaitlistJoined();
+    return {
+      count: 0,
+      remaining: 300,
+      limit: 300,
+      full: false,
+      alreadyReserved: Boolean(localJoined),
+      reservedPosition: localJoined?.position,
+    };
   });
   const [waitlistHref, setWaitlistHref] = useState<string>('/waitlist');
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams();
-    const current = new URLSearchParams(window.location.search);
-    for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
-      const val = current.get(key);
-      if (val) params.set(key, val);
-    }
-    if (defaultEmail && defaultEmail !== 'user@cursis.io') {
-      params.set('email', defaultEmail);
-    }
-    if (source) {
-      params.set('from', source);
-    }
-    const qs = params.toString();
-    setWaitlistHref(qs ? `/waitlist?${qs}` : '/waitlist');
-  }, [defaultEmail, source]);
+    setWaitlistHref(
+      buildWaitlistHref({
+        from: source,
+        email: defaultEmail,
+        alreadyReserved: status.alreadyReserved,
+        position: status.reservedPosition,
+      })
+    );
+  }, [defaultEmail, source, status.alreadyReserved, status.reservedPosition]);
 
   useEffect(() => {
     let active = true;
-    fetch('/api/waitlist/free', { cache: 'no-store' })
+    const deviceId = getOrCreateWaitlistDeviceId();
+    const url = deviceId ? `/api/waitlist/free?deviceId=${encodeURIComponent(deviceId)}` : '/api/waitlist/free';
+
+    fetch(url, { cache: 'no-store', credentials: 'include' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data || typeof data.limit !== 'number') return;
+        const localJoined = readLocalWaitlistJoined();
+        const serverReserved = Boolean(data.alreadyReserved);
         setStatus({
           count: Number(data.count || 0),
           remaining: Number(data.remaining ?? Math.max(0, data.limit - (data.count || 0))),
           limit: Number(data.limit || 300),
           full: Boolean(data.full),
+          alreadyReserved: serverReserved || Boolean(localJoined),
+          reservedPosition:
+            typeof data.reservedPosition === 'number' ? data.reservedPosition : localJoined?.position,
         });
       })
       .catch(() => {});
@@ -101,13 +110,19 @@ export default function FreeWaitlistCard({
               fontWeight: 600,
               padding: '2px 9px',
               borderRadius: '999px',
-              background: status.full ? 'rgba(220, 38, 38, 0.10)' : 'rgba(255, 85, 0, 0.10)',
-              color: status.full ? '#DC2626' : '#D9480F',
+              background: status.alreadyReserved
+                ? 'rgba(21, 128, 61, 0.10)'
+                : status.full
+                  ? 'rgba(220, 38, 38, 0.10)'
+                  : 'rgba(255, 85, 0, 0.10)',
+              color: status.alreadyReserved ? '#15803D' : status.full ? '#DC2626' : '#D9480F',
             }}
           >
-            {status.full
-              ? `Waitlist Full · ${status.limit}/${status.limit}`
-              : `Waitlist · ${status.remaining} / ${status.limit} spots left`}
+            {status.alreadyReserved
+              ? `Spot${typeof status.reservedPosition === 'number' ? ` #${status.reservedPosition}` : ''} reserved`
+              : status.full
+                ? `Waitlist Full · ${status.limit}/${status.limit}`
+                : `Waitlist · ${status.remaining} / ${status.limit} spots left`}
           </span>
         </div>
         <p
@@ -139,8 +154,12 @@ export default function FreeWaitlistCard({
           flexShrink: 0,
         }}
       >
-        {status.full ? `Waitlist Full (${status.limit}/${status.limit})` : 'Join Free Waitlist'}
-        {!status.full && <ArrowRight size={14} aria-hidden="true" />}
+        {status.alreadyReserved
+          ? 'View Your Spot'
+          : status.full
+            ? `Waitlist Full (${status.limit}/${status.limit})`
+            : 'Join Free Waitlist'}
+        {(status.alreadyReserved || !status.full) && <ArrowRight size={14} aria-hidden="true" />}
       </span>
     </Link>
   );

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowUpRight, Check, MessageSquare, Sparkles } from 'lucide-react';
+import WaitlistLinkButton from '@/components/pricing/WaitlistLinkButton';
 
 export default function HeroSection() {
   return <section className="lp-section lp-hero" id="hero">
@@ -9,6 +10,7 @@ export default function HeroSection() {
       <p className="lp-hero-text">Other tools store your tasks. Cursis chases them for you.</p>
       <div className="lp-hero-ctas">
         <Link prefetch={false} href="/signup" data-marketing="hero_button_click" className="btn btn-primary btn-lg">Make my workspace <ArrowUpRight size={18} aria-hidden="true" /></Link>
+        <WaitlistLinkButton from="homepage_hero" />
         <Link prefetch={false} href="/signup#signup-age-gate" className="btn btn-secondary btn-lg" aria-label="Continue with Google — confirm your age and privacy consent on signup"><span aria-hidden="true">G</span> Continue with Google</Link>
       </div>
     </div>
