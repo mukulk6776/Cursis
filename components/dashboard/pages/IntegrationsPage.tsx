@@ -18,6 +18,8 @@ export default function IntegrationsPage() {
  revokeApiKey,
  showToast,
  addAuditEntry,
+ hasPaidAccess,
+ openPricingModal,
  } = useDashboard();
 
  const [activeTab, setActiveTab] = useState<'integrations' | 'webhooks' | 'api-keys'>('integrations');
@@ -54,6 +56,10 @@ export default function IntegrationsPage() {
 
  const handleCreateWebhook = async (e: React.FormEvent) => {
  e.preventDefault();
+ if (!hasPaidAccess) {
+   openPricingModal();
+   return;
+ }
  if (!whName.trim() || !whUrl.trim()) return;
  let secret = '';
  try {
@@ -83,6 +89,10 @@ export default function IntegrationsPage() {
 
  const handleCreateApiKey = (e: React.FormEvent) => {
  e.preventDefault();
+ if (!hasPaidAccess) {
+   openPricingModal();
+   return;
+ }
  if (!keyName.trim()) return;
  addApiKey(keyName.trim(), keyScopes);
  setKeyName('');
@@ -91,18 +101,30 @@ export default function IntegrationsPage() {
  };
 
  const handleConnect = (id: string, name: string) => {
+ if (!hasPaidAccess) {
+   openPricingModal();
+   return;
+ }
  toggleIntegration(id);
  addAuditEntry(user?.name || user?.email || 'System', 'integration.connected', name, 'Integration connected');
  showToast(`${name} connected successfully`);
  };
 
  const handleDisconnect = (id: string, name: string) => {
+ if (!hasPaidAccess) {
+   openPricingModal();
+   return;
+ }
  toggleIntegration(id);
  addAuditEntry(user?.name || user?.email || 'System', 'integration.disconnected', name, 'Integration disconnected');
  showToast(`${name} disconnected`);
  };
 
  const handleTestPing = (wh: WebhookItem) => {
+ if (!hasPaidAccess) {
+   openPricingModal();
+   return;
+ }
  addAuditEntry(user?.name || user?.email || 'System', 'webhook.test_ping', wh.name, `Sent test event ping to ${wh.url}`);
  showToast(`Test event pinged to ${wh.url} (200 OK)`);
  };
@@ -417,6 +439,10 @@ export default function IntegrationsPage() {
  className="btn btn-ghost btn-sm"
  style={{ fontSize: '10px', color: 'var(--c-error)' }}
  onClick={() => {
+ if (!hasPaidAccess) {
+   openPricingModal();
+   return;
+ }
  revokeApiKey(key.id);
  showToast(`Revoked API key: ${key.name}`);
  }}
@@ -598,6 +624,10 @@ export default function IntegrationsPage() {
  <button
  className="btn btn-primary"
  onClick={() => {
+ if (!hasPaidAccess) {
+   openPricingModal();
+   return;
+ }
  showToast(`${configuredInt.name} configuration updated *`);
  setConfiguredIntId(null);
  }}

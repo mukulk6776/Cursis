@@ -23,6 +23,8 @@ export default function CalendarPage() {
     activeWorkspaceId,
     showToast,
     addAuditEntry,
+    hasPaidAccess,
+    openPricingModal,
   } = useDashboard();
 
   const [currentView, setCurrentView] = useState<'month' | 'week' | 'day'>('month');
@@ -248,6 +250,10 @@ export default function CalendarPage() {
   }
 
   const bookSlot = async (slot: any) => {
+    if (!hasPaidAccess) {
+      openPricingModal();
+      return;
+    }
     const timeStr = typeof slot === 'string'
       ? (slot.includes('15:30') ? '15:30' : '11:00')
       : (slot.time || '11:00');

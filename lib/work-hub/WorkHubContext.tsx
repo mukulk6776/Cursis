@@ -23,10 +23,10 @@ interface WorkHub {
 }
 const Context = createContext<WorkHub | null>(null);
 export function WorkHubProvider({ children }: { children: React.ReactNode }) {
-  const { activeWorkspaceId } = useDashboard();
-  return <WorkspaceWorkHub key={activeWorkspaceId} workspaceId={activeWorkspaceId}>{children}</WorkspaceWorkHub>;
+  const { activeWorkspaceId, hasPaidAccess } = useDashboard();
+  return <WorkspaceWorkHub key={activeWorkspaceId} workspaceId={activeWorkspaceId} hasPaidAccess={hasPaidAccess}>{children}</WorkspaceWorkHub>;
 }
-function WorkspaceWorkHub({ children, workspaceId }: { children: React.ReactNode; workspaceId: string }) {
+function WorkspaceWorkHub({ children, workspaceId, hasPaidAccess }: { children: React.ReactNode; workspaceId: string; hasPaidAccess: boolean }) {
   const { syncTeamAndNotifications } = useDashboard();
   const [snapshot, setSnapshot] = useState<WorkSnapshot | null>(null);
   const [error, setError] = useState('');
@@ -37,18 +37,21 @@ function WorkspaceWorkHub({ children, workspaceId }: { children: React.ReactNode
   const revision = useRef(0);
   const saving = useRef(false);
   const date = localDay(new Date(now));
+  const workEnabled = Boolean(hasPaidAccess && workspaceId && workspaceId !== 'ws_default' && workspaceId !== 'ws_public');
   const refresh = useCallback(async () => {
+    if (!workEnabled) return;
     const current = ++revision.current;
     try {
       const data = await workFetch(`/api/work-hub?${new URLSearchParams({ workspaceId, date })}`);
       if (current === revision.current) { setSnapshot(data); setLoadError(''); }
     } catch (error) { setLoadError(error instanceof Error ? error.message : 'Workspace unavailable.'); }
-  }, [workspaceId, date]);
+  }, [workspaceId, date, workEnabled]);
   const { connected: liveConnected } = useRealtime({
     workspaceId,
+    enabled: workEnabled,
     endpoint: '/api/work-hub/events',
     onConnectionChange: connected => {
-      if (connected) {
+      if (connected && workEnabled) {
         void refresh();
         window.dispatchEvent(new CustomEvent('cursis-work-sent', { detail: { reconnected: true } }));
       }
@@ -59,10 +62,11 @@ function WorkspaceWorkHub({ children, workspaceId }: { children: React.ReactNode
     } },
   });
   useEffect(() => {
+    if (!workEnabled) return;
     const controller = new AbortController();
     let pending = false;
     const load = async () => {
-      if (pending) return;
+      if (pending || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
       pending = true;
       const current = ++revision.current;
       try {
@@ -72,12 +76,13 @@ function WorkspaceWorkHub({ children, workspaceId }: { children: React.ReactNode
       finally { pending = false; }
     };
     void load();
-    // Refresh summary data for deletions; messages and task changes are pushed over SSE.
-    const poll = setInterval(load, 5000);
-    const clock = setInterval(() => setNow(Date.now()), 1000);
+    // Refresh summary data for deletions when tab is active; messages and task changes are pushed over SSE.
+    const pollMs = liveConnected ? 20_000 : 10_000;
+    const poll = setInterval(load, pollMs);
+    const minuteClock = setInterval(() => setNow(Date.now()), 60_000);
     window.addEventListener('focus', load);
-    return () => { controller.abort(); clearInterval(poll); clearInterval(clock); window.removeEventListener('focus', load); };
-  }, [workspaceId, date]);
+    return () => { controller.abort(); clearInterval(poll); clearInterval(minuteClock); window.removeEventListener('focus', load); };
+  }, [workspaceId, date, workEnabled, liveConnected]);
   const run = async (command: WorkCommand) => {
     if (saving.current) return null;
     saving.current = true;

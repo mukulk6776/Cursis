@@ -31,6 +31,8 @@ export default function DocumentsPage() {
     activeWorkspace,
     showToast,
     addAuditEntry,
+    hasPaidAccess,
+    openPricingModal,
   } = useDashboard();
 
   // Navigation & Filter State
@@ -130,6 +132,10 @@ export default function DocumentsPage() {
 
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!hasPaidAccess) {
+      openPricingModal();
+      return;
+    }
     if (!canAdd) {
       showToast('Permission Denied: Only Workspace Owners and Admins have permission to add documents.');
       return;
@@ -210,6 +216,10 @@ export default function DocumentsPage() {
 
   const handleEditSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!hasPaidAccess) {
+      openPricingModal();
+      return;
+    }
     if (!editingDoc) return;
 
     const parsedTags = editTags
@@ -271,6 +281,10 @@ export default function DocumentsPage() {
 
   const handleDeleteConfirm = () => {
     if (!deletingDoc) return;
+    if (!hasPaidAccess) {
+      openPricingModal();
+      return;
+    }
     if (!canDelete) {
       showToast('Permission Denied: Only Workspace Owners and Admins have permission to delete documents.');
       return;

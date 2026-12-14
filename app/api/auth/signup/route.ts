@@ -3,6 +3,7 @@ export const runtime = 'nodejs';
 
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { isCursisHostDomain, setAuthCookiesOnResponse } from '@/lib/auth/session-cookies';
 import { findUserByEmail, registerUser } from '@/lib/db/users';
 import { createSessionToken } from '@/lib/auth/session';
 import { apiSuccess, apiError } from '@/lib/api/response';
@@ -167,20 +168,8 @@ export async function POST(request: Request) {
     const maxAgeSeconds = 60 * 60 * 24 * 7; // 7 days
 
     const host = request.headers.get('host') || '';
-    const isCursisDomain = host.includes('cursis.in');
-    const cookieOptions = {
-      maxAge: maxAgeSeconds,
-      httpOnly: true, // SECURITY FIX: Prevent XSS access to session cookie
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      sameSite: 'lax' as const,
-      ...(isCursisDomain ? { domain: '.cursis.in' } : {}),
-    };
-
-    try {
-      const cookieStore = await cookies();
-      cookieStore.set('cursis_session', token, cookieOptions);
-    } catch { }
+    const isCursisDomain = isCursisHostDomain(host);
+    const cookieStore = await cookies().catch(() => null);
 
     const response = apiSuccess({
       message: 'Workspace account created successfully',
@@ -189,7 +178,7 @@ export async function POST(request: Request) {
       token,
     }, 201, { 'Cache-Control': 'private, no-store' });
 
-    response.cookies.set('cursis_session', token, cookieOptions);
+    setAuthCookiesOnResponse(response, token, maxAgeSeconds, isCursisDomain, cookieStore);
     return response;
   } catch (error: any) {
     console.error('Signup error:', error);

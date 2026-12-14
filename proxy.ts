@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { isSessionTokenValid, verifySessionToken } from '@/lib/auth/token';
+import {
+  AUTH_HINT_COOKIE_NAME,
+  buildAuthCookieOptions,
+  buildExpiredCookieOptions,
+  isCursisHostDomain,
+} from '@/lib/auth/session-cookies';
 
 function applySecurityHeaders(res: NextResponse, noStore: boolean = false): NextResponse {
   res.headers.set('X-Frame-Options', 'DENY');
@@ -203,7 +209,22 @@ export function proxy(request: NextRequest) {
     return applySecurityHeaders(NextResponse.next(), true);
   }
 
-  return applySecurityHeaders(NextResponse.next());
+  const response = NextResponse.next();
+  const host = request.headers.get('host') || request.nextUrl.hostname || '';
+  const isCursisDomain = isCursisHostDomain(host);
+  const hasAuthedHint = request.cookies.get(AUTH_HINT_COOKIE_NAME)?.value === '1';
+  if (hasValidSession && !hasAuthedHint) {
+    response.cookies.set(
+      AUTH_HINT_COOKIE_NAME,
+      '1',
+      buildAuthCookieOptions(7 * 24 * 60 * 60, false, isCursisDomain)
+    );
+  } else if (!hasValidSession && request.cookies.has(AUTH_HINT_COOKIE_NAME)) {
+    const expired = buildExpiredCookieOptions(false, isCursisDomain);
+    response.cookies.delete(AUTH_HINT_COOKIE_NAME);
+    response.cookies.set(AUTH_HINT_COOKIE_NAME, '', expired);
+  }
+  return applySecurityHeaders(response);
 }
 
 export const config = {

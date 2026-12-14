@@ -15,6 +15,12 @@ export async function getMeetings(workspaceId: string): Promise<Meeting[]> {
     const col = await getCollection<Meeting>('meetings');
     if (col) {
       const docs = await col.find({ workspaceId }).sort({ scheduledAt: -1 }).toArray();
+      const serverIds = new Set(docs.map((d) => d.id));
+      for (const [key, val] of inMemoryStore.meetings.entries()) {
+        if (val.workspaceId === workspaceId && !serverIds.has(key)) {
+          inMemoryStore.meetings.delete(key);
+        }
+      }
       docs.forEach((m) => inMemoryStore.meetings.set(m.id, m));
       return docs;
     }
@@ -161,20 +167,19 @@ export async function deleteMeeting(id: string, workspaceId?: string): Promise<b
     if (!existing) return false;
   }
 
-  const deletedMem = inMemoryStore.meetings.delete(cleanId);
   let deletedMongo = false;
-  try {
-    const col = await getCollection<Meeting>('meetings');
-    if (col) {
-      const query: any = { id: cleanId };
-      if (workspaceId) query.workspaceId = workspaceId;
-      const res = await col.deleteOne(query);
-      deletedMongo = res.deletedCount > 0;
-    }
-  } catch (e) {
-    console.warn('MongoDB delete meeting notice:', e);
+  let mongoConfigured = false;
+  const col = await getCollection<Meeting>('meetings');
+  if (col) {
+    mongoConfigured = true;
+    const query: any = { id: cleanId };
+    if (workspaceId) query.workspaceId = workspaceId;
+    const res = await col.deleteMany(query);
+    deletedMongo = res.deletedCount > 0;
   }
-  return deletedMem || deletedMongo;
+
+  const deletedMem = inMemoryStore.meetings.delete(cleanId);
+  return mongoConfigured ? deletedMongo || deletedMem : deletedMem;
 }
 
 export async function updateMeeting(
@@ -233,16 +238,12 @@ export async function updateMeeting(
 
   inMemoryStore.meetings.set(cleanId, updated);
 
-  try {
-    const col = await getCollection<Meeting>('meetings');
-    if (col) {
-      await col.updateOne(
-        { id: cleanId, workspaceId: existing.workspaceId },
-        { $set: { ...allowedUpdates, updatedAt: updated.updatedAt } }
-      );
-    }
-  } catch (e) {
-    console.warn('MongoDB update meeting notice:', e);
+  const col = await getCollection<Meeting>('meetings');
+  if (col) {
+    await col.updateOne(
+      { id: cleanId, workspaceId: existing.workspaceId },
+      { $set: { ...allowedUpdates, updatedAt: updated.updatedAt } }
+    );
   }
 
   return updated;

@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 import { cookies } from 'next/headers';
+import { isCursisHostDomain, setAuthCookiesOnResponse } from '@/lib/auth/session-cookies';
 import { getAuthOrError, apiSuccess, apiError } from '@/lib/api/response';
 import { getUserWorkspaceRole } from '@/lib/auth/rbac';
 import { getWorkspacePlanLimits } from '@/lib/plans-server';
@@ -69,20 +70,8 @@ export async function POST(request: Request) {
     const sessionToken = createSessionToken(sessionPayload);
     const maxAgeSeconds = 60 * 60 * 24 * 7; // 7 days
     const host = request.headers.get('host') || '';
-    const isCursisDomain = host.includes('cursis.in');
-    const cookieOptions = {
-      maxAge: maxAgeSeconds,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      sameSite: 'lax' as const,
-      ...(isCursisDomain ? { domain: '.cursis.in' } : {}),
-    };
-
-    try {
-      const cookieStore = await cookies();
-      cookieStore.set('cursis_session', sessionToken, cookieOptions);
-    } catch {}
+    const isCursisDomain = isCursisHostDomain(host);
+    const cookieStore = await cookies().catch(() => null);
 
     const response = apiSuccess({
       success: true,
@@ -90,9 +79,7 @@ export async function POST(request: Request) {
       token: sessionToken,
       user: sessionPayload,
     }, 200, { 'Cache-Control': 'private, no-store' });
-    if (response.cookies?.set) {
-      response.cookies.set('cursis_session', sessionToken, cookieOptions);
-    }
+    setAuthCookiesOnResponse(response, sessionToken, maxAgeSeconds, isCursisDomain, cookieStore);
     return response;
   } catch (error: any) {
     return apiError(error.message || 'Failed to switch workspace', 500);

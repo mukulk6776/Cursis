@@ -65,11 +65,21 @@ export async function DELETE(
       return apiError('Meeting not found', 404);
     }
 
-    const wsAuth = await authorizeWorkspaceAccess(request, existing.workspaceId, ['owner', 'admin', 'manager']);
+    const wsAuth = await authorizeWorkspaceAccess(request, existing.workspaceId);
     if (wsAuth.errorResponse) return wsAuth.errorResponse;
 
-    await deleteMeeting(id);
-    return apiSuccess({ message: 'Meeting deleted successfully', id });
+    const canDelete =
+      ['owner', 'admin', 'manager'].includes(wsAuth.role) ||
+      existing.hostId === wsAuth.user.uid;
+    if (!canDelete) {
+      return apiError('Forbidden: Only workspace admins, managers, or the meeting host can delete this meeting.', 403);
+    }
+
+    const success = await deleteMeeting(id, existing.workspaceId);
+    if (!success) {
+      return apiError('Failed to permanently delete meeting', 500);
+    }
+    return apiSuccess({ success: true, message: 'Meeting deleted successfully', id });
   } catch (error: any) {
     return apiError(error.message || 'Failed to delete meeting', 500);
   }

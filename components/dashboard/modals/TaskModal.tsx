@@ -8,7 +8,7 @@ import { useDashboard } from '@/lib/dashboard/DashboardContext';
 import { PriorityLevel, TaskStatus } from '@/lib/dashboard/types';
 
 export default function TaskModal() {
-  const { user, activeModal, closeModal, addTask, projects, employees, tasks, activeWorkspace, planLimits } = useDashboard();
+  const { user, activeModal, closeModal, addTask, projects, employees, tasks, activeWorkspace, planLimits, hasPaidAccess, openPricingModal } = useDashboard();
   const canAssignTasks = ['owner', 'admin'].includes(user.workspaceRole || 'member');
 
   const [name, setName] = useState('');
@@ -78,6 +78,10 @@ export default function TaskModal() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!hasPaidAccess) {
+      openPricingModal();
+      return;
+    }
     setErrorMsg('');
 
     if (!canAssignTasks) {

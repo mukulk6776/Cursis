@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { ArrowUp, Check, Play, Target, X } from 'lucide-react';
 import { useWorkHub } from '@/lib/work-hub/WorkHubContext';
 import { workload } from '@/lib/work-hub/types';
@@ -9,12 +10,23 @@ function elapsed(start: string, now: number) {
   const seconds = Math.max(0, Math.floor((now - Date.parse(start)) / 1000));
   return `${Math.floor(seconds / 3600)}:${String(Math.floor(seconds / 60) % 60).padStart(2,'0')}:${String(seconds % 60).padStart(2,'0')}`;
 }
+function useLiveTimerNow(active: boolean, baseNow: number) {
+  const [tickNow, setTickNow] = useState(baseNow);
+  useEffect(() => {
+    setTickNow(baseNow);
+    if (!active) return;
+    const id = setInterval(() => setTickNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [active, baseNow]);
+  return active ? tickNow : baseNow;
+}
 export function FocusStatus() {
   const { snapshot, now, run, busy, setTrayOpen } = useWorkHub();
   const focus = snapshot?.focus.find(session => session.userId === snapshot.userId);
+  const liveNow = useLiveTimerNow(Boolean(focus), now);
   if (snapshot?.otherFocus) return <div className={`${styles.surface} ${styles.row}`} style={{ margin: '12px 20px 0' }}><span>You have a focus timer running in another workspace.</span><button disabled={busy} onClick={() => run({ action: 'stop', sessionId: snapshot.otherFocus!.id })}>Stop other timer & log time</button></div>;
   if (!focus) return null;
-  return <div className={`${styles.surface} ${styles.row}`} role="region" aria-label="Current focus" style={{ margin: '12px 20px 0' }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Target size={14} aria-hidden="true" /> Working on: <strong>{focus.taskTitle}</strong> · <span role="timer" aria-live="off">{elapsed(focus.startedAt, now)}</span> · Est. done at {new Date(focus.expectedEndAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span><div className={styles.actions}><button onClick={() => setTrayOpen(true)}>My Day</button><button disabled={busy} onClick={() => run({ action: 'stop', sessionId: focus._id })}>Stop timer</button></div></div>;
+  return <div className={`${styles.surface} ${styles.row}`} role="region" aria-label="Current focus" style={{ margin: '12px 20px 0' }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Target size={14} aria-hidden="true" /> Working on: <strong>{focus.taskTitle}</strong> · <span role="timer" aria-live="off">{elapsed(focus.startedAt, liveNow)}</span> · Est. done at {new Date(focus.expectedEndAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span><div className={styles.actions}><button onClick={() => setTrayOpen(true)}>My Day</button><button disabled={busy} onClick={() => run({ action: 'stop', sessionId: focus._id })}>Stop timer</button></div></div>;
 }
 export default function MyDayTray() {
   const { snapshot, date, now, trayOpen, setTrayOpen, run, busy, error } = useWorkHub();
@@ -23,6 +35,7 @@ export default function MyDayTray() {
   const mine = assigned.filter(task => task.status !== 'done');
   const validItems = items.filter(item => assigned.some(task => task.id === item.taskId));
   const focus = snapshot?.focus.find(session => session.userId === snapshot.userId);
+  const liveNow = useLiveTimerNow(Boolean(trayOpen && focus), now);
   const capacity = workload(validItems.reduce((sum,item) => sum + item.hours, 0));
   const save = (next: typeof items) => run({ action: 'plan', date, items: next });
   const add = (taskId: string) => {
@@ -40,13 +53,13 @@ export default function MyDayTray() {
         {error && <p className={styles.error} role="alert">{error}</p>}
         {!snapshot && !error && <p>Loading your day…</p>}
         <p><strong>{capacity.hours.toFixed(1)}h / 8h</strong> · {capacity.label}</p><progress className={styles.meter} value={Math.min(capacity.hours,8)} max={8} aria-label="Today's planned hours" />
-        {focus && <div className={styles.timer}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Target size={14} aria-hidden="true" /> {focus.taskTitle}</span><strong>{elapsed(focus.startedAt, now)}</strong><button disabled={busy} onClick={() => run({ action: 'stop', sessionId: focus._id })}>Stop & log time</button></div>}
+        {focus && <div className={styles.timer}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Target size={14} aria-hidden="true" /> {focus.taskTitle}</span><strong>{elapsed(focus.startedAt, liveNow)}</strong><button disabled={busy} onClick={() => run({ action: 'stop', sessionId: focus._id })}>Stop & log time</button></div>}
         <section className={styles.today} aria-label="Doing Today" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); add(event.dataTransfer.getData('text/plain')); }}>
           <h3>Doing Today · {validItems.length}/5</h3>
           {!validItems.length && <p className={styles.muted}>Drag assigned tasks here, or use “Add to today”.</p>}
           {validItems.map((item,index) => {
             const task = assigned.find(task => task.id === item.taskId)!;
-            const logged = (snapshot?.loggedHours[task.id] || 0) + (focus?.taskId === task.id ? Math.max(0,now - Date.parse(focus.startedAt)) / 3600000 : 0);
+            const logged = (snapshot?.loggedHours[task.id] || 0) + (focus?.taskId === task.id ? Math.max(0,liveNow - Date.parse(focus.startedAt)) / 3600000 : 0);
             return <article className={styles.card} key={item.taskId} draggable onDragStart={event => event.dataTransfer.setData('text/plain',task.id)} onDragOver={event => event.preventDefault()} onDrop={event => {
               event.preventDefault(); event.stopPropagation();
               const dragged = event.dataTransfer.getData('text/plain');

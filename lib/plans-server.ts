@@ -92,13 +92,19 @@ export async function resolveUserPaidAccess(
   }
 
   const workspaces = await getUserWorkspaces(cleanUid).catch(() => []);
-  for (const ws of workspaces) {
-    if (!ws?.id || ws.id === preferredWsId) continue;
-    const limits = await getWorkspacePlanLimits(ws.id, userEmail).catch(() => null);
-    if (limits?.isPaid) {
+  const otherWorkspaces = workspaces.filter((ws) => Boolean(ws?.id) && ws.id !== preferredWsId);
+  if (otherWorkspaces.length > 0) {
+    const resolved = await Promise.all(
+      otherWorkspaces.map(async (ws) => {
+        const limits = await getWorkspacePlanLimits(ws.id, userEmail).catch(() => null);
+        return limits?.isPaid ? ws.id : null;
+      })
+    );
+    const paidWorkspaceId = resolved.find((id): id is string => Boolean(id));
+    if (paidWorkspaceId) {
       return {
         hasPaidAccess: true,
-        paidWorkspaceId: ws.id,
+        paidWorkspaceId,
       };
     }
   }

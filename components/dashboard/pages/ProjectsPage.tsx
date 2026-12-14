@@ -19,6 +19,8 @@ export default function ProjectsPage() {
     showToast,
     updateProject,
     planLimits,
+    hasPaidAccess,
+    openPricingModal,
   } = useDashboard();
 
   const [currentView, setCurrentView] = useState<'grid' | 'list' | 'kanban'>('grid');
@@ -515,6 +517,10 @@ export default function ProjectsPage() {
                           gap: '6px',
                         }}
                         onClick={() => {
+                          if (!hasPaidAccess) {
+                            openPricingModal();
+                            return;
+                          }
                           const nextTeam = isAssigned
                             ? selectedProject.team.filter((id) => id !== emp.id)
                             : [...selectedProject.team, emp.id];

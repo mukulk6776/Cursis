@@ -332,6 +332,7 @@ export async function signOutUser(redirectPath: string = "/login?logout=true"): 
   // 3. Clear client-accessible cookies
   if (typeof document !== "undefined") {
     document.cookie = "cursis_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0;";
+    document.cookie = "cursis_authed=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0;";
   }
 
   if (typeof window !== "undefined") {

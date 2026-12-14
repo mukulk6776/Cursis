@@ -14,6 +14,8 @@ export default function AutomationsPage() {
    deleteAutomation,
    showToast,
    addAuditEntry,
+   hasPaidAccess,
+   openPricingModal,
  } = useDashboard();
 
  const [activeTab, setActiveTab] = useState<'rules' | 'builder' | 'templates' | 'history'>('rules');
@@ -24,6 +26,10 @@ export default function AutomationsPage() {
  const agencyAutos = automations.filter((a) => a.type === 'agency_custom');
 
  const handleTestRun = async (autoId: string) => {
+   if (!hasPaidAccess) {
+     openPricingModal();
+     return;
+   }
    const auto = automations.find((a) => a.id === autoId);
    if (!auto) return;
    try {
@@ -39,6 +45,10 @@ export default function AutomationsPage() {
  };
 
  const loadTemplate = (name: string, desc: string, trigger: string, action: string) => {
+   if (!hasPaidAccess) {
+     openPricingModal();
+     return;
+   }
    addAutomation({
      name,
      when: trigger,
@@ -153,6 +163,10 @@ export default function AutomationsPage() {
 
  const handleCreateFromNl = (e: React.FormEvent) => {
    e.preventDefault();
+   if (!hasPaidAccess) {
+     openPricingModal();
+     return;
+   }
    if (!nlText.trim()) return;
 
    const parsed = parseNlAutomationPrompt(nlText);
@@ -425,7 +439,7 @@ export default function AutomationsPage() {
  Connect triggers, filters, and multiple sequential or branching actions.
  </div>
  </div>
- <button className="btn btn-primary btn-sm" onClick={() => showToast('Workflow saved and activated *')}>
+ <button className="btn btn-primary btn-sm" onClick={() => { if (!hasPaidAccess) { openPricingModal(); return; } showToast('Workflow saved and activated *'); }}>
  Save &amp; Activate
  </button>
  </div>
@@ -513,7 +527,7 @@ export default function AutomationsPage() {
  </div>
 
  <div style={{ textAlign: 'center', marginTop: 'var(--sp-4)' }}>
- <button className="btn btn-secondary btn-sm" onClick={() => showToast('Node added to builder canvas *')}>
+ <button className="btn btn-secondary btn-sm" onClick={() => { if (!hasPaidAccess) { openPricingModal(); return; } showToast('Node added to builder canvas *'); }}>
  + Add Step to Sequence
  </button>
  </div>

@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useDashboard } from '@/lib/dashboard/DashboardContext';
 
 export default function InviteModal() {
-  const { activeModal, closeModal, activeWorkspaceId, workspaces, user, showToast, syncTeamAndNotifications, employees = [], invitations = [], memberLimit, planLimits } = useDashboard();
+  const { activeModal, closeModal, activeWorkspaceId, workspaces, user, showToast, syncTeamAndNotifications, employees = [], invitations = [], memberLimit, planLimits, hasPaidAccess, openPricingModal } = useDashboard();
 
   const effectiveLimit = planLimits?.maxMembers || memberLimit;
   const activeCount = employees.length;
@@ -33,6 +33,10 @@ export default function InviteModal() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!hasPaidAccess) {
+      openPricingModal();
+      return;
+    }
     setErrorMsg('');
 
     if (isAtMemberLimit) {

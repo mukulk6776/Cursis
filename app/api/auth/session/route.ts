@@ -4,6 +4,13 @@ export const runtime = 'nodejs';
 
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import {
+  AUTH_HINT_COOKIE_NAME,
+  buildAuthCookieOptions,
+  clearAuthCookiesOnResponse,
+  isCursisHostDomain,
+  setAuthCookiesOnResponse,
+} from '@/lib/auth/session-cookies';
 import { createUserProfile, findUserByEmail } from '@/lib/db/users';
 import { apiSuccess, apiError } from '@/lib/api/response';
 import { getAuthenticatedUser, createSessionToken, isSessionRevoked, resolveSessionContext } from '@/lib/auth/session';
@@ -26,8 +33,7 @@ export async function GET(request: Request) {
         { success: false, suspended: true, error: 'Your account has been suspended by an administrator.' },
         { status: 403, headers: { 'Cache-Control': 'private, no-store' } }
       );
-      res.cookies.delete('cursis_session');
-      res.cookies.set('cursis_session', '', { maxAge: 0, path: '/', expires: new Date(0) });
+      clearAuthCookiesOnResponse(res, isCursisHostDomain(request.headers.get('host') || ''));
       return res;
     }
 
@@ -51,9 +57,15 @@ export async function GET(request: Request) {
     const resolvedPhoto = profile?.photoURL || user.photoURL;
     const preferredWorkspaceId = profile?.activeWorkspaceId || profile?.workspaceIds?.[0] || user.workspaceId || `ws_${user.uid}`;
     const activePlan = resolveActiveUserPlan(profile?.subscription);
-    const paidAccess = await resolveUserPaidAccess(user.uid, preferredWorkspaceId, profile?.subscription, user.email);
+    const [paidAccess, preferredRole] = await Promise.all([
+      resolveUserPaidAccess(user.uid, preferredWorkspaceId, profile?.subscription, user.email),
+      getUserWorkspaceRole(user.uid, preferredWorkspaceId),
+    ]);
     const workspaceId = paidAccess.paidWorkspaceId || preferredWorkspaceId;
-    const workspaceRole = await getUserWorkspaceRole(user.uid, workspaceId);
+    const workspaceRole =
+      workspaceId === preferredWorkspaceId
+        ? preferredRole
+        : await getUserWorkspaceRole(user.uid, workspaceId);
     const platformRole = isVerifiedAdminUser(profile) ? 'admin' : 'user';
     const enrichedUser = {
       ...user,
@@ -71,7 +83,17 @@ export async function GET(request: Request) {
       skills: profile?.skills || user.skills || ['General'],
       planTier: profile?.planTier || user.planTier || 'standard',
     };
-    return apiSuccess({ user: enrichedUser }, 200, { 'Cache-Control': 'private, no-store' });
+    const response = apiSuccess({ user: enrichedUser }, 200, { 'Cache-Control': 'private, no-store' });
+    const cookieHeader = request.headers.get('cookie') || '';
+    if (!cookieHeader.includes(`${AUTH_HINT_COOKIE_NAME}=1`)) {
+      const isCursisDomain = isCursisHostDomain(request.headers.get('host') || '');
+      response.cookies.set(
+        AUTH_HINT_COOKIE_NAME,
+        '1',
+        buildAuthCookieOptions(7 * 24 * 60 * 60, false, isCursisDomain)
+      );
+    }
+    return response;
   } catch (error: any) {
     return apiError(error.message || 'Authentication check failed', 500);
   }
@@ -105,27 +127,14 @@ export async function POST(request: Request) {
         const refreshedToken = createSessionToken(refreshedPayload);
         const maxAgeSeconds = 60 * 60 * 24 * 7;
         const host = request.headers.get('host') || '';
-        const isCursisDomain = host.includes('cursis.in');
-        const cookieOptions = {
-          maxAge: maxAgeSeconds,
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          path: '/',
-          sameSite: 'lax' as const,
-          ...(isCursisDomain ? { domain: '.cursis.in' } : {}),
-        };
-        try {
-          const cookieStore = await cookies();
-          cookieStore.set('cursis_session', refreshedToken, cookieOptions);
-        } catch {}
+        const isCursisDomain = isCursisHostDomain(host);
+        const cookieStore = await cookies().catch(() => null);
         const response = apiSuccess({
           message: 'Session refreshed with updated workspace',
           user: refreshedPayload,
           token: refreshedToken,
         }, 200, { 'Cache-Control': 'private, no-store' });
-        if (response.cookies?.set) {
-          response.cookies.set('cursis_session', refreshedToken, cookieOptions);
-        }
+        setAuthCookiesOnResponse(response, refreshedToken, maxAgeSeconds, isCursisDomain, cookieStore);
         return response;
       }
       return apiError('Authentication token is required to establish a session', 401);
@@ -257,20 +266,8 @@ export async function POST(request: Request) {
     });
 
     const host = request.headers.get('host') || '';
-    const isCursisDomain = host.includes('cursis.in');
-    const cookieOptions = {
-      maxAge: maxAgeSeconds,
-      httpOnly: true, // SECURITY FIX: Prevent XSS access to session cookie
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      sameSite: 'lax' as const,
-      ...(isCursisDomain ? { domain: '.cursis.in' } : {}),
-    };
-
-    try {
-      const cookieStore = await cookies();
-      cookieStore.set('cursis_session', sessionToken, cookieOptions);
-    } catch {}
+    const isCursisDomain = isCursisHostDomain(host);
+    const cookieStore = await cookies().catch(() => null);
 
     const response = apiSuccess({
       message: 'Session established successfully',
@@ -279,7 +276,7 @@ export async function POST(request: Request) {
       token: sessionToken,
     }, 200, { 'Cache-Control': 'private, no-store' });
 
-    response.cookies.set('cursis_session', sessionToken, cookieOptions);
+    setAuthCookiesOnResponse(response, sessionToken, maxAgeSeconds, isCursisDomain, cookieStore);
     return response;
   } catch (error: any) {
     console.error('Session creation error:', error);
@@ -289,25 +286,9 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const host = request?.headers?.get('host') || '';
-  const isCursisDomain = host.includes('cursis.in');
-  const deleteCookieOptions = {
-    maxAge: 0,
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax' as const,
-    path: '/',
-    expires: new Date(0),
-    ...(isCursisDomain ? { domain: '.cursis.in' } : {}),
-  };
-  try {
-    const cookieStore = await cookies();
-    cookieStore.delete('cursis_session');
-    cookieStore.set('cursis_session', '', deleteCookieOptions);
-  } catch {}
-
+  const isCursisDomain = isCursisHostDomain(request?.headers?.get('host') || '');
+  const cookieStore = await cookies().catch(() => null);
   const response = apiSuccess({ message: 'Session terminated successfully' });
-  response.cookies.delete('cursis_session');
-  response.cookies.set('cursis_session', '', deleteCookieOptions);
+  clearAuthCookiesOnResponse(response, isCursisDomain, cookieStore);
   return response;
 }

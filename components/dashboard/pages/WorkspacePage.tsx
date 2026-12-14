@@ -14,6 +14,8 @@ export default function WorkspacePage() {
  updateDealStage,
  addContact,
  showToast,
+ hasPaidAccess,
+ openPricingModal,
  } = useDashboard();
 
  const [activeTab, setActiveTab] = useState<WorkspaceTab>('crm');
@@ -38,6 +40,10 @@ export default function WorkspacePage() {
 
  const handleCreateDeal = (e: React.FormEvent) => {
  e.preventDefault();
+ if (!hasPaidAccess) {
+   openPricingModal();
+   return;
+ }
  if (!dealTitle.trim() || !dealClient.trim()) return;
 
  addDeal({
@@ -58,6 +64,10 @@ export default function WorkspacePage() {
 
  const handleCreateContact = (e: React.FormEvent) => {
  e.preventDefault();
+ if (!hasPaidAccess) {
+   openPricingModal();
+   return;
+ }
  if (!contactName.trim() || !contactCompany.trim()) return;
 
  addContact({

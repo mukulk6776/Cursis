@@ -83,7 +83,7 @@ import {
   getUserWorkspaceShortName,
   generateWorkspaceAbbreviation,
 } from './data';
-import { executeOrdisCommand, OrdisContextState } from '@/lib/ordis/engine';
+import type { OrdisContextState } from '@/lib/ordis/engine';
 import { isFounderEmail } from '@/lib/auth/founder';
 import { useOrdisConversations, type ChatHistoryStatus } from '@/lib/ordis/use-ordis-conversations';
 import type { OrdisConversation } from '@/lib/ordis/conversation-types';
@@ -246,8 +246,8 @@ interface DashboardContextType {
   updateProject: (id: string, updates: Partial<Project>) => void;
   deleteProject: (id: string) => void;
   addMeeting: (meeting: Partial<Meeting> & { name: string; meetingUrl: string }) => void;
-  updateMeeting: (id: string, updates: Partial<Meeting>) => void;
-  deleteMeeting: (id: string) => void;
+  updateMeeting: (id: string, updates: Partial<Meeting>) => Promise<boolean> | void;
+  deleteMeeting: (id: string) => Promise<boolean> | void;
   addEmployee: (emp: Partial<Employee> & { name: string; role: string; department?: string }) => void;
   updateEmployee: (id: string, updates: Partial<Employee>) => void;
   removeEmployee: (id: string) => Promise<void> | void;
@@ -320,12 +320,15 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const [pricingModalOpen, setPricingModalOpen] = useState<boolean>(false);
   const openPricingModal = () => setPricingModalOpen(true);
   const closePricingModal = () => setPricingModalOpen(false);
-
-  const setCurrentPage = (page: DashboardPageType) => {
+  const requirePaidAccess = (): boolean => {
     if (!hasPaidAccessRef.current) {
       setPricingModalOpen(true);
-      return;
+      return false;
     }
+    return true;
+  };
+
+  const setCurrentPage = (page: DashboardPageType) => {
     const target = page === 'home' ? '/dashboard' : `/dashboard/${page}`;
     router.push(target);
   };
@@ -612,6 +615,11 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const [projects, setProjects] = useState<Project[]>(INITIAL_PROJECTS);
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
   const [meetings, setMeetings] = useState<Meeting[]>(INITIAL_MEETINGS);
+  const meetingsRef = useRef<Meeting[]>(meetings);
+  meetingsRef.current = meetings;
+  const deletedMeetingIdsRef = useRef<Map<string, number>>(new Map());
+  const pendingMeetingUpdatesRef = useRef<Map<string, { updates: Partial<Meeting>; ts: number }>>(new Map());
+  const pendingMeetingPostsRef = useRef<Map<string, Promise<void>>>(new Map());
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
   const [activity, setActivity] = useState<ActivityItem[]>(INITIAL_ACTIVITY);
   const [automations, setAutomations] = useState<AutomationRule[]>(INITIAL_AUTOMATIONS);
@@ -842,6 +850,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   // Persistent Team & Notifications Synchronization with MongoDB
   const syncTeamAndNotifications = async (wsId?: string) => {
     const currentGen = ((syncTeamAndNotifications as any)._gen = ((syncTeamAndNotifications as any)._gen || 0) + 1);
+    const syncStartedAt = Date.now();
     const targetWsId = wsId || (activeWorkspaceId && activeWorkspaceId !== 'ws_public' && activeWorkspaceId !== 'ws_default' ? activeWorkspaceId : (workspaces.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id || ''));
     if (typeof window !== 'undefined') {
       try {
@@ -1073,14 +1082,42 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
             }));
 
             setMeetings((prev) => {
-              const serverIds = new Set(mappedMtgs.map((m) => m.id));
+              const nowTs = Date.now();
+              const filteredServer = mappedMtgs
+                .filter((m) => {
+                  const deletedAt = deletedMeetingIdsRef.current.get(m.id);
+                  if (deletedAt === undefined) return true;
+                  // Keep deleted item suppressed if the delete happened shortly before or after this sync started
+                  if (deletedAt >= syncStartedAt - 15000 || nowTs - deletedAt < 15000) {
+                    return false;
+                  }
+                  return true;
+                })
+                .map((m) => {
+                  const pendingEdit = pendingMeetingUpdatesRef.current.get(m.id);
+                  if (pendingEdit && pendingEdit.ts >= syncStartedAt - 15000) {
+                    return { ...m, ...pendingEdit.updates };
+                  }
+                  return m;
+                });
+
+              // Prune settled tombstones once the server no longer returns them after sufficient settling time
+              const returnedServerIds = new Set(mappedMtgs.map((m) => m.id));
+              for (const [deletedId, deletedAt] of deletedMeetingIdsRef.current.entries()) {
+                if (!returnedServerIds.has(deletedId) && nowTs - deletedAt > 30000) {
+                  deletedMeetingIdsRef.current.delete(deletedId);
+                }
+              }
+
+              const serverIds = new Set(filteredServer.map((m) => m.id));
               const inFlight = prev.filter(
                 (m) =>
                   !serverIds.has(m.id) &&
+                  !deletedMeetingIdsRef.current.has(m.id) &&
                   m.id.startsWith('m_') &&
-                  Date.now() - parseInt(m.id.split('_')[1] || '0', 10) < 10000
+                  nowTs - parseInt(m.id.split('_')[1] || '0', 10) < 15000
               );
-              return [...mappedMtgs, ...inFlight];
+              return [...filteredServer, ...inFlight];
             });
           }
         }
@@ -1388,6 +1425,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const interval = setInterval(() => {
       if (!hasPaidAccessRef.current) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       syncTeamAndNotifications(activeWorkspaceId);
       void refreshSessionProfile();
       void fetchWorkspaces();
@@ -1494,50 +1532,26 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const openModal = (modalId: string) => {
-    if (!hasPaidAccessRef.current) {
-      setPricingModalOpen(true);
-      return;
-    }
     setActiveModal(modalId);
   };
   const closeModal = () => setActiveModal(null);
   const openCommandPalette = () => {
-    if (!hasPaidAccessRef.current) {
-      setPricingModalOpen(true);
-      return;
-    }
     setCommandPaletteOpen(true);
   };
   const closeCommandPalette = () => setCommandPaletteOpen(false);
   const toggleNotifications = () => {
-    if (!hasPaidAccessRef.current) {
-      setPricingModalOpen(true);
-      return;
-    }
     setNotificationsOpen((prev) => !prev);
   };
   const closeNotifications = () => setNotificationsOpen(false);
   const openProfilePanel = (employeeId: string) => {
-    if (!hasPaidAccessRef.current) {
-      setPricingModalOpen(true);
-      return;
-    }
     setProfilePanelEmployeeId(employeeId);
   };
   const closeProfilePanel = () => setProfilePanelEmployeeId(null);
   const openMeetingNotes = (m: Meeting) => {
-    if (!hasPaidAccessRef.current) {
-      setPricingModalOpen(true);
-      return;
-    }
     setSelectedMeetingNotes(m);
     setActiveModal('meeting-notes-modal');
   };
   const openGenericModal = (title: string, body: ReactNode) => {
-    if (!hasPaidAccessRef.current) {
-      setPricingModalOpen(true);
-      return;
-    }
     setGenericModal({ title, body });
   };
   const closeGenericModal = () => setGenericModal(null);
@@ -1612,10 +1626,18 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (typeof document === 'undefined' || !isDashboardPath(window.location.pathname)) return;
     const root = document.documentElement;
-    if (workspaceSettings.accentColor) {
+    const normalizedAccent = (workspaceSettings.accentColor || '').trim().toLowerCase();
+    if (
+      normalizedAccent &&
+      normalizedAccent !== '#000' &&
+      normalizedAccent !== '#000000' &&
+      normalizedAccent !== '#18181b'
+    ) {
       root.style.setProperty('--c-brand', workspaceSettings.accentColor);
       root.style.setProperty('--c-brand-hover', workspaceSettings.accentColor);
-
+    } else {
+      root.style.removeProperty('--c-brand');
+      root.style.removeProperty('--c-brand-hover');
     }
     if (workspaceSettings.density) {
       root.setAttribute('data-density', workspaceSettings.density);
@@ -1747,6 +1769,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       .catch(() => { });
   }, []);  // ---- Workspace Name Mutation Handlers with Full Persistence ----
   const saveWorkspaceName = async (name: string, targetId?: string): Promise<boolean> => {
+    if (!requirePaidAccess()) return false;
     const cleanName = (name || '').trim();
     if (!cleanName) {
       showToast('Workspace name cannot be empty');
@@ -1907,6 +1930,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       setWorkspaceSettings(prev => ({ ...prev, theme: updates.theme }));
       return true;
     }
+    if (!requirePaidAccess()) return false;
     if (updates.name && updates.name.trim()) {
       const renameOk = await saveWorkspaceName(updates.name.trim());
       if (!renameOk) return false;
@@ -2007,6 +2031,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const updateTeamSettings = (updates: Partial<TeamSettings>) => {
+    if (!requirePaidAccess()) return;
     setTeamSettings((prev) => {
       const next = { ...prev, ...updates };
       try {
@@ -2019,6 +2044,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const updateNotificationSettings = (updates: Partial<NotificationSettings>) => {
+    if (!requirePaidAccess()) return;
     setNotificationSettings((prev) => {
       const next = { ...prev, ...updates };
       try {
@@ -2031,6 +2057,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const updateMeetingCalendarSettings = (updates: Partial<MeetingCalendarSettings>) => {
+    if (!requirePaidAccess()) return;
     setMeetingCalendarSettings((prev) => {
       const next = { ...prev, ...updates };
       try {
@@ -2043,6 +2070,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const updateOrdisSettings = (updates: Partial<OrdisSettings>) => {
+    if (!requirePaidAccess()) return;
     setOrdisSettings((prev) => {
       const next = { ...prev, ...updates };
       try {
@@ -2055,6 +2083,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const resetSettingsToDefault = (category?: 'workspace' | 'team' | 'notifications' | 'meetings' | 'ordis' | 'security' | 'all') => {
+    if (!requirePaidAccess()) return;
     if (!category || category === 'all' || category === 'workspace') {
       setWorkspaceSettings(INITIAL_WORKSPACE_SETTINGS);
       try { localStorage.removeItem('cursis_workspace_settings'); } catch { }
@@ -2084,6 +2113,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const sendTestNotification = (title?: string, message?: string) => {
+    if (!requirePaidAccess()) return;
     const text = title ? `${title}: ${message || ''}` : 'Test alert: Workspace notifications are working seamlessly!';
     setNotifications((prev) => [
       { id: 'notif_' + Date.now(), type: 'system', text, time: 'Just now', read: false, icon: '' },
@@ -2160,6 +2190,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
   // ---- Task Mutations ----
   const addTask = (taskData: Partial<Task> & { name: string }) => {
+    if (!requirePaidAccess()) return;
     if (!['owner', 'admin'].includes(user.workspaceRole || 'member')) {
       showToast('Only workspace owners and admins can create or assign tasks.');
       return;
@@ -2282,6 +2313,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const updateTask = (id: string, updates: Partial<Task>) => {
+    if (!requirePaidAccess()) return;
     if (
       (updates.assignee !== undefined || updates.assignees !== undefined) &&
       !['owner', 'admin'].includes(user.workspaceRole || 'member')
@@ -2331,6 +2363,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteTask = (id: string) => {
+    if (!requirePaidAccess()) return;
     const existing = tasks.find((t) => t.id === id);
     if (existing) {
       // Decrement employee task count
@@ -2366,6 +2399,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     showToast('Task deleted successfully');
   };
   const assignTask = (taskId: string, assigneeIds: string[]) => {
+    if (!requirePaidAccess()) return;
     if (!['owner', 'admin'].includes(user.workspaceRole || 'member')) {
       showToast('Only workspace owners and admins can assign tasks.');
       return;
@@ -2393,6 +2427,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const updateTaskStatus = (taskId: string, status: TaskStatus) => {
+    if (!requirePaidAccess()) return;
     setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status } : t)));
     showToast(`Task status moved to ${status} `);
 
@@ -2460,6 +2495,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
   // ---- Project Mutations ----
   const addProject = (projData: Partial<Project> & { name: string }) => {
+    if (!requirePaidAccess()) return;
     if (planLimits.maxProjects !== null && projects.length >= planLimits.maxProjects) {
       showToast(`Project limit reached (${planLimits.maxProjects} projects max on ${planLimits.name}). Upgrade to Pro for unlimited projects.`);
       return;
@@ -2515,6 +2551,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const updateProject = (id: string, updates: Partial<Project>) => {
+    if (!requirePaidAccess()) return;
     const prevProjects = projects;
     setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, ...updates } : p)));
 
@@ -2566,6 +2603,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteProject = (id: string) => {
+    if (!requirePaidAccess()) return;
     const prevProjects = projects;
     setProjects((prev) => prev.filter((p) => p.id !== id));
 
@@ -2595,6 +2633,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
   // ---- Meeting Mutations ----
   const addMeeting = (m: Partial<Meeting> & { name: string; meetingUrl: string }) => {
+    if (!requirePaidAccess()) return;
     const todayIso = new Date().toISOString().split('T')[0];
     const safeMeetingUrl = normalizeMeetingUrl(m.meetingUrl);
     const detectedPlatform = safeMeetingUrl ? detectMeetingPlatform(safeMeetingUrl) : null;
@@ -2624,7 +2663,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       ? activeWorkspaceId
       : (workspaces.find((w) => w.id !== 'ws_default' && w.id !== 'ws_public')?.id || user.id);
 
-    fetch('/api/meetings', {
+    const postPromise = fetch('/api/meetings', {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -2653,18 +2692,33 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         if (!res.ok) {
           setMeetings((prev) => prev.filter((item) => item.id !== newM.id));
           const errData = await res.json().catch(() => ({}));
-          showToast(errData?.error || 'Failed to schedule meeting on server');
+          if (!deletedMeetingIdsRef.current.has(newM.id)) {
+            showToast(errData?.error || 'Failed to schedule meeting on server');
+          }
           return;
         }
         const data = await res.json().catch(() => null);
         const serverMtg = data?.data?.meeting || data?.meeting;
+        const resolvedId = serverMtg?.id || newM.id;
+
+        if (deletedMeetingIdsRef.current.has(newM.id)) {
+          deletedMeetingIdsRef.current.set(resolvedId, Date.now());
+          await fetch(`/api/meetings?id=${encodeURIComponent(resolvedId)}`, {
+            method: 'DELETE',
+            credentials: 'include',
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          }).catch(() => {});
+          setMeetings((prev) => prev.filter((item) => item.id !== newM.id && item.id !== resolvedId));
+          return;
+        }
+
         if (serverMtg) {
           setMeetings((prev) =>
             prev.map((item) =>
               item.id === newM.id
                 ? {
                   ...item,
-                  id: serverMtg.id || item.id,
+                  id: resolvedId,
                   meetingUrl: normalizeMeetingUrl(serverMtg.meetingUrl) || item.meetingUrl,
                   platform: serverMtg.platform || item.platform,
                 }
@@ -2677,44 +2731,141 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       .catch((err) => {
         console.warn('Meeting API persist notice:', err);
         setMeetings((prev) => prev.filter((item) => item.id !== newM.id));
-        showToast('Network error scheduling meeting');
+        if (!deletedMeetingIdsRef.current.has(newM.id)) {
+          showToast('Network error scheduling meeting');
+        }
+      })
+      .finally(() => {
+        pendingMeetingPostsRef.current.delete(newM.id);
       });
+
+    pendingMeetingPostsRef.current.set(newM.id, postPromise);
   };
 
-  const updateMeeting = (id: string, updates: Partial<Meeting>) => {
+  const updateMeeting = async (id: string, updates: Partial<Meeting>): Promise<boolean> => {
+    if (!requirePaidAccess()) return false;
     const safeUpdates = { ...updates };
     if (safeUpdates.meetingUrl !== undefined) {
       safeUpdates.meetingUrl = normalizeMeetingUrl(safeUpdates.meetingUrl);
     }
+
+    const prevSnapshot = meetingsRef.current.find((m) => m.id === id);
+    pendingMeetingUpdatesRef.current.set(id, { updates: safeUpdates, ts: Date.now() });
     setMeetings((prev) => prev.map((m) => (m.id === id ? { ...m, ...safeUpdates } : m)));
-    showToast(safeUpdates.status === 'completed' ? 'Meeting marked as completed' : 'Meeting updated');
 
     const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
-    fetch('/api/meetings', {
-      method: 'PATCH',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({ id, ...safeUpdates }),
-    }).catch((err) => console.warn('Meeting patch persist notice:', err));
+    try {
+      const pendingPost = pendingMeetingPostsRef.current.get(id);
+      if (pendingPost) await pendingPost;
+
+      const res = await fetch('/api/meetings', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ id, ...safeUpdates }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || data?.success === false) {
+        pendingMeetingUpdatesRef.current.delete(id);
+        if (prevSnapshot) {
+          setMeetings((prev) => prev.map((m) => (m.id === id ? prevSnapshot : m)));
+        }
+        showToast(data?.error || 'Could not update meeting. Changes reverted.');
+        return false;
+      }
+
+      const serverMtg = data?.data?.meeting || data?.meeting;
+      if (serverMtg) {
+        setMeetings((prev) =>
+          prev.map((m) =>
+            m.id === id
+              ? {
+                ...m,
+                ...safeUpdates,
+                meetingUrl: normalizeMeetingUrl(serverMtg.meetingUrl) || m.meetingUrl,
+                platform: serverMtg.platform || m.platform,
+                status: serverMtg.status || m.status,
+              }
+              : m
+          )
+        );
+      }
+      pendingMeetingUpdatesRef.current.delete(id);
+      showToast(safeUpdates.status === 'completed' ? 'Meeting marked as completed' : 'Meeting updated');
+      return true;
+    } catch {
+      pendingMeetingUpdatesRef.current.delete(id);
+      if (prevSnapshot) {
+        setMeetings((prev) => prev.map((m) => (m.id === id ? prevSnapshot : m)));
+      }
+      showToast('Network error updating meeting. Changes reverted.');
+      return false;
+    }
   };
 
-  const deleteMeeting = (id: string) => {
+  const deleteMeeting = async (id: string): Promise<boolean> => {
+    if (!requirePaidAccess()) return false;
+    const prevList = meetingsRef.current;
+    const prevIdx = prevList.findIndex((m) => m.id === id);
+    const prevMeeting = prevIdx >= 0 ? prevList[prevIdx] : undefined;
+
+    deletedMeetingIdsRef.current.set(id, Date.now());
     setMeetings((prev) => prev.filter((m) => m.id !== id));
-    showToast('Meeting removed');
 
     const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
-    fetch(`/api/meetings?id=${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      credentials: 'include',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    }).catch((err) => console.warn('Meeting delete persist notice:', err));
+    try {
+      const pendingPost = pendingMeetingPostsRef.current.get(id);
+      if (pendingPost) {
+        await pendingPost;
+        showToast('Meeting removed');
+        return true;
+      }
+
+      const res = await fetch(`/api/meetings?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const data = await res.json().catch(() => null);
+
+      if (res.status !== 404 && (!res.ok || data?.success === false)) {
+        deletedMeetingIdsRef.current.delete(id);
+        if (prevMeeting) {
+          setMeetings((prev) => {
+            if (prev.some((m) => m.id === id)) return prev;
+            const next = [...prev];
+            next.splice(Math.min(prevIdx, next.length), 0, prevMeeting);
+            return next;
+          });
+        }
+        showToast(data?.error || 'Could not delete meeting. Please try again.');
+        return false;
+      }
+
+      deletedMeetingIdsRef.current.set(id, Date.now());
+      showToast('Meeting removed');
+      return true;
+    } catch {
+      deletedMeetingIdsRef.current.delete(id);
+      if (prevMeeting) {
+        setMeetings((prev) => {
+          if (prev.some((m) => m.id === id)) return prev;
+          const next = [...prev];
+          next.splice(Math.min(prevIdx, next.length), 0, prevMeeting);
+          return next;
+        });
+      }
+      showToast('Network error deleting meeting. Restored item.');
+      return false;
+    }
   };
 
   // ---- Employee & Team Mutations ----
   const addEmployee = (empData: Partial<Employee> & { name: string; role: string; department?: string }) => {
+    if (!requirePaidAccess()) return;
     if (employees.length >= planLimits.maxMembers) {
       showToast(`Workspace team member limit reached (max ${planLimits.maxMembers} members on ${planLimits.name}). Upgrade to Pro for up to 10 members.`);
       return;
@@ -2795,6 +2946,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const updateEmployee = (id: string, updates: Partial<Employee>) => {
+    if (!requirePaidAccess()) return;
     const existing = employees.find((e) => e.id === id);
     const targetEmail = updates.email || existing?.email;
     const isTargetFounder = isFounderEmail(targetEmail);
@@ -2830,6 +2982,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const removeEmployee = async (id: string) => {
+    if (!requirePaidAccess()) return;
     const emp = employees.find((e) => e.id === id);
     const empEmail = (emp?.email || '').trim().toLowerCase();
 
@@ -3080,6 +3233,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const sendInvitation = async (inv: { email: string; name?: string; roleTitle?: string; workspaceRole: string; team?: string | null; planTier?: 'standard'; note?: string }) => {
+    if (!requirePaidAccess()) return;
     const pendingCount = invitations.filter((i) => i.status === 'pending').length;
     if (employees.length >= 4) {
       showToast('Workspace team member limit reached (max 4 members)');
@@ -3117,6 +3271,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const revokeInvitation = async (id: string) => {
+    if (!requirePaidAccess()) return;
     try {
       const res = await fetch(`/api/workspaces/${activeWorkspaceId}/invitations?invitationId=${id}`, {
         method: 'DELETE',
@@ -3137,6 +3292,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const acceptInvitation = async (invitationId: string) => {
+    if (!requirePaidAccess()) return;
     try {
       const res = await fetch(`/api/invitations/${invitationId}/accept`, {
         method: 'POST',
@@ -3169,6 +3325,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const declineInvitation = async (invitationId: string) => {
+    if (!requirePaidAccess()) return;
     try {
       const res = await fetch(`/api/invitations/${invitationId}/decline`, {
         method: 'POST',
@@ -3189,6 +3346,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const markNotificationsRead = async () => {
+    if (!requirePaidAccess()) return;
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     try {
       await fetch('/api/notifications', {
@@ -3513,6 +3671,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const getCompletedMeetings = () => meetings.filter((m) => m.status === 'completed');
 
   const updateOrgSettings = (updates: Partial<OrgSettings>) => {
+    if (!requirePaidAccess()) return;
     setOrgSettings((prev) => {
       const next = { ...prev, ...updates };
       try {
@@ -3542,6 +3701,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const toggleAgent = (id: string) => {
+    if (!requirePaidAccess()) return;
     setAgents((prev) =>
       prev.map((a) => (a.id === id ? { ...a, active: !a.active } : a))
     );
@@ -3550,6 +3710,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
   // ---- Integrations Mutations ----
   const toggleIntegration = (id: string) => {
+    if (!requirePaidAccess()) return;
     setIntegrations((prev) =>
       prev.map((item) =>
         item.id === id
@@ -3579,6 +3740,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const addWebhook = (whData: Omit<WebhookItem, 'id' | 'lastTriggered'>) => {
+    if (!requirePaidAccess()) return;
     const actorName = user?.name || user?.email || 'System';
     const newWh: WebhookItem = {
       id: 'wh_' + Date.now(),
@@ -3595,6 +3757,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const addApiKey = (name: string, scopes: string[]) => {
+    if (!requirePaidAccess()) return;
     const actorName = user?.name || user?.email || 'System';
     const keyBytes = new Uint8Array(24);
     if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
@@ -3623,6 +3786,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const revokeApiKey = (id: string) => {
+    if (!requirePaidAccess()) return;
     setApiKeys((prev) =>
       prev.map((k) => (k.id === id ? { ...k, status: 'revoked' as const } : k))
     );
@@ -3631,6 +3795,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
   // ---- Document Mutations ----
   const addDocument = (docData: Partial<DocumentItem> & { name: string; type: DocumentItem['type'] }) => {
+    if (!requirePaidAccess()) return;
     const newDoc: DocumentItem = {
       id: 'doc_' + Date.now(),
       name: docData.name,
@@ -3696,6 +3861,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const updateDocument = (id: string, updates: Partial<DocumentItem>) => {
+    if (!requirePaidAccess()) return;
     setDocuments((prev) =>
       prev.map((doc) => {
         if (doc.id !== id) return doc;
@@ -3737,6 +3903,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteDocument = (id: string) => {
+    if (!requirePaidAccess()) return;
     const doc = documents.find((d) => d.id === id);
     setDocuments((prev) => prev.filter((d) => d.id !== id));
     addAuditEntry(user.name, 'document.deleted', doc?.name || id, `Deleted document`);
@@ -3752,6 +3919,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
   // ---- Automation Mutations ----
   const toggleAutomation = (id: string) => {
+    if (!requirePaidAccess()) return;
     let nextState = false;
     setAutomations((prev) =>
       prev.map((a) => {
@@ -3772,6 +3940,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const addAutomation = (autoData: Partial<AutomationRule> & { name: string; when: string; then: string }) => {
+    if (!requirePaidAccess()) return;
     const newAuto: AutomationRule = {
       id: 'auto_' + Date.now(),
       name: autoData.name,
@@ -3796,6 +3965,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const updateAutomation = (id: string, updates: Partial<AutomationRule>) => {
+    if (!requirePaidAccess()) return;
     setAutomations((prev) => prev.map((a) => (a.id === id ? { ...a, ...updates } : a)));
     fetch(`/api/automations/${id}`, {
       method: 'PATCH',
@@ -3806,6 +3976,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteAutomation = (id: string) => {
+    if (!requirePaidAccess()) return;
     setAutomations((prev) => prev.filter((a) => a.id !== id));
     fetch(`/api/automations/${id}`, {
       method: 'DELETE',
@@ -3815,6 +3986,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const addDeal = (dealData: Omit<CrmDeal, 'id' | 'lastActivity'>) => {
+    if (!requirePaidAccess()) return;
     const numericValue = typeof dealData.value === 'number'
       ? dealData.value
       : parseFloat(String(dealData.value || '').replace(/[^0-9.-]/g, '')) || 0;
@@ -3884,6 +4056,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const updateDealStage = (dealId: string, stage: string) => {
+    if (!requirePaidAccess()) return;
     setCrm((prev) => ({
       ...prev,
       deals: prev.deals.map((d) => (d.id === dealId ? { ...d, stage, lastActivity: 'Just now' } : d)),
@@ -3907,6 +4080,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const addContact = (contactData: Omit<CrmContact, 'id' | 'lastContact'>) => {
+    if (!requirePaidAccess()) return;
     const newContact: CrmContact = {
       id: 'c_' + Date.now(),
       name: contactData.name,
@@ -3972,6 +4146,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   };
 
   const submitAgencyRequest = (req: { company: string; email: string; solutionType: string; requirements: string; privacyConsent: boolean }) => {
+    if (!requirePaidAccess()) return;
     addAuditEntry(user.name, 'agency.request.submitted', req.company, `Requested ${req.solutionType}`);
     const token = typeof window !== 'undefined' ? localStorage.getItem('cursis_token') : null;
     fetch('/api/agency/request-build', {

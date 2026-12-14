@@ -74,6 +74,8 @@ export default function TasksPage() {
     deleteTask,
     openModal,
     showToast,
+    hasPaidAccess,
+    openPricingModal,
   } = useDashboard();
   const canAssignTasks = ['owner', 'admin'].includes(user.workspaceRole || 'member');
 
@@ -120,18 +122,30 @@ export default function TasksPage() {
   };
 
   const handleBulkComplete = () => {
+    if (!hasPaidAccess) {
+      openPricingModal();
+      return;
+    }
     selectedTaskIds.forEach((id) => updateTaskStatus(id, 'completed'));
     showToast(`Marked ${selectedTaskIds.length} tasks as completed`);
     setSelectedTaskIds([]);
   };
 
   const handleBulkInProgress = () => {
+    if (!hasPaidAccess) {
+      openPricingModal();
+      return;
+    }
     selectedTaskIds.forEach((id) => updateTaskStatus(id, 'in-progress'));
     showToast(`Marked ${selectedTaskIds.length} tasks as in-progress`);
     setSelectedTaskIds([]);
   };
 
   const handleBulkDelete = () => {
+    if (!hasPaidAccess) {
+      openPricingModal();
+      return;
+    }
     if (window.confirm(`Are you sure you want to delete ${selectedTaskIds.length} selected task(s)?`)) {
       selectedTaskIds.forEach((id) => deleteTask(id));
       setSelectedTaskIds([]);

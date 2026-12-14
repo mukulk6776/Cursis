@@ -12,6 +12,37 @@ import type {
 } from '@/lib/dashboard/types';
 
 const SESSION_HINT_KEY = 'cursis_session_hint_v1';
+const AUTH_HINT_COOKIE_NAME = 'cursis_authed';
+
+export function hasAuthCookieHint(): boolean {
+  if (typeof document === 'undefined') return false;
+  try {
+    return document.cookie
+      .split(';')
+      .some((part) => part.trim().startsWith(`${AUTH_HINT_COOKIE_NAME}=1`));
+  } catch {
+    return false;
+  }
+}
+
+function setAuthCookieHint(): void {
+  if (typeof document === 'undefined') return;
+  try {
+    const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:';
+    const isCursisDomain = typeof window !== 'undefined' && window.location.hostname.endsWith('cursis.in');
+    document.cookie = `${AUTH_HINT_COOKIE_NAME}=1; path=/; max-age=${7 * 24 * 60 * 60}; samesite=lax${isSecure ? '; secure' : ''}${isCursisDomain ? '; domain=.cursis.in' : ''}`;
+  } catch {}
+}
+
+function clearAuthCookieHint(): void {
+  if (typeof document === 'undefined') return;
+  try {
+    document.cookie = `${AUTH_HINT_COOKIE_NAME}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0;`;
+    if (typeof window !== 'undefined' && window.location.hostname.endsWith('cursis.in')) {
+      document.cookie = `${AUTH_HINT_COOKIE_NAME}=; domain=.cursis.in; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0;`;
+    }
+  } catch {}
+}
 const DASHBOARD_BOOTSTRAP_KEY = 'cursis_dash_bootstrap_v1';
 const HINT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -83,6 +114,7 @@ export function saveSessionHint(user: any): void {
       cachedAt: Date.now(),
     };
     localStorage.setItem(SESSION_HINT_KEY, JSON.stringify(payload));
+    setAuthCookieHint();
   } catch {}
 }
 
@@ -144,6 +176,7 @@ export function clearClientAuthCache(): void {
   inFlightSessionPromise = null;
   lastVerifiedAt = 0;
   lastSessionResult = null;
+  clearAuthCookieHint();
   if (!canUseStorage()) return;
   try {
     localStorage.removeItem(SESSION_HINT_KEY);

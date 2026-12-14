@@ -11,7 +11,7 @@ import { useDashboard } from '@/lib/dashboard/DashboardContext';
 import { ProjectStatus } from '@/lib/dashboard/types';
 
 export default function ProjectModal() {
- const { activeModal, closeModal, addProject, employees, projects, planLimits } = useDashboard();
+ const { activeModal, closeModal, addProject, employees, projects, planLimits, hasPaidAccess, openPricingModal } = useDashboard();
  const atProjectLimit = planLimits.maxProjects !== null && projects.length >= planLimits.maxProjects;
 
  const [name, setName] = useState('');
@@ -28,6 +28,10 @@ export default function ProjectModal() {
 
  const handleSubmit = (e: React.FormEvent) => {
  e.preventDefault();
+ if (!hasPaidAccess) {
+   openPricingModal();
+   return;
+ }
  if (!name.trim() || atProjectLimit) return;
 
  addProject({

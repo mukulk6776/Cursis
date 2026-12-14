@@ -5,7 +5,12 @@ import Link from 'next/link';
 import { BRAND_NAME } from '@/lib/site';
 import { usePathname } from 'next/navigation';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { fetchSessionShared, readSessionHint } from '@/lib/auth/client-cache';
+import {
+  clearClientAuthCache,
+  fetchSessionShared,
+  hasAuthCookieHint,
+  readSessionHint,
+} from '@/lib/auth/client-cache';
 
 
 export default function LandingNav() {
@@ -32,7 +37,7 @@ export default function LandingNav() {
     if (hint) {
       setIsAuthenticated(true);
       setUserEmail(hint.email || null);
-    } else if (typeof window !== 'undefined' && localStorage.getItem('cursis_token')) {
+    } else if (hasAuthCookieHint() || (typeof window !== 'undefined' && localStorage.getItem('cursis_token'))) {
       setIsAuthenticated(true);
     }
   }, []);
@@ -59,13 +64,14 @@ export default function LandingNav() {
     window.addEventListener('keydown', handleKeyDown);
 
     // Verify active session in background using shared deduplicated fetch
-    fetchSessionShared({ maxAgeMs: 30_000 })
+    fetchSessionShared({ maxAgeMs: 60_000 })
       .then((res) => {
         if (!active) return;
         if (res.ok && res.user) {
           setIsAuthenticated(true);
           setUserEmail(res.user.email || null);
         } else if (res.status === 401 || res.status === 403) {
+          clearClientAuthCache();
           setIsAuthenticated(false);
           setUserEmail(null);
         }

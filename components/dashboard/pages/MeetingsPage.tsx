@@ -28,6 +28,8 @@ export default function MeetingsPage() {
     updateMeeting,
     deleteMeeting,
     showToast,
+    hasPaidAccess,
+    openPricingModal,
   } = useDashboard();
 
   const [currentTab, setCurrentTab] = useState<'upcoming' | 'completed' | 'all'>('upcoming');
@@ -78,9 +80,12 @@ export default function MeetingsPage() {
   };
 
   const toggleComplete = (m: Meeting) => {
+    if (!hasPaidAccess) {
+      openPricingModal();
+      return;
+    }
     const nextStatus = m.status === 'completed' ? 'scheduled' : 'completed';
-    updateMeeting(m.id, { status: nextStatus });
-    showToast(nextStatus === 'completed' ? 'Meeting marked as completed' : 'Meeting marked as scheduled');
+    void updateMeeting(m.id, { status: nextStatus });
   };
 
   const getPlatformMeta = (platform?: MeetingPlatform, url?: string) => ({
@@ -388,9 +393,12 @@ export default function MeetingsPage() {
                           gap: '5px',
                         }}
                         onClick={() => {
+                          if (!hasPaidAccess) {
+                            openPricingModal();
+                            return;
+                          }
                           const generated = generateInstantMeetingUrl(m.name || m.title);
-                          updateMeeting(m.id, { meetingUrl: generated, platform: 'other' });
-                          showToast('Generated instant video room link');
+                          void updateMeeting(m.id, { meetingUrl: generated, platform: 'other' });
                         }}
                       >
                         <Sparkles size={13} aria-hidden="true" />
@@ -412,6 +420,10 @@ export default function MeetingsPage() {
                           gap: '5px',
                         }}
                         onClick={async () => {
+                          if (!hasPaidAccess) {
+                            openPricingModal();
+                            return;
+                          }
                           setGeneratingCardId(m.id);
                           try {
                             const res = await generateOrConnectGoogleMeetLink({
@@ -428,8 +440,7 @@ export default function MeetingsPage() {
                               showToast(res.error || 'Could not generate Google Meet link.');
                               return;
                             }
-                            updateMeeting(m.id, { meetingUrl: res.meetingUrl, platform: 'google_meet' });
-                            showToast('Generated Google Meet link');
+                            void updateMeeting(m.id, { meetingUrl: res.meetingUrl, platform: 'google_meet' });
                           } finally {
                             setGeneratingCardId(null);
                           }
@@ -526,8 +537,12 @@ export default function MeetingsPage() {
                           padding: 0,
                         }}
                         onClick={() => {
+                          if (!hasPaidAccess) {
+                            openPricingModal();
+                            return;
+                          }
                           if (confirm(`Delete meeting "${m.name || m.title}"?`)) {
-                            deleteMeeting(m.id);
+                            void deleteMeeting(m.id);
                           }
                         }}
                       >

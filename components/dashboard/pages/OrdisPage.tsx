@@ -66,6 +66,8 @@ export default function OrdisPage() {
     user,
     planLimits,
     ordisQuota,
+    hasPaidAccess,
+    openPricingModal,
   } = useDashboard();
 
   // Desktop sidebar collapse state & mobile drawer state
@@ -163,6 +165,10 @@ export default function OrdisPage() {
   };
 
   const startNewChat = () => {
+    if (!hasPaidAccess || !planLimits.hasOrdisAi) {
+      openPricingModal();
+      return;
+    }
     newOrdisChat();
     setDraftVersion((value) => value + 1);
     setMobileDrawerOpen(false);
@@ -171,6 +177,10 @@ export default function OrdisPage() {
   };
 
   const saveRename = (id: string) => {
+    if (!hasPaidAccess || !planLimits.hasOrdisAi) {
+      openPricingModal();
+      return;
+    }
     if (!renameValue.trim()) return;
     renameOrdisChat(id, renameValue.trim());
     setRenamingId(null);
@@ -194,44 +204,8 @@ export default function OrdisPage() {
     error: 'Could not sync chats',
   }[chatHistoryStatus];
 
-  if (!planLimits.hasOrdisAi) {
-    return (
-      <div id="page-ordis" className="page active" style={{ maxWidth: '720px', margin: '48px auto', padding: '0 20px' }}>
-        <div
-          className="card"
-          style={{
-            padding: '36px 32px',
-            textAlign: 'center',
-            background: 'var(--surface-card, #FFFFFF)',
-            border: '1px solid var(--border-color, #E5E7EB)',
-            borderRadius: '14px',
-            boxShadow: 'none',
-          }}
-        >
-          <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '48px', height: '48px', borderRadius: '10px', background: 'var(--c-brand)', color: 'var(--c-on-brand)', marginBottom: '16px' }}>
-            <OrdisMark size={24} />
-          </div>
-          <div style={{ fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary)', marginBottom: '8px' }}>
-            Pro Plan Feature
-          </div>
-          <h1 style={{ fontSize: '24px', fontWeight: 800, margin: '0 0 10px', color: 'var(--text-primary)' }}>
-            Unlock Ordis AI with Pro
-          </h1>
-          <p style={{ fontSize: '14px', color: 'var(--text-secondary)', maxWidth: '480px', margin: '0 auto 22px', lineHeight: 1.6 }}>
-            Ordis AI is not included in your current workspace tier. Upgrade to the <strong>Pro Plan ($20/mo)</strong> to unlock Ordis AI, My Day focus planner, unlimited tasks, unlimited projects, and up to 10 team members.
-          </p>
-          <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <a href="/pay?plan=pro" className="btn btn-primary" style={{ fontWeight: 700, padding: '10px 22px' }}>
-              Upgrade to Pro ($20/mo) →
-            </a>
-            <a href="/pricing" className="btn btn-secondary" style={{ fontWeight: 600, padding: '10px 18px' }}>
-              Compare Plans
-            </a>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const ordisUnlocked = hasPaidAccess && planLimits.hasOrdisAi;
+  const newChatDisabled = ordisUnlocked && !chatHistoryReady;
 
   return (
     <div id="page-ordis" className="ordis-page">
@@ -280,7 +254,7 @@ export default function OrdisPage() {
           <button
             type="button"
             className="ordis-new-chat-btn"
-            disabled={!chatHistoryReady}
+            disabled={newChatDisabled}
             onClick={startNewChat}
           >
             <span className="ordis-new-chat-left">
@@ -421,6 +395,10 @@ export default function OrdisPage() {
                           type="button"
                           className="ordis-delete-confirm-btn"
                           onClick={() => {
+                            if (!hasPaidAccess || !planLimits.hasOrdisAi) {
+                              openPricingModal();
+                              return;
+                            }
                             deleteOrdisChat(chat.id);
                             setDeletingId(null);
                           }}
@@ -1542,7 +1520,16 @@ export default function OrdisPage() {
 }
 
 function ConversationPanel() {
-  const { chatHistory, sendOrdisMessage, showToast, chatHistoryReady, ordisQuota } = useDashboard();
+  const {
+    chatHistory,
+    sendOrdisMessage,
+    showToast,
+    chatHistoryReady,
+    ordisQuota,
+    hasPaidAccess,
+    planLimits,
+    openPricingModal,
+  } = useDashboard();
   const [inputVal, setInputVal] = useState('');
   const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
@@ -1554,7 +1541,9 @@ function ConversationPanel() {
 
   const busy = chatHistory.some((m) => m.typing);
   const limitReached = ordisQuota.limitReached;
-  const canSend = chatHistoryReady && !busy && !limitReached;
+  const ordisLocked = !hasPaidAccess || !planLimits.hasOrdisAi || limitReached;
+  const inputReady = ordisLocked ? true : chatHistoryReady;
+  const canSend = inputReady && !busy;
 
   useEffect(() => {
     chatBottomRef.current?.scrollIntoView({
@@ -1582,6 +1571,10 @@ function ConversationPanel() {
   );
 
   const handleSend = (overrideText?: string) => {
+    if (ordisLocked) {
+      openPricingModal();
+      return;
+    }
     const text = (overrideText || inputVal).trim();
     if (!text || !canSend) return;
     sendOrdisMessage(text);
@@ -1630,7 +1623,7 @@ function ConversationPanel() {
             <div className="ordis-welcome-mark">
               <OrdisMark size={24} />
             </div>
-            <h1>{chatHistoryReady ? 'What can I help with today?' : 'Getting your workspace ready…'}</h1>
+            <h1>{inputReady ? 'What can I help with today?' : 'Getting your workspace ready…'}</h1>
 
             <div className="ordis-starters">
               {[
@@ -1810,7 +1803,7 @@ function ConversationPanel() {
                   aria-label="Message Ordis"
                   disabled={!canSend}
                   placeholder={
-                    !chatHistoryReady
+                    !inputReady
                       ? 'Loading your chats…'
                       : busy
                         ? 'Ordis is responding…'
@@ -1828,7 +1821,7 @@ function ConversationPanel() {
                 <button
                   type="submit"
                   className="ordis-send-btn"
-                  disabled={!canSend || !inputVal.trim()}
+                  disabled={!canSend || (!ordisLocked && !inputVal.trim())}
                   aria-label="Send message"
                   title="Send message"
                 >

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useDashboard } from '@/lib/dashboard/DashboardContext';
 
 export default function EventModal() {
-  const { activeModal, closeModal, projects, activeWorkspaceId, showToast } = useDashboard();
+  const { activeModal, closeModal, projects, activeWorkspaceId, showToast, hasPaidAccess, openPricingModal } = useDashboard();
 
   const [title, setTitle] = useState('');
   const [eventType, setEventType] = useState<'event' | 'milestone' | 'deadline' | 'sync' | 'workshop'>('event');
@@ -20,6 +20,10 @@ export default function EventModal() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!hasPaidAccess) {
+      openPricingModal();
+      return;
+    }
     if (!title.trim()) return;
 
     setIsSubmitting(true);

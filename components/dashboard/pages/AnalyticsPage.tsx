@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useDashboard } from '@/lib/dashboard/DashboardContext';
 
 export default function AnalyticsPage() {
-  const { tasks, projects, employees, customCrm, showToast } = useDashboard();
+  const { tasks, projects, employees, customCrm, showToast, hasPaidAccess, openPricingModal } = useDashboard();
   const [metricGroup, setMetricGroup] = useState('Task Completion Rate');
   const [timeHorizon, setTimeHorizon] = useState('Last 30 Days (Sprint Cycle)');
   const [deptScope, setDeptScope] = useState('All Organization');
@@ -15,6 +15,10 @@ export default function AnalyticsPage() {
 
 
   const exportCsv = () => {
+    if (!hasPaidAccess) {
+      openPricingModal();
+      return;
+    }
     try {
       const rows = [
         ['Metric', 'Value', 'Scope', 'Time Horizon'],
@@ -49,12 +53,20 @@ export default function AnalyticsPage() {
   };
 
   const exportPdf = () => {
+    if (!hasPaidAccess) {
+      openPricingModal();
+      return;
+    }
     if (typeof window !== 'undefined') {
       window.print();
     }
   };
 
   const savePreset = () => {
+    if (!hasPaidAccess) {
+      openPricingModal();
+      return;
+    }
     const preset = { metricGroup, timeHorizon, deptScope, savedAt: new Date().toISOString() };
     try {
       const existingRaw = localStorage.getItem('cursis_analytics_presets');
@@ -66,6 +78,10 @@ export default function AnalyticsPage() {
   };
 
   const generateReport = () => {
+    if (!hasPaidAccess) {
+      openPricingModal();
+      return;
+    }
     const summary = `${metricGroup} analysis over ${timeHorizon} for ${deptScope}: ${completed} tasks completed out of ${tasks.length} tracked. Pipeline value at $${pipelineValue.toLocaleString()}.`;
     setGeneratedReport(summary);
     showToast(`Report generated for ${metricGroup}`);

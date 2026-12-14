@@ -39,6 +39,8 @@ export default function HomePage() {
     sendOrdisMessage,
     planLimits,
     ordisQuota,
+    hasPaidAccess,
+    openPricingModal,
   } = useDashboard();
 
   const [aiInput, setAiInput] = useState('');
@@ -51,6 +53,10 @@ export default function HomePage() {
   const canAssignTasks = ['owner', 'admin'].includes(user.workspaceRole || 'member');
 
   const handleSendPrompt = (promptText?: string) => {
+    if (!hasPaidAccess || !planLimits.hasOrdisAi || ordisQuota.limitReached) {
+      openPricingModal();
+      return;
+    }
     const text = (promptText || aiInput).trim();
     if (!text) return;
     sendOrdisMessage(text);
@@ -134,7 +140,7 @@ export default function HomePage() {
             </Badge>
           </div>
 
-          {planLimits.hasOrdisAi && !ordisQuota.limitReached ? (
+          {hasPaidAccess && planLimits.hasOrdisAi && !ordisQuota.limitReached ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               {ordisQuota.limit !== null && (
                 <span style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-secondary)', padding: '3px 9px', borderRadius: '999px', border: '1px solid var(--border-color)' }}>
@@ -152,103 +158,87 @@ export default function HomePage() {
               </Button>
             </div>
           ) : (
-            <a
-              href="/pay?plan=pro"
-              className={buttonVariants({ size: 'sm' })}
-              style={{ fontSize: '12px', fontWeight: 700, textDecoration: 'none' }}
-            >
-              Buy Pro Plan ($20/mo) <ArrowRight size={13} aria-hidden="true" />
-            </a>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setCurrentPage('ordis')}
+                style={{ fontSize: '12px', color: 'var(--text-secondary)', padding: '2px 8px' }}
+              >
+                Open Full Console <ArrowRight size={13} aria-hidden="true" />
+              </Button>
+              <button
+                type="button"
+                onClick={() => openPricingModal()}
+                className={buttonVariants({ size: 'sm' })}
+                style={{ fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
+              >
+                Unlock Pro <ArrowRight size={13} aria-hidden="true" />
+              </button>
+            </div>
           )}
         </div>
 
-        {planLimits.hasOrdisAi && !ordisQuota.limitReached ? (
-          <>
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
-              <Input
-                style={{
-                  flex: 1,
-                  fontSize: '13px',
-                  height: '36px',
-                }}
-                placeholder="Ask Ordis: e.g. 'Add a team member', 'Mark auth task completed', 'Schedule meeting'..."
-                value={aiInput}
-                onChange={(e) => setAiInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleSendPrompt();
-                  }
-                }}
-              />
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => handleSendPrompt()}
-                style={{
-                  padding: '0 16px',
-                  fontWeight: 700,
-                  height: '36px',
-                }}
-              >
-                Execute <ArrowRight size={14} aria-hidden="true" />
-              </Button>
-            </div>
+        <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
+          <Input
+            style={{
+              flex: 1,
+              fontSize: '13px',
+              height: '36px',
+            }}
+            placeholder="Ask Ordis: e.g. 'Add a team member', 'Mark auth task completed', 'Schedule meeting'..."
+            value={aiInput}
+            onChange={(e) => setAiInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleSendPrompt();
+              }
+            }}
+          />
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => handleSendPrompt()}
+            style={{
+              padding: '0 16px',
+              fontWeight: 700,
+              height: '36px',
+            }}
+          >
+            Execute <ArrowRight size={14} aria-hidden="true" />
+          </Button>
+        </div>
 
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-tertiary)' }}>
-                Quick Prompts:
-              </span>
-              {[
-                'Workspace status report',
-                'Show sprint bottlenecks',
-                'Add team member',
-              ].map((prompt, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => handleSendPrompt(prompt)}
-                  style={{
-                    cursor: 'pointer',
-                    background: 'var(--c-surface)',
-                    border: '1px solid var(--border-color)',
-                    borderRadius: '4px',
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    padding: '2px 8px',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
-                  {prompt}
-                </button>
-              ))}
-            </div>
-          </>
-        ) : (
-          <div style={{ padding: '12px 14px', borderRadius: '8px', background: 'var(--surface-secondary)', border: '1px solid var(--border-color)', fontSize: '13px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-            <span>
-              {ordisQuota.limitReached
-                ? `Starter limit reached (${ordisQuota.used}/${ordisQuota.limit} Ordis prompts used). Buy the Pro Plan ($20/mo) for much more Ordis AI usage.`
-                : <>Ordis AI &amp; My Day focus planner require an active <strong>Pro Plan</strong>{user.activePlan ? ` (${user.activePlan.planName} active)` : ''}.</>}
-            </span>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <a
-                href="/pay?plan=pro"
-                className={buttonVariants({ size: 'sm' })}
-                style={{ fontSize: '12px', fontWeight: 700, textDecoration: 'none' }}
-              >
-                Buy Pro Plan ($20/mo) →
-              </a>
-              <a
-                href="/pricing"
-                className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                style={{ fontSize: '12px', fontWeight: 600 }}
-              >
-                Compare Plans
-              </a>
-            </div>
-          </div>
-        )}
+        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-tertiary)' }}>
+            Quick Prompts:
+          </span>
+          {[
+            'Workspace status report',
+            'Show sprint bottlenecks',
+            'Add team member',
+          ].map((prompt, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => handleSendPrompt(prompt)}
+              style={{
+                cursor: 'pointer',
+                background: 'var(--c-surface)',
+                border: '1px solid var(--border-color)',
+                borderRadius: '4px',
+                fontSize: '11px',
+                fontWeight: 600,
+                padding: '2px 8px',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              {prompt}
+            </button>
+          ))}
+        </div>
       </Card>
 
       {/* Core Metrics Grid */}

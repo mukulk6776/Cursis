@@ -7,7 +7,7 @@ import { formatDate } from '@/lib/dashboard/data';
 import { getMeetingPlatformLabel, normalizeMeetingUrl } from '@/lib/meetings/links';
 
 export default function MeetingNotesModal() {
-  const { user, activeModal, closeModal, selectedMeetingNotes, getEmployee, addTask, showToast } = useDashboard();
+  const { user, activeModal, closeModal, selectedMeetingNotes, getEmployee, addTask, showToast, hasPaidAccess, openPricingModal } = useDashboard();
   const canAssignTasks = ['owner', 'admin'].includes(user.workspaceRole || 'member');
 
   // All hooks MUST be declared unconditionally at top level
@@ -59,6 +59,10 @@ export default function MeetingNotesModal() {
   };
 
   const handleConvertActionItems = async () => {
+    if (!hasPaidAccess) {
+      openPricingModal();
+      return;
+    }
     if (!canAssignTasks || converted || isConverting || actionItems.length === 0) return;
     setIsConverting(true);
 

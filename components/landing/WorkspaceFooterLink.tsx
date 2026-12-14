@@ -1,33 +1,28 @@
 'use client';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import Link from 'next/link';
-import { fetchSessionShared, readSessionHint } from '@/lib/auth/client-cache';
+import { clearClientAuthCache, fetchSessionShared, hasAuthCookieHint, readSessionHint } from '@/lib/auth/client-cache';
 
 export default function WorkspaceFooterLink() {
   const [authenticated, setAuthenticated] = useState(false);
-  const [hasPaidAccess, setHasPaidAccess] = useState(false);
 
   useLayoutEffect(() => {
     const hint = readSessionHint();
-    if (hint) {
-      setAuthenticated(true);
-      setHasPaidAccess(Boolean(hint.hasPaidAccess || hint.activePlan?.status === 'active'));
-    } else if (typeof window !== 'undefined' && localStorage.getItem('cursis_token')) {
+    if (hint || hasAuthCookieHint() || (typeof window !== 'undefined' && localStorage.getItem('cursis_token'))) {
       setAuthenticated(true);
     }
   }, []);
 
   useEffect(() => {
     let active = true;
-    fetchSessionShared({ maxAgeMs: 30_000 })
+    fetchSessionShared({ maxAgeMs: 60_000 })
       .then((res) => {
         if (!active) return;
         if (res.ok && res.user) {
           setAuthenticated(true);
-          setHasPaidAccess(Boolean(res.user.hasPaidAccess || res.user.activePlan?.status === 'active'));
         } else if (res.status === 401 || res.status === 403) {
+          clearClientAuthCache();
           setAuthenticated(false);
-          setHasPaidAccess(false);
         }
       })
       .catch(() => {});
@@ -38,8 +33,8 @@ export default function WorkspaceFooterLink() {
     return <Link prefetch={false} href="/login" className="lp-footer-link">Sign In</Link>;
   }
   return (
-    <Link prefetch={false} href={hasPaidAccess ? '/dashboard' : '/pay?plan=pro&required=1'} className="lp-footer-link">
-      {hasPaidAccess ? 'Open Workspace' : 'Activate Plan'}
+    <Link prefetch={false} href="/dashboard" className="lp-footer-link">
+      Open Workspace
     </Link>
   );
 }
