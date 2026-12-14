@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowRight, Calendar, Check, CheckCircle2, Loader2 } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, Loader2 } from 'lucide-react';
 import {
   getOrCreateWaitlistDeviceId,
   readAndPersistUtmParams,
@@ -19,8 +19,6 @@ interface WaitlistStatusState {
   alreadyReserved: boolean;
   reservedPosition?: number;
 }
-
-const LAUNCH_DATE_LABEL = process.env.NEXT_PUBLIC_WAITLIST_LAUNCH_DATE || 'January 2027';
 
 export default function WaitlistPageClient() {
   const router = useRouter();
@@ -179,47 +177,33 @@ export default function WaitlistPageClient() {
       }}
     >
       <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            fontSize: '12px',
-            fontWeight: 600,
-            padding: '4px 12px',
-            borderRadius: '999px',
-            background: status.alreadyReserved
-              ? 'rgba(21, 128, 61, 0.12)'
-              : status.full
-                ? 'rgba(220, 38, 38, 0.10)'
-                : 'rgba(255, 85, 0, 0.10)',
-            color: status.alreadyReserved ? '#15803D' : status.full ? '#DC2626' : '#D9480F',
-            marginBottom: '16px',
-          }}
-        >
-          {status.alreadyReserved
-            ? `Spot${typeof status.reservedPosition === 'number' ? ` #${status.reservedPosition} of ${status.limit}` : ''} already reserved on this device`
-            : status.full
+        {!status.alreadyReserved && (
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '12px',
+              fontWeight: 600,
+              padding: '4px 12px',
+              borderRadius: '999px',
+              background: status.full ? 'rgba(220, 38, 38, 0.10)' : 'rgba(255, 85, 0, 0.10)',
+              color: status.full ? '#DC2626' : '#D9480F',
+              marginBottom: '16px',
+            }}
+          >
+            {status.full
               ? `Free Plan Waitlist Full · ${status.limit}/${status.limit} claimed`
               : `Free Plan Waitlist · ${status.remaining} of ${status.limit} spots left`}
-        </span>
+          </span>
+        )}
 
         <h1
           className="lp-section-title"
-          style={{ margin: '0 0 14px', fontSize: 'clamp(32px, 5vw, 46px)', lineHeight: 1.12 }}
+          style={{ margin: 0, fontSize: 'clamp(32px, 5vw, 46px)', lineHeight: 1.12 }}
         >
           Manage your team, <em style={{ fontStyle: 'italic' }}>not your templates</em>
         </h1>
-
-        <p
-          className="lp-section-subtitle"
-          style={{ margin: '0 auto', maxWidth: '520px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', flexWrap: 'wrap' }}
-        >
-          <Calendar size={15} aria-hidden="true" />
-          <span>
-            Free plan cohort opens <strong>{LAUNCH_DATE_LABEL}</strong> · Limited to the first {status.limit} teams.
-          </span>
-        </p>
       </div>
 
       <div

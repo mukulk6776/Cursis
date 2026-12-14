@@ -104,26 +104,22 @@ export default function FreeWaitlistCard({
           <span style={{ fontSize: compact ? '14.5px' : '16px', fontWeight: 700, letterSpacing: '-0.015em' }}>
             Free Plan
           </span>
-          <span
-            style={{
-              fontSize: '11.5px',
-              fontWeight: 600,
-              padding: '2px 9px',
-              borderRadius: '999px',
-              background: status.alreadyReserved
-                ? 'rgba(21, 128, 61, 0.10)'
-                : status.full
-                  ? 'rgba(220, 38, 38, 0.10)'
-                  : 'rgba(255, 85, 0, 0.10)',
-              color: status.alreadyReserved ? '#15803D' : status.full ? '#DC2626' : '#D9480F',
-            }}
-          >
-            {status.alreadyReserved
-              ? `Spot${typeof status.reservedPosition === 'number' ? ` #${status.reservedPosition}` : ''} reserved`
-              : status.full
+          {!status.alreadyReserved && (
+            <span
+              style={{
+                fontSize: '11.5px',
+                fontWeight: 600,
+                padding: '2px 9px',
+                borderRadius: '999px',
+                background: status.full ? 'rgba(220, 38, 38, 0.10)' : 'rgba(255, 85, 0, 0.10)',
+                color: status.full ? '#DC2626' : '#D9480F',
+              }}
+            >
+              {status.full
                 ? `Waitlist Full · ${status.limit}/${status.limit}`
                 : `Waitlist · ${status.remaining} / ${status.limit} spots left`}
-          </span>
+            </span>
+          )}
         </div>
         <p
           style={{
