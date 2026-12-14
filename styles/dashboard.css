@@ -851,3 +851,843 @@ html[data-theme='dark'] .cursis-dashboard-root .cursis-onboarding-hero-glow {
     padding: 20px 18px 22px !important;
   }
 }
+
+/* ============================================================================
+   CURSIS TACTILE LIQUID-GLASS & EDITORIAL WORKSPACE LAYER (Dashboard-Scoped)
+   ============================================================================ */
+
+.cursis-dashboard-root {
+  --glass-dock: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(249, 247, 242, 0.78) 100%);
+  --glass-surface: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(252, 250, 246, 0.88) 100%);
+  --glass-popover: rgba(255, 255, 255, 0.86);
+  --glass-rim:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 14px 32px -18px rgba(15, 23, 42, 0.14);
+  --glass-popover-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+    inset 0 1px 0 #ffffff,
+    0 18px 46px -14px rgba(15, 23, 42, 0.22),
+    0 0 0 0.5px rgba(15, 23, 42, 0.08);
+  --cursis-nest-bg: linear-gradient(180deg, rgba(20, 21, 26, 0.042), rgba(20, 21, 26, 0.018));
+  --cursis-nest-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.06),
+    inset 0 0 0 1px rgba(15, 23, 42, 0.04),
+    0 1px 0 rgba(255, 255, 255, 0.88);
+  --cursis-groove: linear-gradient(rgba(15, 23, 42, 0.08) 50%, rgba(255, 255, 255, 0.92) 50%);
+  --cursis-stage-bg: radial-gradient(120% 90% at 50% 18%, #faf9f5 0%, #efede6 62%, #e6e3da 100%);
+  --cursis-ink-pill-bg: #14151a;
+  --cursis-ink-pill-fg: #ffffff;
+  --cursis-brand-gradient: linear-gradient(180deg, #ff7029 0%, #ff5500 100%);
+  --cursis-brand-glow: 0 6px 18px -6px rgba(255, 85, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+html[data-theme='dark'] .cursis-dashboard-root {
+  --glass-dock: linear-gradient(180deg, rgba(30, 32, 39, 0.72) 0%, rgba(16, 17, 22, 0.64) 100%);
+  --glass-surface: linear-gradient(180deg, rgba(31, 33, 40, 0.86) 0%, rgba(22, 24, 29, 0.82) 100%);
+  --glass-popover: rgba(24, 26, 32, 0.76);
+  --glass-rim:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    0 0 0 0.5px rgba(0, 0, 0, 0.7),
+    0 18px 40px -18px rgba(0, 0, 0, 0.75);
+  --glass-popover-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 0 0 0.5px rgba(0, 0, 0, 0.75),
+    0 28px 64px -18px rgba(0, 0, 0, 0.86);
+  --cursis-nest-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.024));
+  --cursis-nest-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04),
+    0 10px 24px -16px rgba(0, 0, 0, 0.7);
+  --cursis-groove: linear-gradient(rgba(0, 0, 0, 0.55) 50%, rgba(255, 255, 255, 0.07) 50%);
+  --cursis-stage-bg:
+    radial-gradient(60% 45% at 84% 6%, rgba(255, 100, 24, 0.08), transparent 60%),
+    radial-gradient(50% 45% at 14% 92%, rgba(59, 130, 246, 0.06), transparent 60%),
+    radial-gradient(120% 90% at 50% 22%, #191b22 0%, #0d0e12 58%, #060709 100%);
+  --cursis-ink-pill-bg: #f3f4f6;
+  --cursis-ink-pill-fg: #111216;
+  --cursis-brand-gradient: linear-gradient(180deg, #ff7833 0%, #ff5a0a 100%);
+  --cursis-brand-glow: 0 8px 20px -6px rgba(255, 100, 24, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* ---- Stage & Scrolling Rhythm ---- */
+.cursis-dashboard-root .app {
+  background: var(--cursis-stage-bg);
+}
+
+.cursis-dashboard-root .main-content {
+  background: transparent;
+  padding: 18px 28px 104px;
+}
+
+.cursis-dashboard-root .main-content.main-content-ordis,
+.cursis-dashboard-root .main-content:has(.ordis-page),
+.cursis-dashboard-root .main-content:has(#page-ordis) {
+  padding-bottom: 0 !important;
+}
+
+/* ---- Floating Detached Glass Sidebar Dock (Desktop >= 1025px) ---- */
+@media (min-width: 1025px) {
+  .cursis-dashboard-root .sidebar {
+    width: 248px;
+    margin: 12px 0 12px 12px;
+    height: calc(100vh - 24px);
+    border-radius: 26px;
+    border-right: none;
+    background: var(--glass-dock);
+    backdrop-filter: blur(28px) saturate(1.65);
+    -webkit-backdrop-filter: blur(28px) saturate(1.65);
+    box-shadow: var(--glass-rim);
+    padding: 4px;
+  }
+
+  .cursis-dashboard-root .sidebar.collapsed {
+    width: 74px;
+    min-width: 74px;
+  }
+}
+
+.cursis-dashboard-root .sidebar-header,
+.cursis-dashboard-root .sidebar-nav,
+.cursis-dashboard-root .sidebar-footer {
+  background: transparent !important;
+  border-color: transparent;
+}
+
+.cursis-dashboard-root .sidebar-header {
+  height: 54px;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.12);
+}
+
+.cursis-dashboard-root .sidebar-nav {
+  padding: 10px 8px;
+}
+
+.cursis-dashboard-root .sidebar-item {
+  border-radius: 13px;
+  padding: 8px 12px;
+  margin-bottom: 3px;
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+}
+
+.cursis-dashboard-root .sidebar-item.active {
+  background: var(--surface-card);
+  color: var(--text-primary);
+  border-color: var(--c-brand-border);
+  font-weight: 600;
+  box-shadow: var(--glass-rim);
+}
+
+html[data-theme='dark'] .cursis-dashboard-root .sidebar-item.active {
+  background: linear-gradient(180deg, rgba(255, 100, 24, 0.18) 0%, rgba(255, 100, 24, 0.10) 100%);
+  color: #ffffff;
+  border-color: rgba(255, 100, 24, 0.34);
+}
+
+.cursis-dashboard-root .sidebar-footer {
+  padding: 10px 10px 12px;
+  border-top: 1px solid rgba(128, 128, 128, 0.12);
+  gap: 8px;
+}
+
+.cursis-dashboard-root .sidebar-appearance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+
+.cursis-dashboard-root .sidebar.collapsed .sidebar-appearance-row {
+  justify-content: center;
+  padding: 6px 0;
+}
+
+/* ---- Animated Day/Night Sky Theme Switch ---- */
+.cursis-dashboard-root .cursis-sky-toggle {
+  position: relative;
+  width: 56px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  padding: 3px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  background: radial-gradient(60% 90% at 80% 22%, rgba(255, 255, 255, 0.85), transparent 70%),
+    linear-gradient(180deg, #93c5fd 0%, #dbeafe 100%);
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.12), 0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: background 0.28s ease, box-shadow 0.28s ease;
+  flex-shrink: 0;
+}
+
+html[data-theme='dark'] .cursis-dashboard-root .cursis-sky-toggle {
+  background: radial-gradient(70% 100% at 24% 0%, rgba(59, 130, 246, 0.34), transparent 70%),
+    linear-gradient(180deg, #10172a 0%, #070a14 100%);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.cursis-dashboard-root .cursis-sky-knob {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #fffdf7 0%, #fef08a 100%);
+  color: #d97706;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateX(0);
+  box-shadow: inset 0 1px 1px #ffffff, 0 2px 5px rgba(15, 23, 42, 0.22);
+  transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), background 0.26s ease, color 0.26s ease;
+}
+
+html[data-theme='dark'] .cursis-dashboard-root .cursis-sky-knob {
+  transform: translateX(28px);
+  background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+  color: #fde047;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), 0 0 10px rgba(253, 224, 71, 0.32);
+}
+
+/* ---- Floating Utility Topbar ---- */
+.cursis-dashboard-root .topbar {
+  height: auto;
+  min-height: 62px;
+  padding: 12px 28px 6px;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  border-bottom: none !important;
+  gap: 12px;
+}
+
+.cursis-dashboard-root .cursis-pulse-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  background: var(--glass-surface);
+  box-shadow: var(--glass-rim);
+  backdrop-filter: blur(18px);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border: none;
+  transition: transform 0.16s ease, color 0.16s ease;
+  white-space: nowrap;
+}
+
+.cursis-dashboard-root .cursis-pulse-pill:hover {
+  transform: translateY(-1px);
+  color: var(--text-primary);
+}
+
+.cursis-dashboard-root .cursis-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--c-brand);
+  box-shadow: 0 0 0 3px var(--c-brand-bg);
+}
+
+.cursis-dashboard-root .topbar-search {
+  max-width: 280px;
+}
+
+.cursis-dashboard-root .topbar-search-btn {
+  height: 38px;
+  border-radius: 9999px;
+  padding: 0 14px;
+  background: var(--glass-surface);
+  border: none;
+  box-shadow: var(--glass-rim);
+  backdrop-filter: blur(20px);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.cursis-dashboard-root .topbar-search-btn .search-shortcut {
+  border-radius: 9999px;
+  padding: 2px 7px;
+  font-size: 10.5px;
+  background: var(--c-bg-subtle);
+}
+
+.cursis-dashboard-root .cursis-new-pill {
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 9999px;
+  background: var(--cursis-ink-pill-bg);
+  color: var(--cursis-ink-pill-fg);
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.cursis-dashboard-root .cursis-new-pill:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+
+.cursis-dashboard-root .topbar-action-btn,
+.cursis-dashboard-root .topbar-workspace {
+  height: 38px;
+  border-radius: 9999px;
+  background: var(--glass-surface);
+  border: none;
+  box-shadow: var(--glass-rim);
+  backdrop-filter: blur(20px);
+}
+
+.cursis-dashboard-root .topbar-action-btn {
+  width: 38px;
+}
+
+.cursis-dashboard-root .topbar-workspace {
+  padding: 0 13px;
+}
+
+/* ---- Glass Surfaces Across Cards, Modals & Badges ---- */
+.cursis-dashboard-root .card,
+.cursis-dashboard-root .ui-card,
+.cursis-dashboard-root .stat-card {
+  background: var(--glass-surface);
+  border: none;
+  border-radius: 22px;
+  box-shadow: var(--glass-rim);
+  backdrop-filter: blur(18px);
+}
+
+.cursis-dashboard-root .modal,
+.cursis-dashboard-root .modal-card,
+.cursis-dashboard-root .cursis-dialog-content,
+.cursis-dashboard-root .notification-panel,
+.cursis-dashboard-root .profile-panel,
+.cursis-dashboard-root .command-palette,
+.cursis-dashboard-root .workspace-dropdown-menu {
+  background: var(--glass-popover);
+  border: none;
+  border-radius: 24px;
+  box-shadow: var(--glass-popover-shadow);
+  backdrop-filter: blur(36px) saturate(1.75);
+  -webkit-backdrop-filter: blur(36px) saturate(1.75);
+}
+
+/* ---- Home Editorial Header & Vertical Date Gutter ---- */
+.cursis-dashboard-root .cursis-home-wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  position: relative;
+}
+
+.cursis-dashboard-root .cursis-home-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.cursis-dashboard-root .cursis-date-gutter {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  padding-top: 4px;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.cursis-dashboard-root .cursis-hero-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cursis-dashboard-root .cursis-hero-title {
+  font-size: clamp(28px, 2.3vw + 10px, 38px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  margin: 6px 0 8px;
+  color: var(--text-primary);
+}
+
+.cursis-dashboard-root .cursis-hero-title-muted {
+  color: var(--text-tertiary);
+  font-weight: 600;
+}
+
+/* ---- 4 Tinted Gradient-Wash Sparkline KPI Cards ---- */
+.cursis-dashboard-root .cursis-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 26px;
+}
+
+.cursis-dashboard-root .cursis-kpi-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 164px;
+  padding: 18px 20px 14px;
+  border-radius: 26px;
+  border: none;
+  cursor: pointer;
+  overflow: hidden;
+  text-align: left;
+  box-shadow: var(--glass-rim);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+
+.cursis-dashboard-root .cursis-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--glass-popover-shadow);
+}
+
+.cursis-dashboard-root .cursis-kpi-card[data-tone='brand'] {
+  background:
+    radial-gradient(120% 95% at 100% 0%, rgba(255, 85, 0, 0.16), transparent 62%),
+    var(--glass-surface);
+}
+.cursis-dashboard-root .cursis-kpi-card[data-tone='mint'] {
+  background:
+    radial-gradient(120% 95% at 100% 0%, rgba(16, 185, 129, 0.17), transparent 62%),
+    var(--glass-surface);
+}
+.cursis-dashboard-root .cursis-kpi-card[data-tone='info'] {
+  background:
+    radial-gradient(120% 95% at 100% 0%, rgba(59, 130, 246, 0.17), transparent 62%),
+    var(--glass-surface);
+}
+.cursis-dashboard-root .cursis-kpi-card[data-tone='purple'] {
+  background:
+    radial-gradient(120% 95% at 100% 0%, rgba(139, 92, 246, 0.18), transparent 62%),
+    var(--glass-surface);
+}
+
+html[data-theme='dark'] .cursis-dashboard-root .cursis-kpi-card[data-tone='brand'] {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 42%),
+    radial-gradient(120% 95% at 96% 0%, rgba(255, 100, 24, 0.26), transparent 65%),
+    linear-gradient(160deg, #1b1d24 0%, #14161b 100%);
+}
+html[data-theme='dark'] .cursis-dashboard-root .cursis-kpi-card[data-tone='mint'] {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 42%),
+    radial-gradient(120% 95% at 96% 0%, rgba(16, 185, 129, 0.28), transparent 65%),
+    linear-gradient(160deg, #171d1d 0%, #121717 100%);
+}
+html[data-theme='dark'] .cursis-dashboard-root .cursis-kpi-card[data-tone='info'] {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 42%),
+    radial-gradient(120% 95% at 96% 0%, rgba(59, 130, 246, 0.28), transparent 65%),
+    linear-gradient(160deg, #171c25 0%, #12161d 100%);
+}
+html[data-theme='dark'] .cursis-dashboard-root .cursis-kpi-card[data-tone='purple'] {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 42%),
+    radial-gradient(120% 95% at 96% 0%, rgba(139, 92, 246, 0.28), transparent 65%),
+    linear-gradient(160deg, #1c1a26 0%, #14131c 100%);
+}
+
+.cursis-dashboard-root .cursis-kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-card);
+  box-shadow: var(--glass-rim);
+}
+
+.cursis-dashboard-root .cursis-kpi-value {
+  font-size: clamp(26px, 1.3vw + 12px, 36px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+/* ---- Editorial Section Headers (01, 02, 03) ---- */
+.cursis-dashboard-root .cursis-sec-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.cursis-dashboard-root .cursis-sec-no {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cursis-dashboard-root .cursis-sec-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.cursis-dashboard-root .cursis-sec-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+
+.cursis-dashboard-root .cursis-sec-rule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border-color) 0%, transparent 100%);
+}
+
+/* ---- Nested Tactile Hardware Cards (.cursis-nest-card / .cursis-nest / .cursis-groove) ---- */
+.cursis-dashboard-root .cursis-nest-card {
+  --nest-r: 26px;
+  --nest-pad: 10px;
+  border-radius: var(--nest-r);
+  background: var(--glass-surface);
+  box-shadow: var(--glass-rim);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.cursis-dashboard-root .cursis-groove {
+  height: 2px;
+  flex: 0 0 auto;
+  background: var(--cursis-groove);
+}
+
+.cursis-dashboard-root .cursis-nest {
+  flex: 1 1 auto;
+  margin: 0 var(--nest-pad) var(--nest-pad);
+  padding: 12px;
+  border-radius: calc(var(--nest-r) - var(--nest-pad));
+  background: var(--cursis-nest-bg);
+  box-shadow: var(--cursis-nest-shadow);
+}
+
+.cursis-dashboard-root .cursis-count-tile {
+  min-width: 46px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+  background: linear-gradient(180deg, #ffffff 0%, #e7e5df 100%);
+  color: #14151a;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 0.5px rgba(15, 23, 42, 0.16),
+    0 6px 14px -8px rgba(15, 23, 42, 0.35);
+}
+
+html[data-theme='dark'] .cursis-dashboard-root .cursis-count-tile {
+  background: linear-gradient(180deg, #2b2e37 0%, #1c1e25 100%);
+  color: #f3f4f6;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 0 0 0.5px rgba(0, 0, 0, 0.7),
+    0 8px 18px -8px rgba(0, 0, 0, 0.8);
+}
+
+.cursis-dashboard-root .cursis-count-tile.is-late {
+  color: #dc2626;
+}
+
+html[data-theme='dark'] .cursis-dashboard-root .cursis-count-tile.is-late {
+  color: #fca5a5;
+}
+
+.cursis-dashboard-root .cursis-brand-pill {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  border: none;
+  background: var(--cursis-brand-gradient);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  box-shadow: var(--cursis-brand-glow);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.cursis-dashboard-root .cursis-brand-pill:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+.cursis-dashboard-root .cursis-ink-pill {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  border: none;
+  background: var(--cursis-ink-pill-bg);
+  color: var(--cursis-ink-pill-fg);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.cursis-dashboard-root .cursis-ink-pill:hover {
+  transform: translateY(-1px);
+  opacity: 0.9;
+}
+
+/* ---- Bottom Floating "Ask Ordis" Frosted Bar & Popover ---- */
+.cursis-dashboard-root .cursis-ordis-dock-wrap {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(500px, calc(100vw - 32px));
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  pointer-events: none;
+}
+
+@media (min-width: 1025px) {
+  .cursis-dashboard-root .cursis-ordis-dock-wrap {
+    left: calc(50% + 124px);
+    transition: left 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .cursis-dashboard-root:has(.sidebar.collapsed) .cursis-ordis-dock-wrap {
+    left: calc(50% + 37px);
+  }
+}
+
+.cursis-dashboard-root .cursis-ordis-popover {
+  pointer-events: auto;
+  border-radius: 24px;
+  padding: 14px;
+  background: var(--glass-popover);
+  backdrop-filter: blur(40px) saturate(1.85);
+  -webkit-backdrop-filter: blur(40px) saturate(1.85);
+  box-shadow: var(--glass-popover-shadow);
+  animation: cursisOnboardStepIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cursis-dashboard-root .cursis-ordis-dock {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px 7px 10px;
+  border-radius: 9999px;
+  background: var(--glass-popover);
+  backdrop-filter: blur(40px) saturate(1.85);
+  -webkit-backdrop-filter: blur(40px) saturate(1.85);
+  box-shadow: var(--glass-popover-shadow);
+  transition: box-shadow 0.2s ease;
+}
+
+.cursis-dashboard-root .cursis-ordis-dock:focus-within {
+  box-shadow:
+    inset 0 0 0 1.5px var(--c-brand),
+    0 18px 46px -14px rgba(255, 85, 0, 0.28);
+}
+
+.cursis-dashboard-root .cursis-ordis-dock input {
+  flex: 1;
+  min-width: 0;
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 13.5px;
+  color: var(--text-primary);
+  padding: 6px 4px;
+}
+
+/* ---- Right-Edge Floating Quick Tools Pill Rail ---- */
+.cursis-dashboard-root .cursis-quick-rail {
+  position: fixed;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 75;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 7px;
+  border-radius: 9999px;
+  background: var(--glass-popover);
+  backdrop-filter: blur(28px) saturate(1.7);
+  -webkit-backdrop-filter: blur(28px) saturate(1.7);
+  box-shadow: var(--glass-popover-shadow);
+}
+
+.cursis-dashboard-root .cursis-quick-rail-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.15s ease;
+}
+
+.cursis-dashboard-root .cursis-quick-rail-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  transform: scale(1.06);
+}
+
+.cursis-dashboard-root .cursis-quick-rail-btn.is-active {
+  background: var(--cursis-ink-pill-bg);
+  color: var(--cursis-ink-pill-fg);
+}
+
+/* ---- Toast Offset Above Floating Ordis Dock ---- */
+.cursis-dashboard-root .cursis-toast-region {
+  bottom: 88px !important;
+}
+
+.cursis-dashboard-root:has(#page-ordis) .cursis-toast-region,
+.cursis-dashboard-root:has(.ordis-page) .cursis-toast-region {
+  bottom: 22px !important;
+}
+
+/* ---- Responsive Breakpoints for Liquid-Glass Shell ---- */
+@media (max-width: 1180px) {
+  .cursis-dashboard-root .cursis-quick-rail {
+    display: none;
+  }
+  .cursis-dashboard-root .cursis-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .cursis-dashboard-root .topbar {
+    padding: 10px 14px 4px;
+  }
+  .cursis-dashboard-root .cursis-pulse-pill {
+    display: none;
+  }
+  .cursis-dashboard-root .cursis-date-gutter {
+    display: none;
+  }
+  .cursis-dashboard-root .main-content {
+    padding: 14px 14px 96px;
+  }
+  .cursis-dashboard-root .cursis-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- Collapsed Sidebar Sky Switch & Secondary Page Refinements ---- */
+.cursis-dashboard-root .sidebar.collapsed .cursis-sky-toggle {
+  width: 44px;
+  height: 24px;
+}
+
+.cursis-dashboard-root .sidebar.collapsed .cursis-sky-knob {
+  width: 16px;
+  height: 16px;
+}
+
+html[data-theme='dark'] .cursis-dashboard-root .sidebar.collapsed .cursis-sky-knob {
+  transform: translateX(20px);
+}
+
+.cursis-dashboard-root .btn,
+.cursis-dashboard-root .btn-primary,
+.cursis-dashboard-root .btn-secondary,
+.cursis-dashboard-root .btn-ghost,
+.cursis-dashboard-root .ui-btn--default,
+.cursis-dashboard-root .ui-btn--secondary,
+.cursis-dashboard-root .ui-btn--outline,
+.cursis-dashboard-root .ui-btn--ghost {
+  border-radius: 12px;
+}
+
+.cursis-dashboard-root .btn-sm {
+  border-radius: 10px;
+}
+
+.cursis-dashboard-root .input,
+.cursis-dashboard-root .ui-input,
+.cursis-dashboard-root input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not(#cursis-floating-ordis-input),
+.cursis-dashboard-root textarea,
+.cursis-dashboard-root select:not(.cursis-task-status-select) {
+  border-radius: 12px;
+}
+
+.cursis-dashboard-root .page-header {
+  border-bottom-color: rgba(128, 128, 128, 0.14);
+}
+
+.cursis-dashboard-root .cursis-task-group,
+.cursis-dashboard-root .cursis-task-column,
+.cursis-dashboard-root .cursis-task-card,
+.cursis-dashboard-root .table-container {
+  border-radius: 20px;
+}
+
+.cursis-dashboard-root .cursis-task-row {
+  background: var(--surface-card);
+  border-bottom-color: var(--border-color);
+}
+
+.cursis-dashboard-root .cursis-task-row:hover {
+  background: var(--surface-hover);
+}
+
+.cursis-dashboard-root .notification-panel,
+.cursis-dashboard-root .profile-panel {
+  border-radius: 24px 0 0 24px;
+}

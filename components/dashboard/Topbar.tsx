@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import { Plus, Calendar, CheckSquare, FolderKanban, UserPlus, Sparkles } from 'lucide-react';
 import { useDashboard } from '@/lib/dashboard/DashboardContext';
 import ActivePlanBadge from './ActivePlanBadge';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -11,6 +12,9 @@ export default function Topbar() {
     openCommandPalette,
     toggleNotifications,
     notifications,
+    tasks,
+    meetings,
+    openModal,
     openProfilePanel,
     user,
     workspaces,
@@ -19,7 +23,6 @@ export default function Topbar() {
     setMobileSidebarOpen,
     setCurrentPage,
     signOut,
-    updateWorkspaceSettings,
     pricingModalOpen,
   } = useDashboard();
 
@@ -29,7 +32,13 @@ export default function Topbar() {
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const userDropdownRef = useRef<HTMLDivElement>(null);
 
+  const [quickNewOpen, setQuickNewOpen] = useState(false);
+  const quickNewRef = useRef<HTMLDivElement>(null);
+
   const unreadCount = notifications.filter((n) => !n.read).length;
+  const activeTaskCount = tasks.filter((t) => t.status !== 'completed').length;
+  const upcomingSyncCount = meetings.filter((m) => m.status !== 'completed').length;
+  const canAssignTasks = ['owner', 'admin'].includes(user.workspaceRole || 'member');
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -38,6 +47,9 @@ export default function Topbar() {
       }
       if (userDropdownRef.current && !userDropdownRef.current.contains(e.target as Node)) {
         setUserDropdownOpen(false);
+      }
+      if (quickNewRef.current && !quickNewRef.current.contains(e.target as Node)) {
+        setQuickNewOpen(false);
       }
     };
     document.addEventListener('click', handleClickOutside);
@@ -48,6 +60,7 @@ export default function Topbar() {
     if (pricingModalOpen) {
       setUserDropdownOpen(false);
       setWorkspaceDropdownOpen(false);
+      setQuickNewOpen(false);
     }
   }, [pricingModalOpen]);
 
@@ -69,28 +82,147 @@ export default function Topbar() {
         </svg>
       </button>
 
-      {/* Search Button */}
-      <div className="topbar-search">
-        <button
-          className="topbar-search-btn"
-          id="topbar-search-btn"
-          onClick={openCommandPalette}
-          type="button"
-          aria-label="Search tasks, documents, projects, and team (Command K)"
-        >
-          <span className="search-icon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-          </span>
-          <span className="search-text">Search Tasks, Docs, Projects, Team...</span>
-          <span className="search-shortcut">⌘ K</span>
-        </button>
-      </div>
+      {/* Live Workspace Pulse Pill */}
+      <button
+        type="button"
+        className="cursis-pulse-pill"
+        onClick={() => setCurrentPage(activeTaskCount > 0 ? 'tasks' : 'meetings')}
+        title="Jump to active operational items"
+      >
+        <span className="cursis-pulse-dot" aria-hidden="true" />
+        <span>
+          {activeTaskCount} active · {upcomingSyncCount} {upcomingSyncCount === 1 ? 'sync' : 'syncs'}
+        </span>
+      </button>
 
       {/* Topbar Actions */}
       <div className="topbar-actions">
+        {/* Search Trigger */}
+        <div className="topbar-search">
+          <button
+            className="topbar-search-btn"
+            id="topbar-search-btn"
+            onClick={openCommandPalette}
+            type="button"
+            aria-label="Search tasks, documents, projects, and team (Command K)"
+          >
+            <span className="search-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </span>
+            <span className="search-text">Search...</span>
+            <span className="search-shortcut">⌘K</span>
+          </button>
+        </div>
+
+        {/* High-Contrast Quick Create Pill */}
+        <div ref={quickNewRef} style={{ position: 'relative' }}>
+          <button
+            type="button"
+            className="cursis-new-pill"
+            aria-haspopup="menu"
+            aria-expanded={quickNewOpen}
+            onClick={(e) => {
+              e.stopPropagation();
+              setQuickNewOpen((prev) => !prev);
+            }}
+          >
+            <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+            <span>New</span>
+          </button>
+
+          {quickNewOpen && (
+            <div
+              className="workspace-dropdown-menu open"
+              role="menu"
+              aria-label="Quick create"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                position: 'absolute',
+                top: 'calc(100% + 8px)',
+                right: 0,
+                minWidth: '200px',
+                padding: '6px',
+                zIndex: 120,
+              }}
+            >
+              {canAssignTasks && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="btn btn-ghost btn-sm"
+                  style={{ width: '100%', justifyContent: 'flex-start', gap: '8px', padding: '7px 10px' }}
+                  onClick={() => {
+                    setQuickNewOpen(false);
+                    openModal('task-modal');
+                  }}
+                >
+                  <CheckSquare size={14} aria-hidden="true" />
+                  New Task
+                </button>
+              )}
+              {canAssignTasks && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="btn btn-ghost btn-sm"
+                  style={{ width: '100%', justifyContent: 'flex-start', gap: '8px', padding: '7px 10px' }}
+                  onClick={() => {
+                    setQuickNewOpen(false);
+                    openModal('project-modal');
+                  }}
+                >
+                  <FolderKanban size={14} aria-hidden="true" />
+                  New Project
+                </button>
+              )}
+              <button
+                type="button"
+                role="menuitem"
+                className="btn btn-ghost btn-sm"
+                style={{ width: '100%', justifyContent: 'flex-start', gap: '8px', padding: '7px 10px' }}
+                onClick={() => {
+                  setQuickNewOpen(false);
+                  openModal('meeting-modal');
+                }}
+              >
+                <Calendar size={14} aria-hidden="true" />
+                Schedule Sync
+              </button>
+              {canAssignTasks && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="btn btn-ghost btn-sm"
+                  style={{ width: '100%', justifyContent: 'flex-start', gap: '8px', padding: '7px 10px' }}
+                  onClick={() => {
+                    setQuickNewOpen(false);
+                    openModal('invite-modal');
+                  }}
+                >
+                  <UserPlus size={14} aria-hidden="true" />
+                  Invite Teammate
+                </button>
+              )}
+              <button
+                type="button"
+                role="menuitem"
+                className="btn btn-ghost btn-sm"
+                style={{ width: '100%', justifyContent: 'flex-start', gap: '8px', padding: '7px 10px', color: 'var(--c-brand)' }}
+                onClick={() => {
+                  setQuickNewOpen(false);
+                  setCurrentPage('ordis');
+                }}
+              >
+                <Sparkles size={14} aria-hidden="true" />
+                Open Ordis Console
+              </button>
+            </div>
+          )}
+        </div>
+
         <ThemeToggle className="topbar-action-btn" size={16} />
 
         {/* Inbox */}

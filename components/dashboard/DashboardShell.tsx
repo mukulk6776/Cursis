@@ -27,6 +27,7 @@ const GenericModal = dynamic(() => import('./modals/GenericModal'), { ssr: false
 const RedeemCodeModal = dynamic(() => import('./modals/RedeemCodeModal'), { ssr: false });
 const WorkspaceSetupModal = dynamic(() => import('./modals/WorkspaceSetupModal'), { ssr: false });
 const PricingPopupModal = dynamic(() => import('./modals/PricingPopupModal'), { ssr: false });
+const OrdisFloatingDock = dynamic(() => import('./OrdisFloatingDock'), { ssr: false });
 
 interface DashboardShellProps {
   children?: React.ReactNode;
@@ -127,6 +128,7 @@ export default function DashboardShell({ children }: DashboardShellProps) {
 
       {/* Toast Notifications */}
       <ToastContainer />
+      {!isOrdisPage && <OrdisFloatingDock />}
       {planLimits.hasMyDay && <MyDayTray />}
     </div>
   );

@@ -23,6 +23,7 @@ export default function ToastContainer() {
 
   return (
     <div
+      className="cursis-toast-region"
       role="region"
       aria-label="Notifications"
       aria-live="polite"

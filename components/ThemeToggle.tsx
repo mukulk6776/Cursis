@@ -17,6 +17,7 @@ export interface ThemeToggleProps {
   style?: React.CSSProperties;
   showLabel?: boolean;
   size?: number;
+  variant?: 'icon' | 'sky';
 }
 
 export function ThemeToggle({
@@ -24,6 +25,7 @@ export function ThemeToggle({
   style,
   showLabel = false,
   size = 16,
+  variant = 'icon',
 }: ThemeToggleProps) {
   const [mounted, setMounted] = useState(false);
   const [preference, setPreference] = useState<ThemePreference>('light');
@@ -69,6 +71,26 @@ export function ThemeToggle({
   const handleToggle = () => {
     setDashboardTheme(nextMode);
   };
+
+  if (variant === 'sky') {
+    return (
+      <button
+        type="button"
+        onClick={handleToggle}
+        role="switch"
+        aria-checked={isDark}
+        className={className ? `cursis-sky-toggle ${className}` : 'cursis-sky-toggle'}
+        style={style}
+        aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+        title={titleText}
+        data-theme-toggle="true"
+      >
+        <span className="cursis-sky-knob">
+          {isDark ? <Moon size={11} strokeWidth={2.4} /> : <Sun size={11} strokeWidth={2.4} />}
+        </span>
+      </button>
+    );
+  }
 
   return (
     <button
