@@ -12,7 +12,6 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useDashboard } from '@/lib/dashboard/DashboardContext';
@@ -412,9 +411,9 @@ export default function HomePage() {
             <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
               Ordis Copilot
             </span>
-            <Badge variant="purple" style={{ fontSize: '10px' }}>
+            <span className="badge badge-purple" style={{ fontSize: '10px', textTransform: 'uppercase' }}>
               Action Console
-            </Badge>
+            </span>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
