@@ -1,6 +1,5 @@
 import React from 'react';
 import Link from 'next/link';
-import { ThemeToggle } from '@/components/ThemeToggle';
 import { useDashboard } from '@/lib/dashboard/DashboardContext';
 import { DashboardPageType } from '@/lib/dashboard/types';
 
@@ -328,10 +327,6 @@ export default function Sidebar() {
           <span className="sidebar-item-text">Settings</span>
         </button>
 
-        <div className="sidebar-appearance-row">
-          {!sidebarCollapsed && <span>Appearance</span>}
-          <ThemeToggle variant="sky" />
-        </div>
       </div>
     </aside>
   );
