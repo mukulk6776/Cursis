@@ -3,17 +3,13 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
-  ArrowRight,
   ArrowUpRight,
   Calendar,
   CheckCircle2,
   FolderKanban,
   Plus,
-  Sparkles,
   Users,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { useDashboard } from '@/lib/dashboard/DashboardContext';
 import { formatDate, isOverdue, getGreeting } from '@/lib/dashboard/data';
 import ActivationChecklist from '@/components/dashboard/ActivationChecklist';
@@ -136,14 +132,8 @@ export default function HomePage() {
     toggleTaskComplete,
     getProject,
     getEmployee,
-    sendOrdisMessage,
-    planLimits,
-    ordisQuota,
-    hasPaidAccess,
-    openPricingModal,
   } = useDashboard();
 
-  const [aiInput, setAiInput] = useState('');
   const [activeTab, setActiveTab] = useState<'active' | 'overdue' | 'completed'>('active');
 
   const completedTasks = tasks.filter((t) => t.status === 'completed').length;
@@ -166,18 +156,6 @@ export default function HomePage() {
       return 'TODAY';
     }
   }, []);
-
-  const handleSendPrompt = (promptText?: string) => {
-    if (!hasPaidAccess || !planLimits.hasOrdisAi || ordisQuota.limitReached) {
-      openPricingModal();
-      return;
-    }
-    const text = (promptText || aiInput).trim();
-    if (!text) return;
-    sendOrdisMessage(text);
-    setCurrentPage('ordis');
-    setAiInput('');
-  };
 
   const filteredTasks = tasks.filter((t) => {
     if (activeTab === 'active') return t.status !== 'completed';
@@ -374,146 +352,6 @@ export default function HomePage() {
           </div>
         </button>
       </div>
-
-      {/* Inline Ordis Quick-Command Glass Card */}
-      <Card
-        style={{
-          padding: '16px 18px',
-          marginBottom: '26px',
-          borderRadius: '24px',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '10px',
-            flexWrap: 'wrap',
-            gap: '10px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span
-              style={{
-                width: '26px',
-                height: '26px',
-                borderRadius: '9999px',
-                background: 'var(--cursis-brand-gradient)',
-                color: '#ffffff',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Sparkles size={13} aria-hidden="true" />
-            </span>
-            <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
-              Ordis Copilot
-            </span>
-            <span className="badge badge-purple" style={{ fontSize: '10px', textTransform: 'uppercase' }}>
-              Action Console
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            {hasPaidAccess && planLimits.hasOrdisAi && !ordisQuota.limitReached && ordisQuota.limit !== null && (
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  color: 'var(--text-secondary)',
-                  padding: '3px 9px',
-                  borderRadius: '999px',
-                  border: '1px solid var(--border-color)',
-                }}
-              >
-                {ordisQuota.remaining} / {ordisQuota.limit} Starter prompts left
-              </span>
-            )}
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setCurrentPage('ordis')}
-              style={{ fontSize: '12px', color: 'var(--text-secondary)', borderRadius: '9999px', padding: '2px 10px' }}
-            >
-              Open Full Console <ArrowRight size={13} aria-hidden="true" />
-            </Button>
-            {(!hasPaidAccess || !planLimits.hasOrdisAi || ordisQuota.limitReached) && (
-              <button
-                type="button"
-                onClick={() => openPricingModal()}
-                className="cursis-ink-pill"
-                style={{ height: '28px', fontSize: '11.5px', padding: '0 11px' }}
-              >
-                Unlock Pro <ArrowRight size={12} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
-          <input
-            type="text"
-            className="input"
-            style={{
-              flex: 1,
-              fontSize: '13px',
-              height: '40px',
-              borderRadius: '9999px',
-              paddingLeft: '16px',
-              paddingRight: '16px',
-            }}
-            placeholder="Ask Ordis: e.g. 'Show sprint bottlenecks', 'Mark auth task completed', 'Schedule meeting'..."
-            value={aiInput}
-            onChange={(e) => setAiInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                handleSendPrompt();
-              }
-            }}
-          />
-          <button
-            type="button"
-            className="cursis-brand-pill"
-            onClick={() => handleSendPrompt()}
-            style={{ height: '40px', padding: '0 18px', fontSize: '13px' }}
-          >
-            Execute <ArrowRight size={14} aria-hidden="true" />
-          </button>
-        </div>
-
-        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-tertiary)' }}>
-            Quick Prompts:
-          </span>
-          {[
-            'Workspace status report',
-            'Show sprint bottlenecks',
-            'Add team member',
-          ].map((prompt, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => handleSendPrompt(prompt)}
-              style={{
-                cursor: 'pointer',
-                background: 'var(--c-bg-subtle)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '9999px',
-                fontSize: '11px',
-                fontWeight: 600,
-                padding: '3px 10px',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              {prompt}
-            </button>
-          ))}
-        </div>
-      </Card>
 
       {/* Main Split Grid: 01 Needs Action / Sprint Focus & 02 Syncs + Signals */}
       <div

@@ -207,7 +207,6 @@ export default function CookieConsent() {
                   cursor: 'pointer',
                   transition: 'all 0.2s ease',
                   whiteSpace: 'nowrap',
-                  boxShadow: '0 2px 8px rgba(255, 85, 0, 0.3)',
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.background = '#e04b00';

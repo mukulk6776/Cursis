@@ -283,7 +283,7 @@ export default function WorkspaceSetupModal() {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Atmospheric Header & Progress Stepper */}
-        <div className="cursis-onboarding-hero-glow">
+        <div className="cursis-onboarding-hero">
           <div
             style={{
               display: 'flex',
@@ -304,8 +304,7 @@ export default function WorkspaceSetupModal() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  boxShadow: `0 4px 14px -2px ${accentColor}66`,
-                  transition: 'background 0.2s ease, box-shadow 0.2s ease',
+                  transition: 'background 0.2s ease',
                 }}
               >
                 <Layers size={16} strokeWidth={2.3} />
@@ -408,7 +407,6 @@ export default function WorkspaceSetupModal() {
                         color: isCompleted || isActive ? '#ffffff' : 'var(--text-tertiary)',
                         border:
                           isCompleted || isActive ? 'none' : '1px solid var(--border-color)',
-                        boxShadow: isActive ? '0 0 0 3px var(--c-brand-bg)' : 'none',
                         transition: 'all 0.22s ease',
                       }}
                     >
@@ -698,8 +696,7 @@ export default function WorkspaceSetupModal() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     flexShrink: 0,
-                    boxShadow: `0 6px 16px -4px ${accentColor}66`,
-                    transition: 'background 0.2s ease, box-shadow 0.2s ease',
+                    transition: 'background 0.2s ease',
                   }}
                 >
                   {getInitials(previewName)}
@@ -851,7 +848,6 @@ export default function WorkspaceSetupModal() {
                     background: `linear-gradient(135deg, ${accentColor} 0%, ${accentColor}DD 100%)`,
                     border: 'none',
                     color: '#ffffff',
-                    boxShadow: `0 6px 18px -2px ${accentColor}55`,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1019,7 +1015,6 @@ export default function WorkspaceSetupModal() {
                     background: `linear-gradient(135deg, ${accentColor} 0%, ${accentColor}DD 100%)`,
                     border: 'none',
                     color: '#ffffff',
-                    boxShadow: `0 6px 18px -2px ${accentColor}55`,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',

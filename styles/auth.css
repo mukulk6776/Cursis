@@ -6,7 +6,7 @@
   align-items: center;
   gap: 22px;
   padding: 40px 20px;
-  background: radial-gradient(ellipse at 50% 25%, #ffe5d5, transparent 65%), #FAF6EE !important;
+  background: #FAF6EE !important;
   font-family: var(--font-family);
 }
 .auth-card {
@@ -81,7 +81,7 @@ body:has(#main-content.auth-signup-page) {
   align-items: center;
   gap: 8px;
   padding: 12px 16px;
-  background: radial-gradient(ellipse at 50% 15%, #ffe6d4, transparent 60%), #FAF6EE !important;
+  background: #FAF6EE !important;
   box-sizing: border-box;
 }
 
@@ -413,7 +413,7 @@ body:has(#main-content.auth-signup-page) {
 html[data-theme='dark'] #main-content.auth-page,
 html[data-theme='dark'] #main-content.auth-signup-page,
 html[data-theme='dark'] .auth-signup-page {
-  background: radial-gradient(ellipse at 50% 20%, rgba(255, 85, 0, 0.16), transparent 65%), #11100E !important;
+  background: #11100E !important;
   color: #F5F0E6;
 }
 

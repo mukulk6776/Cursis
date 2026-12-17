@@ -145,11 +145,11 @@
   --shadow-2xl: 0 28px 56px rgba(15, 23, 42, 0.18);
   --shadow-tano: 0 2px 6px rgba(15, 23, 42, 0.06);
   --shadow-tano-hover: 0 8px 20px rgba(15, 23, 42, 0.09);
-  --shadow-card-hover: 0 8px 22px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(255, 85, 0, 0.2);
-  --shadow-coral: 0 6px 18px rgba(255, 85, 0, 0.18);
-  --shadow-yellow: 0 6px 18px rgba(245, 158, 11, 0.16);
-  --shadow-mint: 0 6px 18px rgba(16, 185, 129, 0.16);
-  --shadow-brand: 0 4px 14px rgba(255, 85, 0, 0.24);
+  --shadow-card-hover: 0 8px 22px rgba(15, 23, 42, 0.08);
+  --shadow-coral: 0 6px 18px rgba(15, 23, 42, 0.08);
+  --shadow-yellow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  --shadow-mint: 0 6px 18px rgba(15, 23, 42, 0.08);
+  --shadow-brand: 0 4px 14px rgba(15, 23, 42, 0.08);
   --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
   --shadow-btn: 0 1px 2px rgba(15, 23, 42, 0.06);
   --shadow-modal: 0 24px 48px rgba(15, 23, 42, 0.18);
@@ -268,8 +268,8 @@ html[data-theme='dark'] .cursis-dashboard-root {
   --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.42);
   --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.55);
-  --shadow-card-hover: 0 10px 26px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 100, 24, 0.3);
-  --shadow-brand: 0 4px 16px rgba(255, 100, 24, 0.32);
+  --shadow-card-hover: 0 10px 26px rgba(0, 0, 0, 0.48);
+  --shadow-brand: 0 4px 16px rgba(0, 0, 0, 0.4);
   --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.32);
   --shadow-btn: 0 2px 6px rgba(0, 0, 0, 0.32);
   --shadow-modal: 0 24px 56px rgba(0, 0, 0, 0.65);
@@ -644,19 +644,13 @@ html[data-theme='dark'] .cursis-dashboard-root ::selection {
   justify-content: center;
   padding: 16px;
   overflow-y: auto;
-  background:
-    radial-gradient(circle at 20% 20%, rgba(255, 85, 0, 0.10), transparent 46%),
-    radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.08), transparent 48%),
-    var(--surface-overlay, rgba(15, 23, 42, 0.56));
+  background: var(--surface-overlay, rgba(15, 23, 42, 0.56));
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
 
 html[data-theme='dark'] .cursis-dashboard-root .cursis-onboarding-overlay {
-  background:
-    radial-gradient(circle at 22% 18%, rgba(255, 100, 24, 0.14), transparent 45%),
-    radial-gradient(circle at 82% 82%, rgba(96, 165, 250, 0.10), transparent 45%),
-    rgba(6, 7, 10, 0.78);
+  background: rgba(6, 7, 10, 0.78);
 }
 
 .cursis-dashboard-root .cursis-onboarding-modal {
@@ -684,21 +678,15 @@ html[data-theme='dark'] .cursis-dashboard-root .cursis-onboarding-modal {
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-.cursis-dashboard-root .cursis-onboarding-hero-glow {
+.cursis-dashboard-root .cursis-onboarding-hero {
   position: relative;
   padding: 20px 28px 18px;
   border-bottom: 1px solid var(--border-color);
-  background:
-    radial-gradient(ellipse at 12% -20%, rgba(255, 85, 0, 0.11), transparent 58%),
-    radial-gradient(ellipse at 92% 0%, rgba(139, 92, 246, 0.08), transparent 55%),
-    var(--c-bg-subtle);
+  background: var(--c-bg-subtle);
 }
 
-html[data-theme='dark'] .cursis-dashboard-root .cursis-onboarding-hero-glow {
-  background:
-    radial-gradient(ellipse at 12% -20%, rgba(255, 100, 24, 0.16), transparent 60%),
-    radial-gradient(ellipse at 92% 0%, rgba(96, 165, 250, 0.10), transparent 55%),
-    rgba(255, 255, 255, 0.02);
+html[data-theme='dark'] .cursis-dashboard-root .cursis-onboarding-hero {
+  background: rgba(255, 255, 255, 0.02);
   border-bottom-color: #272b35;
 }
 
@@ -733,19 +721,16 @@ html[data-theme='dark'] .cursis-dashboard-root .cursis-onboarding-hero-glow {
 .cursis-dashboard-root .cursis-onboarding-option.is-selected[data-tone='brand'] {
   border-color: var(--c-brand);
   background: var(--c-brand-bg);
-  box-shadow: 0 6px 20px -6px rgba(255, 85, 0, 0.22);
 }
 
 .cursis-dashboard-root .cursis-onboarding-option.is-selected[data-tone='info'] {
   border-color: var(--c-info);
   background: var(--c-info-bg);
-  box-shadow: 0 6px 20px -6px rgba(59, 130, 246, 0.22);
 }
 
 .cursis-dashboard-root .cursis-onboarding-option.is-selected[data-tone='purple'] {
   border-color: var(--c-purple);
   background: var(--c-purple-bg);
-  box-shadow: 0 6px 20px -6px rgba(139, 92, 246, 0.24);
 }
 
 .cursis-dashboard-root .cursis-onboarding-theme-pill {
@@ -840,11 +825,13 @@ html[data-theme='dark'] .cursis-dashboard-root .cursis-onboarding-hero-glow {
 
 .cursis-dashboard-root .cursis-onboarding-input-wrap .input:focus {
   border-color: var(--c-brand);
-  box-shadow: 0 0 0 3px var(--c-brand-bg);
+  outline: 2px solid var(--c-brand);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 @media (max-width: 560px) {
-  .cursis-dashboard-root .cursis-onboarding-hero-glow {
+  .cursis-dashboard-root .cursis-onboarding-hero {
     padding: 16px 18px 14px;
   }
   .cursis-dashboard-root .cursis-onboarding-body {
@@ -880,7 +867,6 @@ html[data-theme='dark'] .cursis-dashboard-root .cursis-onboarding-hero-glow {
   --cursis-ink-pill-bg: #14151a;
   --cursis-ink-pill-fg: #ffffff;
   --cursis-brand-gradient: linear-gradient(180deg, #ff7029 0%, #ff5500 100%);
-  --cursis-brand-glow: 0 6px 18px -6px rgba(255, 85, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
 html[data-theme='dark'] .cursis-dashboard-root {
@@ -904,13 +890,10 @@ html[data-theme='dark'] .cursis-dashboard-root {
     0 10px 24px -16px rgba(0, 0, 0, 0.7);
   --cursis-groove: linear-gradient(rgba(0, 0, 0, 0.55) 50%, rgba(255, 255, 255, 0.07) 50%);
   --cursis-stage-bg:
-    radial-gradient(60% 45% at 84% 6%, rgba(255, 100, 24, 0.08), transparent 60%),
-    radial-gradient(50% 45% at 14% 92%, rgba(59, 130, 246, 0.06), transparent 60%),
     radial-gradient(120% 90% at 50% 22%, #191b22 0%, #0d0e12 58%, #060709 100%);
   --cursis-ink-pill-bg: #f3f4f6;
   --cursis-ink-pill-fg: #111216;
   --cursis-brand-gradient: linear-gradient(180deg, #ff7833 0%, #ff5a0a 100%);
-  --cursis-brand-glow: 0 8px 20px -6px rgba(255, 100, 24, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
 /* ---- Stage & Scrolling Rhythm ---- */
@@ -1030,8 +1013,7 @@ html[data-theme='dark'] .cursis-dashboard-root .sidebar-item.active {
 }
 
 html[data-theme='dark'] .cursis-dashboard-root .cursis-sky-toggle {
-  background: radial-gradient(70% 100% at 24% 0%, rgba(59, 130, 246, 0.34), transparent 70%),
-    linear-gradient(180deg, #10172a 0%, #070a14 100%);
+  background: linear-gradient(180deg, #10172a 0%, #070a14 100%);
   border-color: rgba(255, 255, 255, 0.14);
   box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.08);
 }
@@ -1054,7 +1036,7 @@ html[data-theme='dark'] .cursis-dashboard-root .cursis-sky-knob {
   transform: translateX(28px);
   background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
   color: #fde047;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), 0 0 10px rgba(253, 224, 71, 0.32);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25);
 }
 
 /* ---- Floating Utility Topbar ---- */
@@ -1097,7 +1079,6 @@ html[data-theme='dark'] .cursis-dashboard-root .cursis-sky-knob {
   height: 7px;
   border-radius: 9999px;
   background: var(--c-brand);
-  box-shadow: 0 0 0 3px var(--c-brand-bg);
 }
 
 .cursis-dashboard-root .topbar-search {
@@ -1273,49 +1254,31 @@ html[data-theme='dark'] .cursis-dashboard-root .cursis-sky-knob {
   box-shadow: var(--glass-popover-shadow);
 }
 
-.cursis-dashboard-root .cursis-kpi-card[data-tone='brand'] {
-  background:
-    radial-gradient(120% 95% at 100% 0%, rgba(255, 85, 0, 0.16), transparent 62%),
-    var(--glass-surface);
-}
-.cursis-dashboard-root .cursis-kpi-card[data-tone='mint'] {
-  background:
-    radial-gradient(120% 95% at 100% 0%, rgba(16, 185, 129, 0.17), transparent 62%),
-    var(--glass-surface);
-}
-.cursis-dashboard-root .cursis-kpi-card[data-tone='info'] {
-  background:
-    radial-gradient(120% 95% at 100% 0%, rgba(59, 130, 246, 0.17), transparent 62%),
-    var(--glass-surface);
-}
+.cursis-dashboard-root .cursis-kpi-card[data-tone='brand'],
+.cursis-dashboard-root .cursis-kpi-card[data-tone='mint'],
+.cursis-dashboard-root .cursis-kpi-card[data-tone='info'],
 .cursis-dashboard-root .cursis-kpi-card[data-tone='purple'] {
-  background:
-    radial-gradient(120% 95% at 100% 0%, rgba(139, 92, 246, 0.18), transparent 62%),
-    var(--glass-surface);
+  background: var(--glass-surface);
 }
 
 html[data-theme='dark'] .cursis-dashboard-root .cursis-kpi-card[data-tone='brand'] {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 42%),
-    radial-gradient(120% 95% at 96% 0%, rgba(255, 100, 24, 0.26), transparent 65%),
     linear-gradient(160deg, #1b1d24 0%, #14161b 100%);
 }
 html[data-theme='dark'] .cursis-dashboard-root .cursis-kpi-card[data-tone='mint'] {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 42%),
-    radial-gradient(120% 95% at 96% 0%, rgba(16, 185, 129, 0.28), transparent 65%),
     linear-gradient(160deg, #171d1d 0%, #121717 100%);
 }
 html[data-theme='dark'] .cursis-dashboard-root .cursis-kpi-card[data-tone='info'] {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 42%),
-    radial-gradient(120% 95% at 96% 0%, rgba(59, 130, 246, 0.28), transparent 65%),
     linear-gradient(160deg, #171c25 0%, #12161d 100%);
 }
 html[data-theme='dark'] .cursis-dashboard-root .cursis-kpi-card[data-tone='purple'] {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 42%),
-    radial-gradient(120% 95% at 96% 0%, rgba(139, 92, 246, 0.28), transparent 65%),
     linear-gradient(160deg, #1c1a26 0%, #14131c 100%);
 }
 
@@ -1450,7 +1413,7 @@ html[data-theme='dark'] .cursis-dashboard-root .cursis-count-tile.is-late {
   align-items: center;
   gap: 5px;
   cursor: pointer;
-  box-shadow: var(--cursis-brand-glow);
+  box-shadow: none;
   transition: transform 0.15s ease, filter 0.15s ease;
 }
 
@@ -1531,9 +1494,9 @@ html[data-theme='dark'] .cursis-dashboard-root .cursis-count-tile.is-late {
 }
 
 .cursis-dashboard-root .cursis-ordis-dock:focus-within {
-  box-shadow:
-    inset 0 0 0 1.5px var(--c-brand),
-    0 18px 46px -14px rgba(255, 85, 0, 0.28);
+  outline: 2px solid var(--c-brand);
+  outline-offset: 2px;
+  box-shadow: var(--glass-popover-shadow);
 }
 
 .cursis-dashboard-root .cursis-ordis-dock input {
@@ -1548,49 +1511,6 @@ html[data-theme='dark'] .cursis-dashboard-root .cursis-count-tile.is-late {
   padding: 6px 4px;
 }
 
-/* ---- Right-Edge Floating Quick Tools Pill Rail ---- */
-.cursis-dashboard-root .cursis-quick-rail {
-  position: fixed;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 75;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 7px;
-  border-radius: 9999px;
-  background: var(--glass-popover);
-  backdrop-filter: blur(28px) saturate(1.7);
-  -webkit-backdrop-filter: blur(28px) saturate(1.7);
-  box-shadow: var(--glass-popover-shadow);
-}
-
-.cursis-dashboard-root .cursis-quick-rail-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 9999px;
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease, transform 0.15s ease;
-}
-
-.cursis-dashboard-root .cursis-quick-rail-btn:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-  transform: scale(1.06);
-}
-
-.cursis-dashboard-root .cursis-quick-rail-btn.is-active {
-  background: var(--cursis-ink-pill-bg);
-  color: var(--cursis-ink-pill-fg);
-}
-
 /* ---- Toast Offset Above Floating Ordis Dock ---- */
 .cursis-dashboard-root .cursis-toast-region {
   bottom: 88px !important;
@@ -1603,9 +1523,6 @@ html[data-theme='dark'] .cursis-dashboard-root .cursis-count-tile.is-late {
 
 /* ---- Responsive Breakpoints for Liquid-Glass Shell ---- */
 @media (max-width: 1180px) {
-  .cursis-dashboard-root .cursis-quick-rail {
-    display: none;
-  }
   .cursis-dashboard-root .cursis-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

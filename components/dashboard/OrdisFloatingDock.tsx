@@ -3,14 +3,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   ArrowUp,
-  BarChart3,
   Calendar,
   CheckSquare,
   ChevronUp,
   Command,
   FolderKanban,
   Sparkles,
-  Video,
   X,
 } from 'lucide-react';
 import { useDashboard } from '@/lib/dashboard/DashboardContext';
@@ -24,7 +22,6 @@ const QUICK_PROMPTS = [
 
 export default function OrdisFloatingDock() {
   const {
-    currentPage,
     setCurrentPage,
     openModal,
     openCommandPalette,
@@ -86,46 +83,6 @@ export default function OrdisFloatingDock() {
 
   return (
     <>
-      {/* Right-Edge Vertical Quick Tools Rail (Desktop >= 1180px) */}
-      <nav className="cursis-quick-rail" aria-label="Quick navigation tools">
-        <button
-          type="button"
-          className={`cursis-quick-rail-btn ${currentPage === 'tasks' ? 'is-active' : ''}`}
-          onClick={() => setCurrentPage('tasks')}
-          title="Tasks"
-          aria-label="Tasks"
-        >
-          <CheckSquare size={17} strokeWidth={2} />
-        </button>
-        <button
-          type="button"
-          className={`cursis-quick-rail-btn ${currentPage === 'meetings' ? 'is-active' : ''}`}
-          onClick={() => setCurrentPage('meetings')}
-          title="Meetings"
-          aria-label="Meetings"
-        >
-          <Video size={17} strokeWidth={2} />
-        </button>
-        <button
-          type="button"
-          className={`cursis-quick-rail-btn ${currentPage === 'calendar' ? 'is-active' : ''}`}
-          onClick={() => setCurrentPage('calendar')}
-          title="Calendar"
-          aria-label="Calendar"
-        >
-          <Calendar size={17} strokeWidth={2} />
-        </button>
-        <button
-          type="button"
-          className={`cursis-quick-rail-btn ${currentPage === 'analytics' ? 'is-active' : ''}`}
-          onClick={() => setCurrentPage('analytics')}
-          title="Analytics"
-          aria-label="Analytics"
-        >
-          <BarChart3 size={17} strokeWidth={2} />
-        </button>
-      </nav>
-
       {/* Bottom-Center Floating "Ask Ordis" Frosted Bar */}
       <div className="cursis-ordis-dock-wrap" ref={wrapRef}>
         {drawerOpen && (
@@ -292,7 +249,6 @@ export default function OrdisFloatingDock() {
               justifyContent: 'center',
               flexShrink: 0,
               cursor: 'pointer',
-              boxShadow: 'var(--cursis-brand-glow)',
             }}
           >
             <Sparkles size={15} strokeWidth={2.2} />

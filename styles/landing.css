@@ -4370,9 +4370,7 @@ html[data-theme='dark'] .lp-body .lp-section {
 }
 
 html[data-theme='dark'] .lp-body.lp-home {
-  background-image:
-    radial-gradient(ellipse 72% 42% at 50% -4%, rgba(255, 85, 0, 0.16), transparent 70%),
-    radial-gradient(ellipse 46% 32% at 84% 12%, rgba(255, 194, 51, 0.1), transparent 72%);
+  background-image: none;
 }
 
 html[data-theme='dark'] .lp-body .lp-section {
@@ -4390,7 +4388,7 @@ html[data-theme='dark'] .lp-nav-theme-toggle:hover {
   background: #2B2620;
   color: #FFD66B;
   border-color: rgba(255, 214, 107, 0.55);
-  box-shadow: 0 4px 14px rgba(255, 194, 51, 0.2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 html[data-theme='dark'] .lp-nav,
@@ -4417,7 +4415,7 @@ html[data-theme='dark'] .lp-nav-btn-signout:hover {
 html[data-theme='dark'] .lp-nav-container {
   background: rgba(24, 22, 19, 0.94);
   border-color: rgba(250, 246, 238, 0.24);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255, 85, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
 html[data-theme='dark'] .lp-nav-logo,
@@ -4431,7 +4429,7 @@ html[data-theme='dark'] .lp-nav-links > a.lp-nav-link:hover {
   background: #FF5500;
   color: #FFFFFF;
   border-color: #FF8A4C;
-  box-shadow: 0 4px 16px rgba(255, 85, 0, 0.35);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
 html[data-theme='dark'] .lp-nav-logo svg path[stroke="#0A0A0A" i],
@@ -4451,7 +4449,7 @@ html[data-theme='dark'] .lp-body .lp-nav-cta-primary {
   background: linear-gradient(135deg, #FF6418 0%, #FF4800 100%);
   color: #FFFFFF;
   border-color: rgba(255, 200, 165, 0.42);
-  box-shadow: 0 8px 26px rgba(255, 85, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 html[data-theme='dark'] .lp-body .btn-primary:hover,
