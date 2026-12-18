@@ -637,7 +637,6 @@ export default function WorkspaceSetupModal() {
                   background: `linear-gradient(135deg, ${accentColor} 0%, ${accentColor}DD 100%)`,
                   color: '#ffffff',
                   border: 'none',
-                  boxShadow: `0 6px 18px -2px ${accentColor}55`,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',

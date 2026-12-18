@@ -4457,7 +4457,7 @@ html[data-theme='dark'] .lp-body .lp-nav-cta-primary:hover {
   background: linear-gradient(135deg, #FF7530 0%, #FF5500 100%);
   color: #FFFFFF;
   border-color: rgba(255, 224, 194, 0.65);
-  box-shadow: 0 12px 32px rgba(255, 85, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 html[data-theme='dark'] .lp-body .lp-nav-cta-secondary,
@@ -4474,7 +4474,7 @@ html[data-theme='dark'] .lp-body :is(.btn-secondary, .lp-nav-btn-signin, .lp-nav
   background: #29241F;
   color: #FFFFFF;
   border-color: rgba(255, 214, 107, 0.55);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 214, 107, 0.22);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.62);
 }
 
 html[data-theme='dark'] .lp-body :is(
@@ -4493,7 +4493,7 @@ html[data-theme='dark'] .lp-body .tano-hero-marker {
   color: #FFE07A;
   padding: 0 10px 3px;
   border-radius: 10px;
-  box-shadow: inset 0 -3px 0 #FF5500, 0 0 28px rgba(255, 85, 0, 0.18);
+  box-shadow: inset 0 -3px 0 #FF5500;
 }
 
 html[data-theme='dark'] .lp-body .hero-badge {
@@ -4523,36 +4523,36 @@ html[data-theme='dark'] .lp-body .lp-work-card {
 }
 
 html[data-theme='dark'] .lp-body .lp-work-priorities {
-  background: linear-gradient(160deg, rgba(255, 194, 51, 0.17) 0%, #171411 60%);
+  background: #171411;
   border-color: rgba(255, 204, 0, 0.62);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 204, 0, 0.18), inset 0 1px 0 rgba(255, 230, 140, 0.22);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 html[data-theme='dark'] .lp-body .lp-work-priorities:hover {
   border-color: #FFD66B;
-  box-shadow: 0 22px 46px rgba(255, 194, 51, 0.18), 0 10px 26px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72);
 }
 
 html[data-theme='dark'] .lp-body .lp-work-capacity {
-  background: linear-gradient(160deg, rgba(16, 185, 129, 0.17) 0%, #121714 60%);
+  background: #121714;
   border-color: rgba(52, 211, 153, 0.58);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(52, 211, 153, 0.16), inset 0 1px 0 rgba(167, 243, 208, 0.2);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 html[data-theme='dark'] .lp-body .lp-work-capacity:hover {
   border-color: #6EE7B7;
-  box-shadow: 0 22px 46px rgba(16, 185, 129, 0.2), 0 10px 26px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72);
 }
 
 html[data-theme='dark'] .lp-body .lp-work-meetings {
-  background: linear-gradient(160deg, rgba(59, 130, 246, 0.2) 0%, #12151C 60%);
+  background: #12151C;
   border-color: rgba(96, 165, 250, 0.6);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(96, 165, 250, 0.18), inset 0 1px 0 rgba(191, 219, 254, 0.2);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 html[data-theme='dark'] .lp-body .lp-work-meetings:hover {
   border-color: #93C5FD;
-  box-shadow: 0 22px 46px rgba(59, 130, 246, 0.22), 0 10px 26px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72);
 }
 
 html[data-theme='dark'] .lp-body .lp-work-card-top {
@@ -4612,7 +4612,7 @@ html[data-theme='dark'] .lp-body .lp-gallery-sticker {
   background: #FF5500;
   color: #FFFFFF;
   border-color: rgba(255, 214, 170, 0.65);
-  box-shadow: 0 6px 16px rgba(255, 85, 0, 0.42);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
 }
 
 html[data-theme='dark'] .lp-body .lp-capacity-row span {
@@ -4756,7 +4756,7 @@ html[data-theme='dark'] .lp-body .lp-demo-container {
 html[data-theme='dark'] .lp-body .lp-ordis-demo {
   background: #12110F;
   border-color: rgba(255, 214, 107, 0.48);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 0 42px rgba(255, 85, 0, 0.14), inset 0 1px 0 rgba(255, 214, 107, 0.2);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 html[data-theme='dark'] .lp-body .lp-ordis-demo-header {
@@ -4828,7 +4828,7 @@ html[data-theme='dark'] .lp-body .lp-section-label {
   background: rgba(255, 194, 51, 0.16);
   color: #FFD66B !important;
   border-color: rgba(255, 204, 0, 0.55);
-  box-shadow: 0 4px 14px rgba(255, 194, 51, 0.14);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
 /* Home Reasons Bento Grid (.lp-home .lp-reasons) — multi-tone obsidian accents */
@@ -5029,11 +5029,9 @@ html[data-theme='dark'] .lp-body .lp-cta-inner {
 }
 
 html[data-theme='dark'] .lp-home .lp-cta-inner {
-  background: radial-gradient(circle at 20% 20%, rgba(255, 85, 0, 0.28), transparent 60%),
-    radial-gradient(circle at 82% 80%, rgba(255, 204, 0, 0.22), transparent 58%),
-    #18130E !important;
+  background: #18130E !important;
   border: 2px solid rgba(255, 194, 51, 0.56) !important;
-  box-shadow: 0 26px 68px rgba(255, 85, 0, 0.2), 0 12px 32px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 214, 107, 0.28) !important;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
 }
 
 html[data-theme='dark'] .lp-home .lp-cta-inner .lp-cta-title {
@@ -5519,7 +5517,7 @@ html[data-theme='dark'] .lp-body .lp-min-currency-btn:hover {
 html[data-theme='dark'] .lp-body .lp-min-currency-btn.active {
   background: #FF5500;
   color: #FFFFFF;
-  box-shadow: 0 4px 12px rgba(255, 85, 0, 0.32);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 html[data-theme='dark'] .lp-body .lp-min-card {
@@ -5535,14 +5533,14 @@ html[data-theme='dark'] .lp-body .lp-min-card:hover {
 }
 
 html[data-theme='dark'] .lp-body .lp-min-card-featured {
-  background: linear-gradient(160deg, rgba(255, 85, 0, 0.15) 0%, #181410 58%);
+  background: #181410;
   border-color: #FF5500;
-  box-shadow: 0 20px 50px rgba(255, 85, 0, 0.2), 0 12px 28px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 180, 120, 0.22);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 html[data-theme='dark'] .lp-body .lp-min-card-featured:hover {
   border-color: #FF7833;
-  box-shadow: 0 24px 56px rgba(255, 85, 0, 0.28), 0 14px 32px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.75);
 }
 
 html[data-theme='dark'] .lp-body :is(.lp-min-name, .lp-min-price, .lp-min-faq-heading, .lp-min-faq-item summary) {
@@ -5595,12 +5593,12 @@ html[data-theme='dark'] .lp-body .lp-min-btn-outline:hover {
 html[data-theme='dark'] .lp-body .lp-min-btn-primary {
   background: linear-gradient(135deg, #FF6418 0%, #FF4800 100%);
   color: #FFFFFF !important;
-  box-shadow: 0 8px 24px rgba(255, 85, 0, 0.38);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
 html[data-theme='dark'] .lp-body .lp-min-btn-primary:hover {
   background: linear-gradient(135deg, #FF7833 0%, #FF5500 100%);
-  box-shadow: 0 12px 30px rgba(255, 85, 0, 0.5);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
 }
 
 html[data-theme='dark'] .lp-body .lp-min-compare-link,
